@@ -1,0 +1,1820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SnackDash Driver">
+<meta name="theme-color" content="#1b1b1b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="logo.png">
+<title>SnackDash Driver Portal</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.2.1/jspdf.umd.min.js"></script>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#1b1b1b;color:#f2f2f2;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+body{padding-bottom:env(safe-area-inset-bottom)}
+a{color:#7cc4ff}
+button{font:inherit;color:#111;background:#ffd23f;border:0;border-radius:10px;padding:12px 16px;font-weight:700;cursor:pointer;min-height:44px}
+button.secondary{background:#2e2e2e;color:#f2f2f2;border:1px solid #555}
+button.danger{background:#b3261e;color:#fff}
+button.ghost{background:transparent;color:#ffd23f;border:1px solid #ffd23f}
+button:disabled{opacity:.45;cursor:default}
+button.small{padding:8px 12px;min-height:36px;font-size:14px}
+input,select,textarea{font:inherit;color:#111;background:#fff;border:1px solid #888;border-radius:10px;padding:11px 12px;width:100%}
+input[type=checkbox]{width:auto}
+label{display:block;font-weight:600;margin:10px 0 4px}
+h1{font-size:22px;margin:0}
+h2{font-size:18px;margin:22px 0 8px}
+h3{font-size:16px;margin:14px 0 6px}
+#app{max-width:760px;margin:0 auto;padding:14px 14px 40px}
+.center{text-align:center}
+.muted{color:#bdbdbd;font-size:13px}
+.small{font-size:13px}
+.card{background:#262626;border:1px solid #3d3d3d;border-radius:14px;padding:14px;margin:12px 0}
+.card h3{margin-top:0}
+.badge{display:inline-block;background:#333;border:1px solid #666;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
+.badge.green{background:#14532d;border-color:#22c55e;color:#bbf7d0}
+.badge.amber{background:#713f12;border-color:#f59e0b;color:#fde68a}
+.badge.red{background:#7f1d1d;border-color:#ef4444;color:#fecaca}
+.badge.grey{background:#333;border-color:#666;color:#d4d4d4}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row>*{flex:1 1 auto}
+.row .grow{flex:3 1 auto}
+hr{border:0;border-top:1px solid #3d3d3d;margin:16px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-align:top}
+.strike{text-decoration:line-through;color:#bdbdbd}
+.hidden{display:none!important}
+#loginScreen{min-height:80vh;display:flex;flex-direction:column;justify-content:center;max-width:420px;margin:0 auto}
+#loginScreen img.logo{width:120px;height:120px;object-fit:contain;margin:0 auto 8px;display:block}
+.pinDots{display:flex;gap:10px;justify-content:center;margin:14px 0}
+.pinDots span{width:16px;height:16px;border-radius:50%;border:2px solid #ffd23f;display:inline-block}
+.pinDots span.on{background:#ffd23f}
+.pinpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:300px;margin:0 auto}
+.pinpad button{background:#2e2e2e;color:#fff;font-size:22px;border-radius:12px;min-height:56px}
+#topbar{position:sticky;top:0;z-index:50;background:#1b1b1b;padding:10px 0 8px;border-bottom:1px solid #333}
+#topbar .row{flex-wrap:nowrap}
+.statusPill{font-size:15px;font-weight:800;padding:8px 12px;border-radius:999px;text-align:center}
+.statusPill.available{background:#14532d;color:#bbf7d0}
+.statusPill.on_delivery{background:#713f12;color:#fde68a}
+.statusPill.offline{background:#444;color:#ddd}
+.orderItems td:first-child{width:55%}
+.totals td:last-child{text-align:right;white-space:nowrap}
+.thumb{width:52px;height:52px;object-fit:contain;background:#fff;border-radius:8px;flex:0 0 52px}
+.menuRow{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #333}
+.menuRow .info{flex:1 1 auto;min-width:0}
+.menuRow .info b{display:block;font-size:14px}
+.menuRow input{padding:7px 8px}
+.catHead{cursor:pointer;user-select:none;background:#2e2e2e;border:1px solid #444;border-radius:10px;padding:12px;margin:14px 0 4px;font-weight:800;display:flex;justify-content:space-between}
+#toTop{position:fixed;right:16px;bottom:16px;z-index:60;display:none;border-radius:999px;padding:10px 16px;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+/* ---- Navigator (tile map v44 sealed layering) ---- */
+#navBox{position:relative;width:100%;height:min(62vh,540px);min-height:420px;background:#292929;border:1px solid #444;border-radius:14px;overflow:hidden;touch-action:none}
+#tileLayer{position:absolute;inset:0;overflow:visible;z-index:0}
+#tileLayer img{position:absolute;image-rendering:auto;pointer-events:none}
+#routeLayer{position:absolute;inset:0;overflow:visible;z-index:10;pointer-events:none}
+#pinLayer{position:absolute;inset:0;overflow:visible;z-index:20;pointer-events:none}
+#recenterBtn{position:absolute;right:10px;bottom:10px;z-index:30}
+#speedBadge{position:absolute;top:10px;right:10px;z-index:30;background:rgba(20,20,20,.88);border:1px solid #666;border-radius:10px;min-width:74px;text-align:center;padding:6px 8px}
+#speedBadge .num{font-size:24px;font-weight:800;line-height:1}
+#speedBadge .lbl{font-size:10px;color:#ccc}
+#speedBadge.amber{background:#713f12;border-color:#f59e0b}
+#dirBanner{position:absolute;top:10px;left:10px;right:96px;z-index:30;background:#1d4ed8;color:#fff;border-radius:10px;padding:9px 12px;font-weight:700;font-size:15px}
+#navToggles{position:absolute;left:10px;bottom:10px;z-index:30;display:flex;gap:6px}
+#navToggles button{padding:8px 10px;min-height:36px;font-size:13px;background:rgba(46,46,46,.92);color:#fff;border:1px solid #666}
+#navToggles button.on{background:#ffd23f;color:#111;border-color:#ffd23f}
+.dot{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#3b82f6;border:3px solid #fff;box-shadow:0 0 0 3px rgba(59,130,246,.35)}
+.dotArrow{position:absolute;width:0;height:0;margin:-22px 0 0 -8px;border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:16px solid #3b82f6}
+.greenPin{position:absolute;width:26px;height:26px;margin:-26px 0 0 -13px;background:#22c55e;border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,.5)}
+#scannerBox{width:100%;min-height:260px;background:#000;border-radius:12px;overflow:hidden}
+#scannerBox video{width:100%!important}
+#chatStub{border:1px dashed #666;border-radius:10px;padding:10px;color:#bdbdbd;font-size:13px}
+footer{margin-top:28px;color:#999;font-size:12px;text-align:center}
+.err{color:#fca5a5;font-size:13px;margin-top:6px}
+.ok{color:#86efac;font-size:13px;margin-top:6px}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- ================= LOGIN / LOCK ================= -->
+  <div id="loginScreen">
+    <img class="logo" src="logo.png" alt="SnackDash logo">
+    <h1 class="center">SnackDash Driver Portal</h1>
+    <p class="center muted">Driver login only. No account? You can't use this page.</p>
+    <div id="quickUnlock" class="hidden">
+      <p class="center" id="quickEmail"></p>
+      <div id="faceIdRow" class="hidden" style="margin-bottom:10px">
+        <button id="faceIdBtn" style="width:100%">Login with Face ID</button>
+      </div>
+      <div id="pinRow" class="hidden">
+        <p class="center">Enter your PIN</p>
+        <div class="pinDots" id="pinDots"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="pinpad" id="pinpad"></div>
+        <p class="center"><button class="secondary small" id="usePasswordBtn">Use password instead</button></p>
+      </div>
+      <p class="center"><button class="ghost small" id="lockSignOutBtn">Sign out completely</button></p>
+    </div>
+    <div id="fullLogin">
+      <label for="loginEmail">Email</label>
+      <input id="loginEmail" type="email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Your driver email">
+      <label for="loginPass">Password</label>
+      <input id="loginPass" type="password" autocomplete="current-password" placeholder="Password">
+      <div class="row" style="margin-top:8px"><button class="secondary small" id="showPassBtn" type="button">Show password</button></div>
+      <div style="margin-top:14px"><button id="loginBtn" style="width:100%">Log in</button></div>
+      <p class="center"><button class="ghost small" id="forgotBtn">Forgot password</button></p>
+      <p id="loginErr" class="err center"></p>
+      <p id="loginOk" class="ok center"></p>
+    </div>
+  </div>
+
+  <!-- ================= PORTAL ================= -->
+  <div id="portal" class="hidden">
+    <div id="topbar">
+      <div class="row">
+        <div class="grow"><h1>SnackDash Driver</h1><span class="muted small" id="driverEmailLine"></span></div>
+        <button class="secondary small" id="accountBtn">Account</button>
+        <button class="secondary small" id="lockBtn">Lock</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <div id="statusPill" class="statusPill offline grow">Offline</div>
+        <button class="small" id="statusToggleBtn">Go available</button>
+      </div>
+    </div>
+    <div id="accountPanel" class="card hidden">
+      <h3>Account</h3>
+      <p class="small">Signed in as <b id="acctEmail"></b></p>
+      <label for="newPass">Change password (new password)</label>
+      <input id="newPass" type="password" autocomplete="new-password" placeholder="New password">
+      <div style="margin-top:8px"><button class="secondary" id="changePassBtn">Change password</button></div>
+      <hr>
+      <h3>PIN quick unlock</h3>
+      <p class="small muted">A 4–6 digit PIN unlocks the portal quickly on this phone. The PIN never leaves this phone.</p>
+      <label for="pinSetup">Set / change PIN</label>
+      <input id="pinSetup" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="4–6 digits">
+      <div class="row" style="margin-top:8px">
+        <button class="secondary" id="savePinBtn">Save PIN</button>
+        <button class="secondary danger" id="clearPinBtn">Remove PIN</button>
+      </div>
+      <hr>
+      <h3>Face ID / passkey</h3>
+      <p class="small muted" id="faceIdStatus">Checking passkey support…</p>
+      <div class="row"><button class="secondary" id="setupFaceIdBtn">Set up Face ID</button></div>
+      <p class="small muted">Face ID uses a passkey stored on this phone. If Safari here doesn't support passkeys, use the PIN instead.</p>
+      <div style="margin-top:10px"><button class="danger" id="signOutBtn">Sign out</button></div>
+      <p id="acctMsg" class="ok"></p>
+    </div>
+
+    <h2>Orders</h2>
+    <div id="ordersEmpty" class="muted">No orders right now.</div>
+    <div id="ordersList"></div>
+
+    <h2>Navigator</h2>
+    <div id="navSection" class="card">
+      <p class="muted small" id="navStatus">No active delivery. The map starts when an order is accepted and payment is confirmed.</p>
+      <div id="navBox">
+        <div id="tileLayer"></div>
+        <svg id="routeLayer" width="100%" height="100%"></svg>
+        <div id="pinLayer"></div>
+        <div id="dirBanner" class="hidden"></div>
+        <div id="speedBadge"><div class="num" id="speedNum">--</div><div class="lbl" id="speedLbl">SPEED LIMIT</div></div>
+        <div id="navToggles">
+          <button id="compassToggle" type="button">Compass: off</button>
+          <button id="voiceToggle" type="button">Voice: on</button>
+        </div>
+        <button id="recenterBtn" class="small" type="button">Recenter</button>
+      </div>
+      <p class="muted small" id="navEta"></p>
+      <div class="row" id="navButtons">
+        <button id="arrivedBtn" class="hidden">I've arrived</button>
+        <button id="paidBtn" class="hidden">I've paid</button>
+      </div>
+      <p class="muted small">Location is shared with the customer every 5 seconds while on delivery. Your own map updates from local GPS about twice a second.</p>
+    </div>
+
+    <h2>Menu — prices, stock &amp; aisles</h2>
+    <div class="card">
+      <div class="row">
+        <input id="menuSearch" class="grow" type="search" placeholder="Search menu…" autocomplete="off">
+        <button class="secondary small" id="scanEditBtn">Scan to edit</button>
+        <button class="secondary small" id="scanAddBtn">Scan to add</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="secondary small" id="filterAisleBtn">Needs an aisle</button>
+        <button class="secondary small" id="filterOosBtn">Out of stock</button>
+        <button class="secondary small" id="filterClearBtn">Clear filters</button>
+      </div>
+      <div id="menuList"></div>
+      <div class="row" style="margin-top:12px"><button id="saveAllMenuBtn">Save all menu changes</button></div>
+      <p class="muted small">Menu overrides live in Firebase and are never wiped by later saves. Taught barcodes are never wiped either.</p>
+    </div>
+
+    <h2>Tax history</h2>
+    <div class="card">
+      <div class="row">
+        <label style="flex:0 0 auto">Year</label>
+        <select id="taxYear" class="grow"></select>
+        <button class="secondary" id="pdfBtn">Export tax PDF</button>
+      </div>
+      <p class="muted small">The PDF opens the iPhone share sheet so you can Save to Files.</p>
+      <div id="taxList"></div>
+      <p class="muted small" id="taxTotals"></p>
+    </div>
+
+    <h2>Expenses</h2>
+    <div class="card">
+      <div class="row">
+        <input id="expDate" type="date" style="flex:1">
+        <select id="expCat" style="flex:1"><option>Gas</option><option>Repairs</option><option>Other</option></select>
+        <input id="expAmount" type="number" min="0" step="0.01" placeholder="$" style="flex:1">
+      </div>
+      <label for="expNote">Note</label>
+      <input id="expNote" placeholder="e.g. Shell on Sunset Ave">
+      <div style="margin-top:8px"><button id="addExpBtn">Add expense</button></div>
+      <div id="expList" style="margin-top:10px"></div>
+    </div>
+
+    <h2>Blacklist</h2>
+    <div class="card">
+      <label for="blAddr">Address</label>
+      <input id="blAddr" placeholder="e.g. 123 Hobbton Hwy">
+      <label for="blName">Name</label>
+      <input id="blName" placeholder="Customer name">
+      <label for="blPhone">Phone</label>
+      <input id="blPhone" type="tel" placeholder="Phone number">
+      <label for="blReason">Reason (private — never leaves this portal)</label>
+      <input id="blReason" placeholder="Optional reason">
+      <div style="margin-top:8px"><button id="addBlBtn">Block this address</button></div>
+      <div id="blList" style="margin-top:10px"></div>
+      <p class="muted small">Only SHA-256 hashes go to Firebase. Raw entries stay in the driver-private node.</p>
+    </div>
+
+    <h2>Safety</h2>
+    <div class="card">
+      <p class="small">Purge removes customer <b>names + street addresses only</b> from orders older than 30 days. Money, miles, items, dates, order IDs and delivery photos are kept.</p>
+      <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
+      <p id="purgeMsg" class="ok"></p>
+    </div>
+    <footer>SnackDash Driver Portal · browser build v1 · Dec 2, 2026</footer>
+  </div>
+
+  <!-- Scanner modal -->
+  <div id="scannerModal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:100;padding:16px;overflow:auto">
+    <div style="max-width:560px;margin:0 auto">
+      <h2 id="scannerTitle">Scan barcode</h2>
+      <div id="scannerBox"><div id="qrReader"></div></div>
+      <p id="scanErr" class="err"></p>
+      <p class="muted small" id="scanHint">Point the camera at the barcode. If the camera won't start, type the number below.</p>
+      <label for="manualBarcode">Or type the barcode number</label>
+      <input id="manualBarcode" inputmode="numeric" autocomplete="off" placeholder="12-digit UPC">
+      <div class="row" style="margin-top:10px">
+        <button id="manualScanBtn">Look up this code</button>
+        <button class="secondary" id="scanCloseBtn">Close scanner</button>
+      </div>
+      <div id="scanResult"></div>
+      <div id="teachBox" class="hidden" style="margin-top:12px">
+        <h3>Teach / link barcode</h3>
+        <p class="small muted">No match for this barcode. Link it to a menu item, or add it as a new item.</p>
+        <label for="teachItem">Menu item</label>
+        <select id="teachItem"></select>
+        <div class="row" style="margin-top:8px"><button id="teachSaveBtn">Link barcode to this item</button></div>
+      </div>
+      <div id="addItemBox" class="hidden" style="margin-top:12px">
+        <h3>Add new item</h3>
+        <p class="small muted" id="addItemHint"></p>
+        <label for="addName">Name</label><input id="addName">
+        <label for="addSize">Size</label><input id="addSize" placeholder="e.g. 12 oz bag">
+        <label for="addPrice">Price (you type it — lookups carry no price)</label><input id="addPrice" type="number" min="0" step="0.01" placeholder="0.00">
+        <label for="addCat">Category</label>
+        <select id="addCat"><option value="snacks">Snacks</option><option value="candies">Candy</option><option value="drinks">Drinks</option></select>
+        <label for="addAisle">Aisle</label><input id="addAisle" type="number" min="1" placeholder="Aisle number">
+        <div class="row" style="margin-top:8px"><button id="addItemSaveBtn">Add item to menu</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Drop-off photo modal -->
+  <div id="photoModal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:100;padding:16px;overflow:auto">
+    <div style="max-width:560px;margin:0 auto">
+      <h2>Delivery photo</h2>
+      <p class="small muted">Take a photo of the delivered order at the door. It is saved as delivery proof with the time and GPS.</p>
+      <input id="photoInput" type="file" accept="image/*" capture="environment">
+      <div id="photoPreview" style="margin-top:10px"></div>
+      <p id="photoMsg" class="muted small"></p>
+      <div class="row" style="margin-top:10px">
+        <button id="photoSaveBtn" disabled>Save photo</button>
+        <button class="secondary" id="photoCloseBtn">Close</button>
+      </div>
+      <p class="small muted">If the upload fails, the order is NOT marked delivered — the photo stays on this phone and you can Retry. You can also complete without a photo, but you must confirm that explicitly.</p>
+    </div>
+  </div>
+</div>
+<button id="toTop" class="hidden">↑ Top</button>
+<script>
+"use strict";
+/* ================= SnackDash Driver Portal — browser build v1 =================
+   Direct Firebase (no middle server). Rules v4 required for driver access.
+   Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
+   - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
+     Shopping status: checking_out / paid. `deliverorder` NOT re-implemented
+     (semantics unknown in the observed record; completeorder covers it).
+   - Purge: "Purge now" button only (auto on-open purge unconfirmed in v52).
+   - Drop-off photo: Firebase Storage delivery-proofs/{orderId}/photo.jpg;
+     photo URL saved INTO the history record (task instruction).
+   - Chat: stub only — node shape constants, no UI, no sending.
+   - UPCs: 209 verified UPCs baked into the page (menu-sync audit), matched
+     first; taught UPCs in /snackdash-menu + /snackdash-added-items override.
+     20 items have no barcode (teach mode is the in-store path); the 5
+     check-digit-failed UPCs are stored as null and never re-added.
+   - Geocode guard: navigator never plants a customer pin / never routes
+     when the exact house can't be found (no silent Walmart→Walmart stub). */
+var FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBC1jXNdhABaHsmTAlsVQKOVnJJ2TB_9cU",
+  authDomain: "snackdash-1d4da.firebaseapp.com",
+  databaseURL: "https://snackdash-1d4da-default-rtdb.firebaseio.com",
+  projectId: "snackdash-1d4da",
+  storageBucket: "snackdash-1d4da.firebasestorage.app"
+};
+var MAPBOX_TOKEN = "pk.eyJ1IjoiY2h1Y2hlZTkzIiwiYSI6ImNteDV4OGloaDAxZ2oyeW9tdDd5MWRrNjcifQ.3fGBDp6ynued0IkRhDlfjA";
+var TILE_BASE_URL = "https://api.mapbox.com/styles/v1/mapbox/dark-v11/tiles/";
+var PHOTO_BASE = "https://chuchee93.github.io/snackdash-customer-portal/photos/";
+var WALMART = { lat: 34.9883263, lng: -78.3520072, name: "Walmart #2580" };
+var PRODUCTS = [{"id":"doritos","cat":"snacks","name":"Doritos Nacho Cheese Tortilla Chips","size":"9.25 oz bag","price":3.97,"aisle":14,"oos":false,"upc":null},{"id":"lays","cat":"snacks","name":"Lay's Classic Potato Chips","size":"8 oz bag","price":2.5,"aisle":14,"oos":false,"upc":"028400199148"},{"id":"cheetos","cat":"snacks","name":"Cheetos Crunchy Cheese Flavored Snacks","size":"8.5 oz bag","price":3.97,"aisle":14,"oos":true,"upc":"028400589864"},{"id":"ruffles","cat":"snacks","name":"Ruffles Cheddar & Sour Cream Potato Chips","size":"8 oz bag","price":4.34,"aisle":15,"oos":false,"upc":"028400516914"},{"id":"planters","cat":"snacks","name":"Planters Salted Peanuts","size":"16 oz canister","price":3.48,"aisle":15,"oos":false,"upc":"029000073258"},{"id":"cheezit","cat":"snacks","name":"Cheez-It Original Baked Snack Crackers","size":"12.4 oz box","price":3.87,"aisle":15,"oos":false,"upc":"024100106851"},{"id":"doritos-cool-ranch","cat":"snacks","name":"Doritos Cool Ranch Tortilla Chips","size":"9.25 oz bag","price":3.97,"aisle":null,"oos":false,"upc":"028400516310"},{"id":"doritos-flamin","cat":"snacks","name":"Doritos Flamin' Hot Nacho Tortilla Chips","size":"9.25 oz bag","price":3.97,"aisle":null,"oos":false,"upc":"028400516440"},{"id":"tostitos","cat":"snacks","name":"Tostitos Scoops! Original Tortilla Chips","size":"10 oz bag","price":4.34,"aisle":null,"oos":false,"upc":"028400064088"},{"id":"fritos","cat":"snacks","name":"Fritos Original Corn Chips","size":"9.25 oz bag","price":4.34,"aisle":null,"oos":false,"upc":"028400589291"},{"id":"pringles-original","cat":"snacks","name":"Pringles Original Potato Crisps","size":"5.2 oz canister","price":2.38,"aisle":null,"oos":false,"upc":"038000138416"},{"id":"pringles-sco","cat":"snacks","name":"Pringles Sour Cream & Onion Potato Crisps","size":"5.5 oz canister","price":2.38,"aisle":null,"oos":false,"upc":"038000138430"},{"id":"lays-sco","cat":"snacks","name":"Lay's Sour Cream & Onion Potato Chips","size":"7.75 oz bag","price":2.5,"aisle":null,"oos":false,"upc":"028400199636"},{"id":"lays-bbq","cat":"snacks","name":"Lay's Barbecue Potato Chips","size":"7.75 oz bag","price":2.5,"aisle":null,"oos":false,"upc":"028400199612"},{"id":"cheetos-puffs","cat":"snacks","name":"Cheetos Puffs Cheese Flavored Snacks","size":"8 oz bag","price":3.97,"aisle":null,"oos":false,"upc":"028400596688"},{"id":"cheetos-puffs-hot","cat":"snacks","name":"Cheetos Puffs Flamin' Hot Cheese Flavored Snacks","size":"8 oz bag","price":3.97,"aisle":null,"oos":false,"upc":"028400596695"},{"id":"smartfood","cat":"snacks","name":"Smartfood White Cheddar Popcorn","size":"9.75 oz bag","price":5.94,"aisle":null,"oos":false,"upc":"028400314138"},{"id":"skinnypop","cat":"snacks","name":"SkinnyPop Original Popcorn","size":"4.4 oz bag","price":3.47,"aisle":null,"oos":false,"upc":"850251004001"},{"id":"ritz","cat":"snacks","name":"Ritz Original Crackers","size":"13.7 oz box","price":3.97,"aisle":null,"oos":false,"upc":"044000031114"},{"id":"goldfish","cat":"snacks","name":"Goldfish Cheddar Crackers","size":"6.6 oz bag","price":2.87,"aisle":null,"oos":false,"upc":"014100085478"},{"id":"wheat-thins","cat":"snacks","name":"Wheat Thins Original Crackers","size":"8.5 oz box","price":3.97,"aisle":null,"oos":false,"upc":"044000069230"},{"id":"triscuit","cat":"snacks","name":"Triscuit Original Whole Grain Wheat Crackers","size":"8.5 oz box","price":3.97,"aisle":null,"oos":false,"upc":"044000050986"},{"id":"snyders-rods","cat":"snacks","name":"Snyder's of Hanover Pretzel Rods","size":"12 oz bag","price":3.24,"aisle":null,"oos":true,"upc":"077975034064"},{"id":"sunchips","cat":"snacks","name":"SunChips Harvest Cheddar Multigrain Snacks","size":"7 oz bag","price":4.48,"aisle":null,"oos":false,"upc":"028400147392"},{"id":"actii","cat":"snacks","name":"Act II Butter Lovers Microwave Popcorn","size":"6-count (2.75 oz bags)","price":3.67,"aisle":null,"oos":false,"upc":"076150232523"},{"id":"orville","cat":"snacks","name":"Orville Redenbacher's Movie Theater Butter Microwave Popcorn","size":"6-count (3.29 oz bags)","price":4.77,"aisle":null,"oos":false,"upc":null},{"id":"takis","cat":"snacks","name":"Takis Fuego Hot Chili Pepper & Lime Rolled Tortilla Chips","size":"9.9 oz sharing bag","price":4.08,"aisle":null,"oos":false,"upc":"757528008680"},{"id":"rold-gold","cat":"snacks","name":"Rold Gold Original Tiny Twists Pretzels","size":"16 oz bag","price":3.98,"aisle":null,"oos":false,"upc":"028400047685"},{"id":"chex-mix","cat":"snacks","name":"Chex Mix Traditional Multipack","size":"10-count, 17.5 oz total","price":5.97,"aisle":null,"oos":true,"upc":"016000476738"},{"id":"planters-honey","cat":"snacks","name":"Planters Honey Dry Roasted Peanuts","size":"16 oz resealable jar","price":2.98,"aisle":null,"oos":false,"upc":"029000073456"},{"id":"lays-multipack","cat":"snacks","name":"Lay's Classic Potato Chips, 1 oz bags multipack","size":"10-count, 10 oz total","price":6.47,"aisle":null,"oos":false,"upc":"028400679053"},{"id":"mms","cat":"candies","name":"M&M's Milk Chocolate Candy, Sharing Size","size":"10 oz bag","price":5.48,"aisle":11,"oos":false,"upc":"040000553830"},{"id":"skittles","cat":"candies","name":"Skittles Original Fruit Chewy Candy, Sharing Size","size":"15.6 oz bag","price":4.63,"aisle":11,"oos":false,"upc":"022000279705"},{"id":"reeses","cat":"candies","name":"Reese's Milk Chocolate Peanut Butter Cups, King Size","size":"2.8 oz pack","price":2.5,"aisle":11,"oos":false,"upc":"034000004805"},{"id":"hershey","cat":"candies","name":"Hershey's Milk Chocolate Bars","size":"6-pack of 1.55 oz bars","price":8.24,"aisle":11,"oos":false,"upc":"034000290055"},{"id":"sourpatch","cat":"candies","name":"Sour Patch Kids Soft & Chewy Candy","size":"8 oz bag","price":2.94,"aisle":12,"oos":false,"upc":"070462035964"},{"id":"haribo","cat":"candies","name":"Haribo Goldbears Gummi Candy","size":"10 oz bag","price":2.98,"aisle":12,"oos":true,"upc":"042238302556"},{"id":"kitkat","cat":"candies","name":"Kit Kat Milk Chocolate Wafer Candy, King Size","size":"3 oz bar","price":2.5,"aisle":null,"oos":false,"upc":"034000002290"},{"id":"starburst","cat":"candies","name":"Starburst Original Assorted Fruit Chews, Sharing Size","size":"15.6 oz bag","price":4.7,"aisle":null,"oos":false,"upc":"022000279774"},{"id":"snickers-share","cat":"candies","name":"Snickers Milk Chocolate Candy Bars, Share Size","size":"3.29 oz bar","price":2.78,"aisle":null,"oos":false,"upc":"040000002635"},{"id":"twix","cat":"candies","name":"Twix Milk Chocolate Caramel Cookie Candy Bars, Share Size","size":"3.02 oz pack","price":2.78,"aisle":null,"oos":false,"upc":"040000353874"},{"id":"mms-peanut","cat":"candies","name":"M&M's Peanut Milk Chocolate Candy, Sharing Size","size":"10.05 oz bag","price":5.48,"aisle":null,"oos":false,"upc":"040000579779"},{"id":"milkyway","cat":"candies","name":"Milky Way Milk Chocolate Candy Bar, Share Size","size":"3.63 oz bar","price":2.78,"aisle":null,"oos":false,"upc":"040000004011"},{"id":"skittles-berry","cat":"candies","name":"Skittles Wild Berry Chewy Candy, Sharing Size","size":"15.6 oz bag","price":4.63,"aisle":null,"oos":false,"upc":"022000279729"},{"id":"swedish-fish","cat":"candies","name":"Swedish Fish Soft & Chewy Gummy Candy","size":"8 oz bag","price":2.94,"aisle":null,"oos":true,"upc":"070462035988"},{"id":"reeses-pieces","cat":"candies","name":"Reese's Pieces Peanut Butter in a Crunchy Shell, Movie Theater Box","size":"4 oz box","price":1,"aisle":null,"oos":false,"upc":"034000114702"},{"id":"sourpatch-watermelon","cat":"candies","name":"Sour Patch Kids Watermelon Soft & Chewy Candy","size":"8 oz bag","price":2.94,"aisle":null,"oos":false,"upc":"070462036008"},{"id":"skittles-sour","cat":"candies","name":"Skittles Sour Chewy Candy, Share Size","size":"13.7 oz bag","price":4.63,"aisle":null,"oos":false,"upc":"022000297884"},{"id":"butterfinger","cat":"candies","name":"Butterfinger Full Size Candy Bars","size":"6-count, 1.9 oz each","price":6.63,"aisle":null,"oos":false,"upc":null},{"id":"hershey-single","cat":"candies","name":"Hershey's Milk Chocolate Full Size Candy Bar (single)","size":"1.55 oz bar","price":1.82,"aisle":null,"oos":false,"upc":"034000002405"},{"id":"jolly-rancher","cat":"candies","name":"Jolly Rancher Original Fruit Flavored Hard Candy","size":"7 oz bag","price":3.48,"aisle":null,"oos":false,"upc":"010700702302"},{"id":"twizzlers","cat":"candies","name":"Twizzlers Twists Strawberry Licorice-Style Chewy Candy","size":"16 oz bag","price":4.62,"aisle":null,"oos":false,"upc":"034000560028"},{"id":"nerds-rainbow","cat":"candies","name":"NERDS Gummy Clusters, Rainbow","size":"5 oz bag","price":2.5,"aisle":null,"oos":false,"upc":"079200049065"},{"id":"haribo-snakes-8","cat":"candies","name":"HARIBO Twin Snakes Gummies, Sweet & Sour","size":"8 oz bag","price":2.77,"aisle":null,"oos":true,"upc":"042238723894"},{"id":"musketeers","cat":"candies","name":"3 Musketeers Milk Chocolate Bars","size":"6-count, 1.92 oz each","price":7.97,"aisle":null,"oos":false,"upc":null},{"id":"hershey-cnc","cat":"candies","name":"Hershey's Cookies 'n' Creme Full Size Candy Bar","size":"1.55 oz bar","price":1.82,"aisle":null,"oos":false,"upc":"034000002399"},{"id":"starburst-sour","cat":"candies","name":"Starburst Sour Fruit Chews, Sharing Size","size":"15.6 oz bag","price":4.7,"aisle":null,"oos":false,"upc":"022000330550"},{"id":"starburst-favereds","cat":"candies","name":"Starburst FaveReds Fruit Chews, Sharing Size","size":"15.6 oz bag","price":4.7,"aisle":null,"oos":false,"upc":"022000280077"},{"id":"snickers-almond","cat":"candies","name":"Snickers Almond Milk Chocolate Bar, Share Size","size":"3.23 oz bar","price":2.78,"aisle":null,"oos":false,"upc":"040000531845"},{"id":"mms-fun","cat":"candies","name":"M&M's Fun Size Milk Chocolate Candy","size":"10.53 oz bag","price":5.97,"aisle":null,"oos":true,"upc":"040000505969"},{"id":"mars-fun","cat":"candies","name":"Mars Fun Size Candy Variety","size":"10.39 oz bag","price":5.97,"aisle":null,"oos":true,"upc":"040000599159"},{"id":"whoppers","cat":"candies","name":"Whoppers Malted Milk Balls, Movie Theater Box","size":"5 oz box","price":1,"aisle":null,"oos":false,"upc":"010700024404"},{"id":"sourpatch-box","cat":"candies","name":"Sour Patch Kids theater box","size":"3.5 oz","price":1,"aisle":null,"oos":false,"upc":"070462098358"},{"id":"skittles-box","cat":"candies","name":"Skittles Original theater box","size":"3.5 oz","price":1.48,"aisle":null,"oos":false,"upc":"022000288585"},{"id":"milkyway-midnight","cat":"candies","name":"Milky Way Midnight Dark Chocolate Bar, Share Size","size":"2.83 oz","price":2.78,"aisle":null,"oos":false,"upc":"040000504054"},{"id":"snickers-6pack","cat":"candies","name":"Snickers Full Size 6-pack","size":"11.16 oz","price":7.97,"aisle":null,"oos":false,"upc":"040000443278"},{"id":"nerds-berry","cat":"candies","name":"NERDS Gummy Clusters Very Berry","size":"5 oz","price":2.5,"aisle":null,"oos":false,"upc":"079200060671"},{"id":"haribo-snakes-4","cat":"candies","name":"HARIBO Twin Snakes","size":"4 oz bag","price":1.32,"aisle":null,"oos":false,"upc":"042238340923"},{"id":"coke12","cat":"drinks","name":"Coca-Cola Soda","size":"12 x 12 oz cans","price":8.12,"aisle":9,"oos":false,"upc":"049000028904"},{"id":"pepsi12","cat":"drinks","name":"Pepsi Soda","size":"12 x 12 oz cans","price":7.77,"aisle":9,"oos":false,"upc":"012000000164"},{"id":"drpepper","cat":"drinks","name":"Dr Pepper Soda","size":"2 L bottle","price":1.97,"aisle":9,"oos":false,"upc":"078000082463"},{"id":"gatorade","cat":"drinks","name":"Gatorade Thirst Quencher, Cool Blue","size":"8 x 20 fl oz bottles","price":7.47,"aisle":10,"oos":false,"upc":"052000208443"},{"id":"monster","cat":"drinks","name":"Monster Energy Drink","size":"16 fl oz can","price":2.88,"aisle":10,"oos":false,"upc":"070847811169"},{"id":"dasani","cat":"drinks","name":"Dasani Purified Water","size":"32 x 16.9 oz bottles","price":5.98,"aisle":10,"oos":false,"upc":"049000048056"},{"id":"sprite-2l","cat":"drinks","name":"Sprite Lemon-Lime Caffeine Free Soda","size":"2 L bottle","price":1.97,"aisle":null,"oos":false,"upc":"049000050158"},{"id":"coke-2l","cat":"drinks","name":"Coca-Cola Soda","size":"2 L bottle","price":1.97,"aisle":null,"oos":false,"upc":"049000050103"},{"id":"cokezero-2l","cat":"drinks","name":"Coca-Cola Zero Sugar Soda","size":"2 L bottle","price":1.97,"aisle":null,"oos":false,"upc":"049000050141"},{"id":"pepsi-2l","cat":"drinks","name":"Pepsi Cola Soda","size":"2 L bottle","price":1.97,"aisle":null,"oos":false,"upc":"012000002304"},{"id":"dietpepsi-2l","cat":"drinks","name":"Diet Pepsi Cola Soda","size":"2 L bottle","price":1.97,"aisle":null,"oos":false,"upc":"012000171765"},{"id":"fanta-2l","cat":"drinks","name":"Fanta Orange Soda","size":"2 L bottle","price":1.72,"aisle":null,"oos":false,"upc":"049000050257"},{"id":"sunkist-2l","cat":"drinks","name":"Sunkist Orange Soda","size":"2 L bottle","price":1.97,"aisle":null,"oos":false,"upc":"078000113464"},{"id":"canadadry-2l","cat":"drinks","name":"Canada Dry Ginger Ale (caffeine free)","size":"2 L bottle","price":1.97,"aisle":null,"oos":true,"upc":"078000152463"},{"id":"sprite-12","cat":"drinks","name":"Sprite Lemon-Lime Soda, fridge pack cans","size":"12 x 12 oz","price":8.12,"aisle":null,"oos":false,"upc":"049000028928"},{"id":"mtndew-12","cat":"drinks","name":"Mountain Dew Original Soda","size":"12 x 12 oz cans","price":7.77,"aisle":null,"oos":false,"upc":"012000809965"},{"id":"dietcoke-12","cat":"drinks","name":"Diet Coke Soda, fridge pack cans","size":"12 x 12 oz","price":8.12,"aisle":null,"oos":false,"upc":"049000028911"},{"id":"drpepper-12","cat":"drinks","name":"Dr Pepper Soda","size":"12 x 12 oz cans","price":8.12,"aisle":null,"oos":false,"upc":"078000082166"},{"id":"coke-20","cat":"drinks","name":"Coca-Cola Soda","size":"20 fl oz bottle","price":2.48,"aisle":null,"oos":false,"upc":"049000000443"},{"id":"sprite-20","cat":"drinks","name":"Sprite Lemon-Lime Soda","size":"20 fl oz bottle","price":2.48,"aisle":null,"oos":false,"upc":"049000007640"},{"id":"pepsi-20","cat":"drinks","name":"Pepsi Cola Soda","size":"20 fl oz bottle","price":2.58,"aisle":null,"oos":false,"upc":"012000001291"},{"id":"powerade-berry","cat":"drinks","name":"POWERADE Mountain Berry Blast","size":"28 fl oz bottle","price":1.48,"aisle":null,"oos":false,"upc":"049000079357"},{"id":"powerade-orange","cat":"drinks","name":"POWERADE Orange","size":"28 fl oz bottle","price":1.48,"aisle":null,"oos":false,"upc":"049000079364"},{"id":"gatorade-variety","cat":"drinks","name":"Gatorade Variety Pack (Fruit Punch, Glacier Cherry, Cool Blue)","size":"18 x 12 fl oz bottles","price":12.68,"aisle":null,"oos":true,"upc":"052000123258"},{"id":"bodyarmor-dragonfruit","cat":"drinks","name":"BODYARMOR Lyte Dragonfruit Berry","size":"16 fl oz bottle","price":1.37,"aisle":null,"oos":false,"upc":"810113830216"},{"id":"bodyarmor-peach","cat":"drinks","name":"BODYARMOR Lyte Peach Mango","size":"6 x 16 fl oz bottles","price":6.74,"aisle":null,"oos":true,"upc":"810113833309"},{"id":"vitaminwater","cat":"drinks","name":"vitaminwater Power-C Dragonfruit","size":"20 fl oz bottle","price":1.88,"aisle":null,"oos":false,"upc":"786162010001"},{"id":"propel","cat":"drinks","name":"Propel Zero Grape Electrolyte Water","size":"20 fl oz bottle","price":1.68,"aisle":null,"oos":true,"upc":"052000707793"},{"id":"monster-ultra","cat":"drinks","name":"Monster Energy Zero Ultra (sugar free)","size":"16 fl oz can","price":2.88,"aisle":null,"oos":true,"upc":"070847012474"},{"id":"redbull","cat":"drinks","name":"Red Bull Energy Drink","size":"8.4 fl oz can","price":2.64,"aisle":null,"oos":false,"upc":"611269991000"},{"id":"celsius","cat":"drinks","name":"CELSIUS Sparkling Orange Energy Drink","size":"12 fl oz can","price":2.47,"aisle":null,"oos":false,"upc":"889392000313"},{"id":"gv-water","cat":"drinks","name":"Great Value Purified Drinking Water","size":"24 x 16.9 oz bottles","price":3.97,"aisle":null,"oos":false,"upc":null},{"id":"aquafina","cat":"drinks","name":"Aquafina Purified Drinking Water","size":"24 x 16.9 oz bottles","price":5.97,"aisle":null,"oos":true,"upc":"012000504044"},{"id":"tropicana","cat":"drinks","name":"Tropicana Pure Premium Orange Juice, No Pulp","size":"46 fl oz bottle","price":3.88,"aisle":null,"oos":false,"upc":"048500205716"},{"id":"minute-maid","cat":"drinks","name":"Minute Maid Lemonade","size":"59 fl oz carton","price":1.5,"aisle":null,"oos":true,"upc":"025000047480"},{"id":"arizona","cat":"drinks","name":"AriZona Green Tea with Ginseng & Honey","size":"22 fl oz can","price":0.98,"aisle":null,"oos":false,"upc":"613008756420"},{"id":"lays-salt-vinegar","cat":"snacks","name":"Lay's Salt & Vinegar Potato Chips","size":"7.75 oz bag","price":2.5,"aisle":null,"oos":false,"upc":"028400200608"},{"id":"pringles-cheddar-sc","cat":"snacks","name":"Pringles Cheddar and Sour Cream Potato Crisps","size":"5.5 oz canister","price":2.38,"aisle":null,"oos":false,"upc":null},{"id":"sunchips-salsa","cat":"snacks","name":"SunChips Garden Salsa Whole Grain Snacks","size":"7 oz bag","price":4.48,"aisle":null,"oos":false,"upc":"028400147408"},{"id":"starburst-all-pink","cat":"candies","name":"Starburst All Pink Fruit Chews","size":"Sharing Size, 15.6 oz bag","price":4.7,"aisle":null,"oos":true,"upc":"022000280152"},{"id":"life-savers","cat":"candies","name":"Life Savers Hard Candy Fruit Variety","size":"Sharing Size, 14.5 oz bag, 108 Ct","price":4.88,"aisle":null,"oos":false,"upc":"022000280244"},{"id":"mike-and-ike","cat":"candies","name":"Mike and Ike Original Fruits Candy","size":"4.25 oz theater box","price":1,"aisle":null,"oos":false,"upc":"070970475337"},{"id":"nerds-8oz","cat":"candies","name":"NERDS Gummy Clusters, Rainbow","size":"8 oz resealable bag","price":3.97,"aisle":null,"oos":false,"upc":"041420048548"},{"id":"aw-zero-sugar","cat":"drinks","name":"A&W Zero Sugar Root Beer Soda Pop","size":"2 L Bottle","price":1.97,"aisle":null,"oos":true,"upc":"078000053463"},{"id":"seven-up-2l","cat":"drinks","name":"7UP Caffeine Free Lemon Lime Soda Pop","size":"2 L Bottle","price":2.68,"aisle":null,"oos":false,"upc":"078000000344"},{"id":"coke-cherry-2l","cat":"drinks","name":"Coca-Cola Cherry Soda Pop Bottle","size":"2 Liters","price":1.97,"aisle":null,"oos":true,"upc":"049000050165"},{"id":"starry-2l","cat":"drinks","name":"Starry Lemon Lime Soda Pop","size":"2 Liter Bottle","price":2.97,"aisle":null,"oos":true,"upc":"012000221477"},{"id":"mm-fruit-punch","cat":"drinks","name":"Minute Maid Fruit Punch Juice Drink Carton","size":"59 fl oz","price":1.97,"aisle":null,"oos":false,"upc":"025000047725"},{"id":"mm-tropical-punch","cat":"drinks","name":"Minute Maid Tropical Punch Juice Drink Carton","size":"59 fl oz","price":1.97,"aisle":null,"oos":false,"upc":"025000047695"},{"id":"mm-oj-pulp-free","cat":"drinks","name":"Minute Maid Pulp Free Orange Juice Carton","size":"59 fl oz","price":4.47,"aisle":null,"oos":false,"upc":"025000047893"},{"id":"mm-strawberry-lemonade","cat":"drinks","name":"Minute Maid Strawberry Lemonade Carton","size":"59 fl oz","price":1.97,"aisle":null,"oos":false,"upc":"025000019708"},{"id":"mm-berry-punch","cat":"drinks","name":"Minute Maid Berry Punch Juice Carton","size":"59 fl oz","price":1.97,"aisle":null,"oos":false,"upc":"025000047664"},{"id":"mm-peach-punch","cat":"drinks","name":"Minute Maid Peach Punch Juice Drink Carton","size":"59 fl oz","price":1.97,"aisle":null,"oos":false,"upc":"025000049484"},{"id":"mm-watermelon","cat":"drinks","name":"Minute Maid Watermelon Juice Drink Carton","size":"59 fl oz","price":1.97,"aisle":null,"oos":false,"upc":"025000048111"},{"id":"milk-gv2-half","cat":"drinks","name":"Great Value 2% Reduced Fat Milk","size":"Half Gallon, 64 fl oz","price":2.37,"aisle":null,"oos":false,"upc":"078742352015"},{"id":"milk-gv2-gal","cat":"drinks","name":"Great Value 2% Reduced Fat Milk","size":"Gallon, 128 fl oz","price":3.96,"aisle":null,"oos":false,"upc":"078742159041"},{"id":"milk-gv1-half","cat":"drinks","name":"Great Value 1% Low-Fat Milk","size":"Half Gallon, 64 fl oz","price":2.37,"aisle":null,"oos":false,"upc":"078742022864"},{"id":"milk-gv1-gal","cat":"drinks","name":"Great Value 1% Low-Fat Milk","size":"Gallon, 128 fl oz","price":3.96,"aisle":null,"oos":false,"upc":"078742351889"},{"id":"milk-gvwhole-half","cat":"drinks","name":"Great Value Whole Vitamin D Milk","size":"Half Gallon, 64 fl oz","price":2.37,"aisle":null,"oos":false,"upc":"078742159096"},{"id":"milk-almondbreeze","cat":"drinks","name":"Almond Breeze Unsweetened Original Almondmilk","size":"Half Gallon, 64 fl oz","price":3.67,"aisle":null,"oos":false,"upc":"041570056707"},{"id":"milk-silk-soy","cat":"drinks","name":"Silk Original Soy Milk","size":"Half Gallon, 64 fl oz","price":4.57,"aisle":null,"oos":false,"upc":"025293600393"},{"id":"milk-gv-org2-half","cat":"drinks","name":"Great Value Organic 2% Reduced Fat Milk","size":"Half Gallon, 64 fl oz","price":3.97,"aisle":null,"oos":false,"upc":"078742020518"},{"id":"milk-gv-lf2-half","cat":"drinks","name":"Great Value Lactose Free 2% Reduced Fat Milk","size":"Half Gallon, 64 fl oz","price":3.08,"aisle":null,"oos":false,"upc":"078742086767"},{"id":"milk-gv-org1-half","cat":"drinks","name":"Great Value Organic 1% Low-Fat Milk","size":"Half Gallon, 64 fl oz","price":3.97,"aisle":null,"oos":false,"upc":"078742072852"},{"id":"doritos-protein-nacho","cat":"snacks","name":"Doritos Protein Nacho Cheese","size":"9.25 oz bag","price":3.97,"aisle":null,"oos":false,"upc":null},{"id":"doritos-dinamita","cat":"snacks","name":"Doritos Dinamita Chile Limon","size":"9.25 oz bag","price":3.97,"aisle":null,"oos":false,"upc":"028400009850"},{"id":"doritos-salsa-verde","cat":"snacks","name":"Doritos Salsa Verde","size":"9.25 oz bag","price":3.97,"aisle":null,"oos":false,"upc":"028400516327"},{"id":"lays-honey-bbq","cat":"snacks","name":"Lay's Honey BBQ Potato Chips","size":"7.75 oz bag","price":2.5,"aisle":null,"oos":false,"upc":"028400200684"},{"id":"lays-poppables","cat":"snacks","name":"Lay's Poppables Sea Salt Potato Snacks","size":"5 oz bag","price":2.5,"aisle":null,"oos":false,"upc":"028400637718"},{"id":"cheetos-flamin","cat":"snacks","name":"Cheetos Crunchy Flamin' Hot Cheese Flavored Snacks","size":"8.5 oz bag","price":3.97,"aisle":null,"oos":false,"upc":"028400589895"},{"id":"sunchips-french-onion","cat":"snacks","name":"SunChips French Onion Whole Grain Snacks","size":"7 oz bag","price":4.48,"aisle":null,"oos":false,"upc":"028400152242"},{"id":"sunchips-honey-bbq","cat":"snacks","name":"SunChips Honey BBQ Whole Grain Snacks","size":"7 oz bag","price":4.48,"aisle":null,"oos":false,"upc":"028400762373"},{"id":"sunchips-original","cat":"snacks","name":"SunChips Original Whole Grain Snacks","size":"7 oz bag","price":4.48,"aisle":null,"oos":false,"upc":"028400147415"},{"id":"takis-blue-heat","cat":"snacks","name":"Takis Blue Heat Hot Chili Pepper Rolled Tortilla Chips","size":"9.9 oz bag","price":4.08,"aisle":null,"oos":false,"upc":"757528037475"},{"id":"takis-hot-nuts","cat":"snacks","name":"Takis Hot Nuts Flare","size":"9.9 oz bag","price":4.08,"aisle":null,"oos":false,"upc":null},{"id":"takis-intense-nacho","cat":"snacks","name":"Takis Intense Nacho Rolled Tortilla Chips","size":"9.9 oz bag","price":4.08,"aisle":null,"oos":false,"upc":"757528045272"},{"id":"chex-mix-cheddar","cat":"snacks","name":"Chex Mix Cheddar","size":"13.5 oz bag","price":3.46,"aisle":null,"oos":false,"upc":"016000206984"},{"id":"chex-mix-tub","cat":"snacks","name":"Chex Mix Traditional Tub","size":"20 oz tub","price":7.47,"aisle":null,"oos":false,"upc":"016000229686"},{"id":"snyders-mini","cat":"snacks","name":"Snyder's of Hanover Mini Pretzels","size":"16 oz bag","price":3.24,"aisle":null,"oos":false,"upc":null},{"id":"snyders-sticks","cat":"snacks","name":"Snyder's of Hanover Pretzel Sticks","size":"16 oz bag","price":3.24,"aisle":null,"oos":false,"upc":"077975080092"},{"id":"planters-mixed-nuts","cat":"snacks","name":"Planters Deluxe Mixed Nuts","size":"10.3 oz canister","price":5.48,"aisle":null,"oos":false,"upc":"029000016651"},{"id":"planters-honey-roasted","cat":"snacks","name":"Planters Honey Roasted Peanuts","size":"16 oz canister","price":2.98,"aisle":null,"oos":false,"upc":"029000073456"},{"id":"ritz-pb","cat":"snacks","name":"Ritz Peanut Butter Sandwich Crackers","size":"8-count pack","price":3.96,"aisle":null,"oos":false,"upc":"044000882105"},{"id":"ritz-cheese","cat":"snacks","name":"Ritz Cheese Sandwich Crackers","size":"8-count pack","price":3.96,"aisle":null,"oos":false,"upc":"044000882112"},{"id":"goldfish-colors","cat":"snacks","name":"Goldfish Colors Cheddar Crackers","size":"6.6 oz bag","price":2.87,"aisle":null,"oos":false,"upc":"014100085393"},{"id":"triscuit-rosemary","cat":"snacks","name":"Triscuit Rosemary & Olive Oil Whole Grain Wheat Crackers","size":"8.5 oz box","price":3.97,"aisle":null,"oos":false,"upc":"044000051013"},{"id":"wheat-thins-tomato-basil","cat":"snacks","name":"Wheat Thins Tomato Basil Crackers","size":"8.5 oz box","price":3.97,"aisle":null,"oos":false,"upc":null},{"id":"skittles-popd","cat":"candies","name":"Skittles POP'd Original Freeze Dried Candy","size":"5.5 oz bag","price":5.96,"aisle":null,"oos":false,"upc":"022000301253"},{"id":"skittles-gummies","cat":"candies","name":"Skittles Gummies Original","size":"5.8 oz bag","price":4.63,"aisle":null,"oos":true,"upc":"022000285942"},{"id":"starburst-minis","cat":"candies","name":"Starburst Minis Original Fruit Chews","size":"8 oz bag","price":4.7,"aisle":null,"oos":true,"upc":"022000014702"},{"id":"starburst-full","cat":"candies","name":"Starburst Original Fruit Chews, Full Size","size":"2.07 oz bar","price":1.57,"aisle":null,"oos":false,"upc":"040000000518"},{"id":"snickers-pecan","cat":"candies","name":"Snickers Pecan Milk Chocolate Bar","size":"2.82 oz bar","price":2.78,"aisle":null,"oos":false,"upc":"040000595335"},{"id":"snickers-crunchy-pb","cat":"candies","name":"Snickers Crunchy Peanut Butter Squared","size":"2.82 oz bar","price":2.78,"aisle":null,"oos":false,"upc":null},{"id":"snickers-xtreme","cat":"candies","name":"Snickers Xtreme Milk Chocolate Bar","size":"2.82 oz bar","price":2.78,"aisle":null,"oos":false,"upc":"040000641674"},{"id":"milkyway-caramel","cat":"candies","name":"Milky Way All Caramel Milk Chocolate Bar","size":"3.11 oz bar","price":2.78,"aisle":null,"oos":false,"upc":"040000641506"},{"id":"twix-bits","cat":"candies","name":"Twix Bits Milk Chocolate Caramel Cookie Bites","size":"2.83 oz bag","price":2.78,"aisle":null,"oos":false,"upc":"040000641254"},{"id":"reeses-big-cup","cat":"candies","name":"Reese's Big Cup Milk Chocolate Peanut Butter Cup, King Size","size":"King Size pack","price":2.5,"aisle":null,"oos":false,"upc":"034000430956"},{"id":"reeses-take5","cat":"candies","name":"Reese's Take 5 King Size","size":"King Size pack","price":2.5,"aisle":null,"oos":true,"upc":"034000001354"},{"id":"kitkat-full","cat":"candies","name":"Kit Kat Milk Chocolate Wafer Candy, Full Size","size":"1.5 oz bar","price":1.82,"aisle":null,"oos":false,"upc":"034000002467"},{"id":"nerds-3oz","cat":"candies","name":"NERDS Gummy Clusters, Rainbow","size":"3 oz box","price":1,"aisle":null,"oos":false,"upc":"079200049034"},{"id":"nerds-185oz","cat":"candies","name":"NERDS Gummy Clusters, Rainbow","size":"18.5 oz bag","price":7.97,"aisle":null,"oos":false,"upc":"079200055233"},{"id":"milk-duds","cat":"candies","name":"Milk Duds Chocolate Covered Caramels, Movie Theater Box","size":"5 oz box","price":1,"aisle":null,"oos":false,"upc":"010700021526"},{"id":"haribo-8oz","cat":"candies","name":"Haribo Goldbears Gummi Candy","size":"8 oz bag","price":2.77,"aisle":null,"oos":false,"upc":"042238302815"},{"id":"haribo-snakes-288","cat":"candies","name":"HARIBO Twin Snakes Gummies, Sweet & Sour","size":"28.8 oz bag","price":7.97,"aisle":null,"oos":false,"upc":"042238340985"},{"id":"sourpatch-4oz","cat":"candies","name":"Sour Patch Kids Soft & Chewy Candy","size":"4 oz bag","price":1,"aisle":null,"oos":true,"upc":"070462433616"},{"id":"lifesavers-wintogreen","cat":"candies","name":"Life Savers Wint-O-Green Mints","size":"3.3 oz bag","price":1,"aisle":null,"oos":false,"upc":null},{"id":"mike-and-ike-typhoon","cat":"candies","name":"Mike and Ike Tropical Typhoon Candy","size":"4.25 oz theater box","price":1,"aisle":null,"oos":true,"upc":"070970475351"},{"id":"mm-oj-original","cat":"drinks","name":"Minute Maid Orange Juice","size":"59 fl oz","price":4.47,"aisle":null,"oos":false,"upc":"025000047862"},{"id":"mm-lemonade-20oz","cat":"drinks","name":"Minute Maid Lemonade","size":"20 fl oz bottle","price":2.48,"aisle":null,"oos":false,"upc":"025000058011"},{"id":"mm-zero-fruit-punch","cat":"drinks","name":"Minute Maid Zero Sugar Fruit Punch","size":"59 fl oz","price":1.97,"aisle":null,"oos":false,"upc":null},{"id":"mm-zero-pink-lemonade","cat":"drinks","name":"Minute Maid Zero Sugar Pink Lemonade","size":"59 fl oz","price":1.97,"aisle":null,"oos":false,"upc":null},{"id":"mm-strawberry-lemonade-12oz","cat":"drinks","name":"Minute Maid Strawberry Lemonade","size":"12 fl oz","price":1.97,"aisle":null,"oos":false,"upc":null},{"id":"mm-fruit-punch-12oz","cat":"drinks","name":"Minute Maid Fruit Punch","size":"12 fl oz","price":1.97,"aisle":null,"oos":false,"upc":"025000058196"},{"id":"mm-peach-punch-12oz","cat":"drinks","name":"Minute Maid Peach Punch","size":"12 fl oz","price":1.97,"aisle":null,"oos":false,"upc":null},{"id":"milk-gv-choc1-half","cat":"drinks","name":"Great Value 1% Chocolate Milk","size":"Half Gallon, 64 fl oz","price":2.52,"aisle":null,"oos":false,"upc":"078742006505"},{"id":"milk-gv-fatfree-half","cat":"drinks","name":"Great Value Fat Free Milk","size":"Half Gallon, 64 fl oz","price":2.37,"aisle":null,"oos":false,"upc":null},{"id":"milk-gv-orgskim-half","cat":"drinks","name":"Great Value Organic Skim Milk","size":"Half Gallon, 64 fl oz","price":3.97,"aisle":null,"oos":false,"upc":null},{"id":"milk-gv-lfwhole-half","cat":"drinks","name":"Great Value Lactose Free Whole Milk","size":"Half Gallon, 64 fl oz","price":3.08,"aisle":null,"oos":false,"upc":"078742086743"},{"id":"milk-fairlife2-52oz","cat":"drinks","name":"fairlife 2% Reduced Fat Ultra-Filtered Milk","size":"52 fl oz","price":5.32,"aisle":null,"oos":false,"upc":"856312002771"},{"id":"milk-pet2-half","cat":"drinks","name":"PET Dairy 2% Reduced Fat Milk","size":"Half Gallon, 64 fl oz","price":3.33,"aisle":null,"oos":false,"upc":"087932600515"},{"id":"milk-a2whole-59oz","cat":"drinks","name":"a2 Whole Milk","size":"59 fl oz","price":4.37,"aisle":null,"oos":false,"upc":"813267020007"},{"id":"milk-bettergoods-almond","cat":"drinks","name":"bettergoods Plant-Based Unsweetened Original Almond Milk","size":"Half Gallon, 64 fl oz","price":2.54,"aisle":null,"oos":false,"upc":"194346193882"},{"id":"milk-almondbreeze-vanilla","cat":"drinks","name":"Almond Breeze Unsweetened Vanilla Almondmilk","size":"64 fl oz","price":3.67,"aisle":null,"oos":false,"upc":"041570056189"},{"id":"milk-almondbreeze-orig","cat":"drinks","name":"Almond Breeze Original Almondmilk","size":"Half Gallon, 64 fl oz","price":3.67,"aisle":null,"oos":false,"upc":"041570052440"},{"id":"milk-silk-unsweet-almond","cat":"drinks","name":"Silk Unsweet Almond Milk","size":"Half Gallon, 64 fl oz","price":3.74,"aisle":null,"oos":false,"upc":"025293001497"},{"id":"dietcoke-2l","cat":"drinks","name":"Diet Coke Soda","size":"2 L bottle","price":1.97,"aisle":null,"oos":false,"upc":"049000050110"},{"id":"mtndew-2l","cat":"drinks","name":"Mountain Dew Original Soda","size":"2 L bottle","price":1.97,"aisle":null,"oos":false,"upc":"012000002335"},{"id":"sprite-cranberry-2l","cat":"drinks","name":"Sprite Winter Spiced Cranberry Soda","size":"2 L bottle","price":1.97,"aisle":null,"oos":false,"upc":"049000081152"},{"id":"sprite-zero-2l","cat":"drinks","name":"Sprite Zero Sugar Lemon-Lime Soda","size":"2 L bottle","price":1.97,"aisle":null,"oos":false,"upc":"049000050172"},{"id":"fanta-strawberry-2l","cat":"drinks","name":"Fanta Strawberry Soda","size":"2 L bottle","price":1.72,"aisle":null,"oos":false,"upc":"049000050271"},{"id":"fanta-pineapple-2l","cat":"drinks","name":"Fanta Pineapple Soda","size":"2 L bottle","price":1.72,"aisle":null,"oos":false,"upc":"049000050264"},{"id":"coke-cherry-20","cat":"drinks","name":"Coca-Cola Cherry Soda","size":"20 fl oz bottle","price":2.48,"aisle":null,"oos":false,"upc":"049000018011"},{"id":"coke-12oz-can","cat":"drinks","name":"Coca-Cola Soda","size":"12 fl oz can","price":1.22,"aisle":null,"oos":false,"upc":"049000006346"},{"id":"dietpepsi-12","cat":"drinks","name":"Diet Pepsi Cola Soda","size":"12 x 12 oz cans","price":7.77,"aisle":null,"oos":false,"upc":"012000161070"},{"id":"pepsi-zero-12","cat":"drinks","name":"Pepsi Zero Sugar Soda","size":"12 x 12 oz cans","price":7.77,"aisle":null,"oos":false,"upc":"012000018794"},{"id":"gv-dr-thunder-2l","cat":"drinks","name":"Great Value Dr Thunder Soda","size":"2 L bottle","price":1,"aisle":null,"oos":false,"upc":"078742429540"},{"id":"schweppes-cran-rasp-2l","cat":"drinks","name":"Schweppes Cranberry Raspberry Ginger Ale","size":"2 L bottle","price":1.97,"aisle":null,"oos":false,"upc":"078000394160"},{"id":"sundrop-2l","cat":"drinks","name":"Sun Drop Citrus Soda","size":"2 L bottle","price":1.97,"aisle":null,"oos":false,"upc":"078000230468"},{"id":"aquafina-32","cat":"drinks","name":"Aquafina Purified Drinking Water","size":"32 x 16.9 oz bottles","price":7.47,"aisle":null,"oos":false,"upc":"012000013119"},{"id":"gv-spring-water","cat":"drinks","name":"Great Value Spring Water","size":"24 x 16.9 oz bottles","price":3.97,"aisle":null,"oos":false,"upc":null},{"id":"gatorade-blue-28","cat":"drinks","name":"Gatorade Thirst Quencher, Cool Blue","size":"28 fl oz bottle","price":1.97,"aisle":null,"oos":false,"upc":"052000135176"},{"id":"gatorade-punch-20","cat":"drinks","name":"Gatorade Thirst Quencher, Fruit Punch","size":"20 fl oz bottle","price":1.97,"aisle":null,"oos":true,"upc":"052000328660"},{"id":"gatorade-zero-12","cat":"drinks","name":"Gatorade Zero Cool Blue","size":"12 x 12 fl oz bottles","price":8.97,"aisle":null,"oos":true,"upc":"052000047103"},{"id":"powerade-punch","cat":"drinks","name":"POWERADE Fruit Punch","size":"28 fl oz bottle","price":1.48,"aisle":null,"oos":false,"upc":"049000079388"},{"id":"powerade-lemon-lime","cat":"drinks","name":"POWERADE Lemon Lime","size":"28 fl oz bottle","price":1.48,"aisle":null,"oos":false,"upc":"049000079371"},{"id":"powerade-zero-berry","cat":"drinks","name":"POWERADE Zero Mixed Berry","size":"28 fl oz bottle","price":1.48,"aisle":null,"oos":false,"upc":"049000079326"},{"id":"bodyarmor-berry-punch","cat":"drinks","name":"BODYARMOR Lyte Berry Punch","size":"16 fl oz bottle","price":1.37,"aisle":null,"oos":false,"upc":"858176002904"},{"id":"bodyarmor-peach-single","cat":"drinks","name":"BODYARMOR Lyte Peach Mango","size":"16 fl oz bottle","price":1.37,"aisle":null,"oos":false,"upc":"858176002270"},{"id":"bodyarmor-12pack","cat":"drinks","name":"BODYARMOR Sports Drink","size":"12 x 12 fl oz bottles","price":8.48,"aisle":null,"oos":false,"upc":null},{"id":"vitaminwater-xxx","cat":"drinks","name":"vitaminwater XXX Acai-Blueberry-Pomegranate","size":"20 fl oz bottle","price":1.88,"aisle":null,"oos":false,"upc":"786162120328"},{"id":"monster-blue-hawaiian","cat":"drinks","name":"Monster Energy Ultra Blue Hawaiian","size":"16 fl oz can","price":2.88,"aisle":null,"oos":false,"upc":"070847898245"},{"id":"monster-strawberry-dreams","cat":"drinks","name":"Monster Energy Ultra Strawberry Dreams","size":"16 fl oz can","price":2.88,"aisle":null,"oos":false,"upc":"070847891857"},{"id":"monster-wild-passion","cat":"drinks","name":"Monster Energy Ultra Wild Passion","size":"16 fl oz can","price":2.88,"aisle":null,"oos":false,"upc":"070847899488"},{"id":"monster-punk-punch","cat":"drinks","name":"Monster Energy Ultra Punk Punch","size":"16 fl oz can","price":2.88,"aisle":null,"oos":false,"upc":"070847899617"},{"id":"monster-4pack","cat":"drinks","name":"Monster Energy Drink","size":"4 x 16 fl oz cans","price":7.97,"aisle":null,"oos":false,"upc":"070847811176"},{"id":"redbull-sugarfree","cat":"drinks","name":"Red Bull Sugarfree Energy Drink","size":"8.4 fl oz can","price":2.64,"aisle":null,"oos":false,"upc":"611269101713"},{"id":"redbull-watermelon","cat":"drinks","name":"Red Bull Red Edition Watermelon Energy Drink","size":"8.4 fl oz can","price":2.64,"aisle":null,"oos":false,"upc":"611269331240"},{"id":"redbull-12oz","cat":"drinks","name":"Red Bull Energy Drink","size":"12 fl oz can","price":3.14,"aisle":null,"oos":false,"upc":"611269818994"},{"id":"celsius-peach","cat":"drinks","name":"CELSIUS Sparkling Peach Vibe Energy Drink","size":"12 fl oz can","price":2.47,"aisle":null,"oos":false,"upc":"889392010190"},{"id":"celsius-watermelon","cat":"drinks","name":"CELSIUS Sparkling Watermelon Energy Drink","size":"12 fl oz can","price":2.47,"aisle":null,"oos":false,"upc":"889392003628"},{"id":"celsius-4pack","cat":"drinks","name":"CELSIUS Sparkling Orange Energy Drink","size":"4 x 12 fl oz cans","price":9.47,"aisle":null,"oos":false,"upc":"889392000412"}]
+var BUILD_VERSION = "browser v1 · Dec 2, 2026";
+
+/* ---------- utils ---------- */
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+function money(n){ return "$" + (Math.round((+n||0)*100)/100).toFixed(2); }
+function feeForMiles(miles){
+  miles = +miles;
+  if(!(miles>=0)) return null;
+  if(miles > 30) return null;
+  if(miles <= 3) return 3;
+  return Math.min(23.25, Math.round((3 + 0.75*(miles-3))*100)/100);
+}
+function sha256hex(str){
+  if(crypto.subtle && crypto.subtle.digest){
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(str)).then(function(buf){
+      return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,"0");}).join("");
+    });
+  }
+  return Promise.resolve("unavailable:"+str.length);
+}
+function normAddr(a){
+  return String(a||"").toLowerCase().replace(/[.,#]/g," ").replace(/\bhwy\b/g,"highway").replace(/\bst\b/g,"street").replace(/\bave\b/g,"avenue").replace(/\brd\b/g,"road").replace(/\s+/g," ").trim();
+}
+function normPhone(p){ return String(p||"").replace(/\D/g,""); }
+function streetPart(addr){
+  // match the street/house-number part the way the customer page hashes it
+  var m = String(addr||"").match(/^\s*\d+\s+[^,]*/);
+  return normAddr(m ? m[0] : addr);
+}
+function todayISO(){ var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function fmtDate(ts){ var d=new Date(ts); return d.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}); }
+function show(el, on){ el.classList.toggle("hidden", !on); }
+function toast(msg, ok){ var p=$("loginOk"); if(p){ p.textContent = msg; } }
+
+/* ---------- settings (persisted — the app portal loses these on reload; we do NOT copy that bug) ---------- */
+var settings = { compass:false, voice:true };
+try{ var s0 = JSON.parse(localStorage.getItem("snackdash-driver-settings")||"null"); if(s0){ settings = Object.assign(settings, s0); } }catch(e){}
+function saveSettings(){ try{ localStorage.setItem("snackdash-driver-settings", JSON.stringify(settings)); }catch(e){} }
+
+/* ---------- Firebase ---------- */
+var db = null, auth = null, storage = null, authUser = null;
+function initFirebase(){
+  if(!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+  db = firebase.database();
+  auth = firebase.auth();
+  try{ storage = firebase.storage(); }catch(e){ storage = null; }
+  auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function(){});
+  auth.onAuthStateChanged(function(u){
+    authUser = u || null;
+    if(u){ enterPortal(); } else { showLogin(); }
+  });
+}
+
+/* ---------- auth backup (local only — mirrors v51; never in Firebase) ---------- */
+function getAuthBackup(){ try{ return JSON.parse(localStorage.getItem("snackdash-driver-authbackup")||"null"); }catch(e){ return null; } }
+function saveAuthBackup(email){ try{ localStorage.setItem("snackdash-driver-authbackup", JSON.stringify({email:email, at:Date.now()})); }catch(e){} }
+function clearAuthBackup(){ try{ localStorage.removeItem("snackdash-driver-authbackup"); }catch(e){} }
+function getPinHash(){ try{ return localStorage.getItem("snackdash-driver-pin")||null; }catch(e){ return null; } }
+
+/* ---------- login / lock ---------- */
+var pinEntry = "";
+function showLogin(){
+  show($("portal"), false); show($("loginScreen"), true);
+  var bk = getAuthBackup();
+  if(bk && bk.email){
+    show($("quickUnlock"), true); show($("fullLogin"), false);
+    $("quickEmail").textContent = "Signed in as " + bk.email;
+    var hasPin = !!getPinHash();
+    show($("pinRow"), hasPin);
+    show($("faceIdRow"), !!localStorage.getItem("snackdash-driver-passkey"));
+    if(hasPin){ pinEntry=""; renderPinDots(); }
+  } else {
+    show($("quickUnlock"), false); show($("fullLogin"), true);
+  }
+}
+function renderPinDots(){
+  var dots = $("pinDots").children;
+  for(var i=0;i<dots.length;i++) dots[i].classList.toggle("on", i < pinEntry.length);
+}
+function unlockWithPin(){
+  sha256hex("snackdash-pin:" + pinEntry).then(function(h){
+    if(h === getPinHash()){
+      pinEntry=""; renderPinDots();
+      if(authUser){ enterPortal(); }
+      else { show($("quickUnlock"), false); show($("fullLogin"), true); $("loginErr").textContent = "Session expired — please sign in with your password."; }
+    } else {
+      pinEntry=""; renderPinDots();
+      $("loginErr").textContent = "Wrong PIN. Try again or use your password.";
+      show($("quickUnlock"), false); show($("fullLogin"), true);
+    }
+  });
+}
+function enterPortal(){
+  show($("loginScreen"), false); show($("portal"), true);
+  if(authUser){ $("driverEmailLine").textContent = authUser.email||""; $("acctEmail").textContent = authUser.email||""; }
+  startListeners();
+  renderAll();
+  updateFaceIdStatus();
+}
+function doLogin(){
+  var email = $("loginEmail").value.trim(), pass = $("loginPass").value;
+  $("loginErr").textContent = "";
+  if(!email || !pass){ $("loginErr").textContent = "Enter your email and password."; return; }
+  $("loginBtn").disabled = true;
+  auth.signInWithEmailAndPassword(email, pass).then(function(cred){
+    saveAuthBackup(cred.user.email);
+    $("loginOk").textContent = "Signed in.";
+    enterPortal();
+  }).catch(function(e){
+    $("loginErr").textContent = (e && e.message) ? e.message : "Sign-in failed.";
+  }).finally(function(){ $("loginBtn").disabled = false; });
+}
+function doForgot(){
+  var email = $("loginEmail").value.trim();
+  if(!email){ $("loginErr").textContent = "Type your email above first, then tap Forgot password."; return; }
+  auth.sendPasswordResetEmail(email).then(function(){ $("loginOk").textContent = "Password-reset email sent to " + email + "."; })
+    .catch(function(e){ $("loginErr").textContent = (e && e.message) ? e.message : "Could not send reset email."; });
+}
+/* Face ID = WebAuthn passkey. Button shows ONLY once a passkey is actually set up. */
+function passkeySupported(){ return !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create); }
+function updateFaceIdStatus(){
+  var el = $("faceIdStatus"); if(!el) return;
+  var has = !!localStorage.getItem("snackdash-driver-passkey");
+  if(!passkeySupported()){ el.textContent = "Passkeys are not supported in this browser — use the PIN instead."; }
+  else if(has){ el.textContent = "Face ID is set up on this phone."; }
+  else { el.textContent = "No Face ID set up yet. Tap below to enroll (Safari on iPhone supports it)."; }
+  show($("faceIdRow"), has);
+}
+function setupFaceId(){
+  if(!passkeySupported()){ $("acctMsg").textContent = "Passkeys are not supported in this browser."; return; }
+  var challenge = new Uint8Array(32); crypto.getRandomValues(challenge);
+  var userId = new TextEncoder().encode((authUser && authUser.uid) || "driver");
+  navigator.credentials.create({ publicKey: {
+    challenge: challenge, rp: { name: "SnackDash Driver", id: location.hostname },
+    user: { id: userId, name: (authUser && authUser.email) || "driver", displayName: "SnackDash Driver" },
+    pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+    authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required" },
+    timeout: 60000, attestation: "none"
+  }}).then(function(cred){
+    try{ localStorage.setItem("snackdash-driver-passkey", JSON.stringify({ id: btoa(String.fromCharCode.apply(null, new Uint8Array(cred.rawId))) })); }catch(e){}
+    $("acctMsg").textContent = "Face ID set up. It will unlock this portal on this phone.";
+    updateFaceIdStatus();
+  }).catch(function(e){ $("acctMsg").textContent = "Face ID setup was not completed: " + (e && e.message ? e.message : e); });
+}
+function loginFaceId(){
+  var stored = null; try{ stored = JSON.parse(localStorage.getItem("snackdash-driver-passkey")||"null"); }catch(e){}
+  if(!stored){ $("loginErr").textContent = "No Face ID set up yet."; return; }
+  var challenge = new Uint8Array(32); crypto.getRandomValues(challenge);
+  var rawId = Uint8Array.from(atob(stored.id), function(c){ return c.charCodeAt(0); });
+  navigator.credentials.get({ publicKey: {
+    challenge: challenge, rpId: location.hostname,
+    allowCredentials: [{ type: "public-key", id: rawId }],
+    userVerification: "required", timeout: 60000
+  }}).then(function(){
+    if(authUser){ enterPortal(); }
+    else { show($("quickUnlock"), false); show($("fullLogin"), true); $("loginErr").textContent = "Session expired — please sign in with your password."; }
+  }).catch(function(e){ $("loginErr").textContent = "Face ID did not unlock: " + (e && e.message ? e.message : e); });
+}
+</script>
+<script>
+"use strict";
+/* ---------- live state (targeted listeners, v52 pattern — no whole-store polling) ---------- */
+var state = { status: "offline", availability: false, orders: {} };
+var history = {}, expenses = {}, menuOverrides = {}, addedItems = {}, blacklistHashes = {}, driverPrivate = {};
+var listenersStarted = false;
+function ref(path){ return db.ref(path); }
+function startListeners(){
+  if(listenersStarted) return; listenersStarted = true;
+  ref("snackdash-state").on("value", function(s){ var v = s.val()||{}; state.status = v.status||"offline"; state.availability = !!v.availability; state.orders = v.orders||{}; renderStatus(); renderOrders(); updateNavigatorForOrders(); });
+  ref("snackdash-history").on("value", function(s){ history = s.val()||{}; renderTax(); });
+  ref("snackdash-expenses").on("value", function(s){ expenses = s.val()||{}; renderExpenses(); renderTax(); });
+  ref("snackdash-menu").on("value", function(s){ menuOverrides = s.val()||{}; renderMenu(); });
+  ref("snackdash-added-items").on("value", function(s){ addedItems = s.val()||{}; renderMenu(); });
+  ref("snackdash-blacklist").on("value", function(s){ blacklistHashes = s.val()||{}; renderBlacklist(); });
+  ref("snackdash-driver-private").on("value", function(s){ driverPrivate = s.val()||{}; renderBlacklist(); renderOrders(); });
+}
+function orderRef(id){ return ref("snackdash-state/orders/" + id); }
+function updateOrder(id, patch){ return orderRef(id).update(patch); } // targeted write only — never re-upload the whole store
+
+/* ---------- driver status ---------- */
+function renderStatus(){
+  var pill = $("statusPill");
+  pill.className = "statusPill grow " + state.status;
+  pill.textContent = state.status === "available" ? "Available" : state.status === "on_delivery" ? "On a delivery" : "Offline";
+  $("statusToggleBtn").textContent = state.status === "available" ? "Go offline" : "Go available";
+}
+function setStatus(next){
+  // optimistic UI (v52): update the screen instantly, write after
+  state.status = next; state.availability = (next === "available"); renderStatus();
+  return ref("snackdash-state").update({ status: next, availability: state.availability }).catch(function(e){ alert("Status change failed: " + e.message); });
+}
+
+/* ---------- orders ---------- */
+function orderList(){
+  var arr = Object.keys(state.orders||{}).map(function(k){ var o = state.orders[k]; o._id = k; return o; });
+  arr.sort(function(a,b){ return (a.createdAt||0) - (b.createdAt||0); });
+  return arr;
+}
+function activeOrder(){
+  var list = orderList().filter(function(o){ return o.status === "accepted"; });
+  return list.length ? list[0] : null;
+}
+function itemTotals(o){
+  var sub = 0, refunded = 0;
+  (o.items||[]).forEach(function(it, i){
+    var line = (+it.price||0) * (+it.qty||1);
+    if(o.refundedItems && o.refundedItems[i]) refunded += line; else sub += line;
+  });
+  var fee = +o.fee||0, tip = +o.tip||0;
+  return { subtotal: sub, refunded: refunded, fee: fee, tip: tip, total: sub + fee + tip };
+}
+function aisleFor(itemName, itemId){
+  var ov = menuOverrides[itemId] || {};
+  if(ov.aisle != null) return ov.aisle;
+  var p = null; PRODUCTS.forEach(function(x){ if(x.id === itemId) p = x; });
+  if(p && p.aisle != null) return p.aisle;
+  return null;
+}
+function renderOrders(){
+  var list = $("ordersList"); if(!list) return;
+  var orders = orderList();
+  var pending = orders.filter(function(o){ return o.status === "pending"; });
+  var accepted = orders.filter(function(o){ return o.status === "accepted"; });
+  var completed = orders.filter(function(o){ return o.status === "completed"; });
+  var declined = orders.filter(function(o){ return o.status === "declined"; });
+  $("ordersEmpty").style.display = orders.length ? "none" : "block";
+  var html = "";
+  accepted.forEach(function(o){ html += orderCard(o, true); });
+  pending.forEach(function(o){ html += orderCard(o, false); });
+  if(completed.length){
+    html += '<details class="card"><summary><b>Completed orders (' + completed.length + ')</b> — tap to expand</summary>';
+    completed.forEach(function(o){ html += orderCard(o, false, true); });
+    html += "</details>";
+  }
+  if(declined.length){
+    html += '<details class="card"><summary><b>Declined orders (' + declined.length + ')</b> — tap to expand</summary>';
+    declined.forEach(function(o){ html += orderCard(o, false, true); });
+    html += "</details>";
+  }
+  list.innerHTML = html;
+  bindOrderButtons();
+}
+function orderCard(o, isAccepted, compact){
+  var t = itemTotals(o);
+  var note = (driverPrivate.notes && driverPrivate.notes[o.orderId||o._id]) || null;
+  var statusBadge = o.status === "accepted" ? '<span class="badge amber">Accepted</span>'
+    : o.status === "pending" ? '<span class="badge green">Pending</span>'
+    : o.status === "completed" ? '<span class="badge grey">Completed</span>'
+    : '<span class="badge red">Declined</span>';
+  var h = '<div class="card" data-order="' + esc(o.orderId||o._id) + '">';
+  h += '<div class="row"><b style="font-size:17px">' + esc(o.orderId||o._id) + '</b>' + statusBadge;
+  if(o.paymentConfirmed) h += '<span class="badge green">Payment confirmed</span>';
+  h += '<span class="muted small">' + esc(o.paymentMethod ? (o.paymentMethod==="applepay"?"Apple Pay":"Venmo") : "") + '</span></div>';
+  h += '<p class="small"><b>' + esc(o.custName||"") + '</b> · ' + esc(o.custPhone||"") + '<br>' + esc(o.custAddr||"") + '</p>';
+  if(note && note.text) h += '<p class="small"><b>Note:</b> ' + esc(note.text) + '</p>';
+  h += '<table class="orderItems"><tbody>';
+  (o.items||[]).forEach(function(it, i){
+    var isRef = o.refundedItems && o.refundedItems[i];
+    var aisle = aisleFor(it.name, it.id);
+    h += '<tr><td class="' + (isRef?"strike":"") + '">' + esc(it.name) + (aisle!=null ? ' <span class="muted">· aisle ' + aisle + '</span>' : '')
+      + (isRef ? ' <span class="badge red">Refunded</span>' : '') + '</td><td>×' + (+it.qty||1) + '</td><td style="text-align:right">' + money((+it.price||0)*(+it.qty||1)) + '</td>';
+    if(isAccepted && !isRef) h += '<td><button class="secondary small" data-act="refund" data-idx="' + i + '">Mark refunded</button></td>';
+    if(isAccepted && isRef) h += '<td><button class="secondary small" data-act="unrefund" data-idx="' + i + '">Undo refund</button></td>';
+    h += '</tr>';
+  });
+  h += '</tbody></table>';
+  h += '<table class="totals"><tbody>';
+  h += '<tr><td>Subtotal</td><td>' + money(t.subtotal) + '</td></tr>';
+  if(t.refunded) h += '<tr><td>Refunded items (already taken off)</td><td>−' + money(t.refunded) + '</td></tr>';
+  h += '<tr><td>Service fee / Delivery' + (o.distanceMiles!=null ? ' · ' + o.distanceMiles + ' mi' + (o.feeType ? ' (' + esc(o.feeType) + ')' : '') : '') + '</td><td>' + money(t.fee) + '</td></tr>';
+  h += '<tr><td>Tip</td><td>' + money(t.tip) + '</td></tr>';
+  h += '<tr><td><b>Total</b></td><td><b>' + money(t.total) + '</b></td></tr></tbody></table>';
+  if(!compact){
+    if(o.status === "pending"){
+      h += '<div class="row"><button data-act="accept">Accept order</button><button class="secondary danger" data-act="decline">Decline</button></div>';
+      h += '<div class="row" style="margin-top:8px"><input type="number" min="0" max="30" step="0.1" placeholder="Miles (0–30)" data-fee-miles style="flex:2"><button class="secondary" data-act="setfee">Set fee</button></div>';
+      h += '<p class="muted small" data-fee-preview></p>';
+    }
+    if(isAccepted){
+      if(!o.paymentConfirmed) h += '<div style="margin-top:8px"><button data-act="confirmpay">Confirm payment received</button></div>';
+      h += '<div class="row" style="margin-top:8px"><button class="secondary" data-act="scan">Scan items</button><button class="secondary" data-act="photo">Take delivery photo</button></div>';
+      h += '<div class="row" style="margin-top:8px"><button class="secondary" data-act="arrived">I\'ve arrived</button><button class="secondary" data-act="paid">I\'ve paid</button></div>';
+      h += '<p class="small muted">Delivery step: ' + esc(o.deliveryStep||"—") + ' · Shopping: ' + esc(o.shoppingStatus||"—") + '</p>';
+      h += '<div style="margin-top:8px"><button class="secondary" data-act="complete">Complete order</button></div>';
+      h += '<div id="chatStub"><b>Live chat — coming soon.</b> Chat with this customer unlocks here after acceptance. (Stub only — the chat build lands separately on /snackdash-chats/{orderId}.)</div>';
+    }
+    h += '<details style="margin-top:10px"><summary class="small">Customer note (correction fallback)</summary><div class="row" style="margin-top:6px"><input placeholder="Note about this customer" data-note-text value="' + esc(note?note.text:"") + '" style="flex:3"><button class="secondary small" data-act="savenote">Save note</button></div></details>';
+    h += '<div class="row" style="margin-top:8px"><button class="secondary small" data-act="blacklist">Blacklist this address</button><button class="secondary small danger" data-act="delete">Delete order</button></div>';
+  }
+  h += '</div>';
+  return h;
+}
+function bindOrderButtons(){
+  document.querySelectorAll("#ordersList [data-act]").forEach(function(btn){
+    btn.onclick = function(){
+      var card = btn.closest("[data-order]"); if(!card) return;
+      var id = card.getAttribute("data-order");
+      var act = btn.getAttribute("data-act");
+      var o = state.orders[id] || {};
+      if(act === "accept"){
+        // optimistic UI: flip instantly, write after
+        o.status = "accepted"; renderOrders();
+        updateOrder(id, { status: "accepted" }).then(function(){
+          return ref("snackdash-state").update({ status: "on_delivery", availability: false });
+        }).catch(function(e){ alert("Accept failed: " + e.message); });
+      } else if(act === "decline"){
+        o.status = "declined"; renderOrders();
+        updateOrder(id, { status: "declined" }).catch(function(e){ alert("Decline failed: " + e.message); });
+      } else if(act === "delete"){
+        if(!confirm("Delete order " + id + " permanently? This never touches tax history.")) return;
+        orderRef(id).remove().catch(function(e){ alert("Delete failed: " + e.message); });
+      } else if(act === "setfee"){
+        var miles = parseFloat(card.querySelector("[data-fee-miles]").value);
+        if(!(miles>=0) || miles>30){ alert("Miles must be 0–30. Over 30 miles is out of delivery range."); return; }
+        var fee = feeForMiles(miles);
+        var t = itemTotals(o);
+        updateOrder(id, { distanceMiles: miles, fee: fee, feeType: "manual", total: Math.round((t.subtotal + fee + t.tip)*100)/100 })
+          .catch(function(e){ alert("Set fee failed: " + e.message); });
+      } else if(act === "confirmpay"){
+        o.paymentConfirmed = true; renderOrders();
+        updateOrder(id, { paymentConfirmed: true, paymentConfirmedAt: Date.now() }).catch(function(e){ alert("Confirm payment failed: " + e.message); });
+      } else if(act === "arrived"){
+        updateOrder(id, { deliveryStep: "arrived_at_store" }).catch(function(e){ alert(e.message); });
+      } else if(act === "paid"){
+        updateOrder(id, { deliveryStep: "paid", shoppingStatus: "paid" }).catch(function(e){ alert(e.message); });
+      } else if(act === "scan"){
+        openScanner("order", id);
+      } else if(act === "photo"){
+        openPhotoModal(id);
+      } else if(act === "refund" || act === "unrefund"){
+        var idx = +btn.getAttribute("data-idx");
+        var ref2 = Object.assign({}, o.refundedItems||{}); ref2[idx] = (act === "refund");
+        var t2 = itemTotals(Object.assign({}, o, { refundedItems: ref2 }));
+        updateOrder(id, { refundedItems: ref2, refundedTotal: Math.round(t2.refunded*100)/100, total: Math.round(t2.total*100)/100 })
+          .catch(function(e){ alert("Refund mark failed: " + e.message); });
+      } else if(act === "savenote"){
+        var txt = card.querySelector("[data-note-text]").value.trim();
+        ref("snackdash-driver-private/notes/" + id).set({ text: txt, updatedAt: Date.now() })
+          .then(function(){ alert("Note saved."); }).catch(function(e){ alert("Note save failed: " + e.message); });
+      } else if(act === "blacklist"){
+        $("blAddr").value = o.custAddr||""; $("blName").value = o.custName||""; $("blPhone").value = o.custPhone||"";
+        window.scrollTo({ top: $("blAddr").offsetTop - 80, behavior: "smooth" });
+        $("blAddr").focus();
+      } else if(act === "complete"){
+        completeOrder(id);
+      }
+    };
+  });
+  document.querySelectorAll("#ordersList [data-fee-miles]").forEach(function(inp){
+    inp.oninput = function(){
+      var card = inp.closest("[data-order]");
+      var miles = parseFloat(inp.value);
+      var prev = card.querySelector("[data-fee-preview]");
+      if(prev) prev.textContent = (!(miles>=0)||miles>30) ? "" : "Fee for " + miles + " mi: " + money(feeForMiles(miles)) + (miles>30?"":"");
+    };
+  });
+}
+/* ---------- complete order: NOT optimistic — history + photo must save first ---------- */
+var pendingPhoto = {}; // orderId -> {dataUrl, gps, uploadedUrl}
+function completeOrder(id){
+  var o = state.orders[id] || {};
+  var t = itemTotals(o);
+  var photo = pendingPhoto[id];
+  var doComplete = function(photoUrl){
+    var rec = {
+      orderId: id, date: Date.now(), items: (o.items||[]).map(function(it,i){ return { name: it.name, price: +it.price||0, qty: +it.qty||1, refunded: !!(o.refundedItems && o.refundedItems[i]) }; }),
+      subtotal: t.subtotal, fee: t.fee, tip: t.tip, total: t.total, refundedTotal: t.refunded,
+      paymentMethod: (o.paymentMethod==="paypal" ? "venmo" : (o.paymentMethod||"venmo")),
+      distanceMiles: (o.distanceMiles!=null ? o.distanceMiles : null), feeType: o.feeType||null,
+      custName: o.custName||"", custPhone: o.custPhone||"", custAddr: o.custAddr||"",
+      driverPaidAt: o.driverPaidAt||null, uid: (o.uid||null),
+      deliveryPhotoUrl: photoUrl||null, deliveryPhotoAt: (photo && photo.at)||null, deliveryPhotoGps: (photo && photo.gps)||null
+    };
+    ref("snackdash-history/" + id).set(rec).then(function(){
+      return orderRef(id).update({ status: "completed" });
+    }).then(function(){
+      return ref("snackdash-state").update({ status: "available", availability: true });
+    }).then(function(){
+      delete pendingPhoto[id];
+      alert("Order " + id + " completed — tax record saved.");
+    }).catch(function(e){ alert("Complete REFUSED — the tax record did not save, so the order stays accepted. Error: " + e.message); });
+  };
+  if(photo && photo.dataUrl && !photo.uploadedUrl){
+    // photo taken but not uploaded yet — upload first, then complete
+    uploadPhoto(id, photo).then(function(url){ doComplete(url); }).catch(function(e){
+      alert("Photo upload failed — order NOT marked delivered. The photo is kept on this phone; tap Take delivery photo again to Retry. Error: " + (e && e.message ? e.message : e));
+    });
+    return;
+  }
+  if(!photo){
+    if(!confirm("No delivery photo for this order. Complete WITHOUT a photo?")) return;
+  }
+  doComplete(photo ? photo.uploadedUrl : null);
+}
+</script>
+<script>
+"use strict";
+/* ---------- navigator (dark-v11 raster tiles, v44 sealed layering, v45–v47 behavior) ---------- */
+var nav = {
+  active: false, orderId: null, leg: 1, dest: null, destKey: null,
+  zoom: 17, center: { lat: WALMART.lat, lng: WALMART.lng }, rot: 0,
+  follow: true, gps: null, gpsHeading: null, compassHeading: null,
+  route: null, routeSteps: [], routeFetchedAt: 0, routeFetching: false,
+  trailCut: 0, lastChimeFor: {}, lastVoiceFor: {},
+  stopSigns: [], curveWarned: false, stopWarned: false, stoppedAt: 0,
+  locTimer: null, gpsWatch: null, raf: null, tiles: {}
+};
+function lonLatToTile(lng, lat, z){
+  var n = Math.pow(2, z);
+  var x = Math.floor((lng + 180) / 360 * n);
+  var y = Math.floor((1 - Math.log(Math.tan(lat*Math.PI/180) + 1/Math.cos(lat*Math.PI/180)) / Math.PI) / 2 * n);
+  return { x: x, y: y };
+}
+function tileToLonLat(x, y, z){
+  var n = Math.pow(2, z);
+  var lng = x / n * 360 - 180;
+  var lat = Math.atan(Math.sinh(Math.PI * (1 - 2*y/n))) * 180 / Math.PI;
+  return { lat: lat, lng: lng };
+}
+function project(lat, lng, z, boxW, boxH){
+  // world px at zoom z (256px tiles), relative to center, rotated by nav.rot
+  var scale = Math.pow(2, z) * 256 / 360;
+  var x = (lng - nav.center.lng) * scale * Math.cos(nav.center.lat*Math.PI/180);
+  var y = -(lat - nav.center.lat) * scale;
+  var r = nav.rot * Math.PI/180;
+  var rx = x*Math.cos(r) - y*Math.sin(r), ry = x*Math.sin(r) + y*Math.cos(r);
+  return { x: boxW/2 + rx, y: boxH/2 + ry };
+}
+function renderTiles(){
+  var box = $("navBox"); if(!box) return;
+  var w = box.clientWidth, h = box.clientHeight;
+  var layer = $("tileLayer");
+  var z = Math.floor(nav.zoom);
+  var c = lonLatToTile(nav.center.lng, nav.center.lat, z);
+  var spanX = Math.ceil(w / 512) + 2, spanY = Math.ceil(h / 512) + 2; // 2-tile overscan (v44)
+  var seen = {};
+  for(var dx=-spanX; dx<=spanX; dx++){
+    for(var dy=-spanY; dy<=spanY; dy++){
+      var tx = c.x+dx, ty = c.y+dy;
+      var key = z + "/" + tx + "/" + ty;
+      seen[key] = true;
+      if(nav.tiles[key]) continue;
+      var tl = tileToLonLat(tx, ty, z);
+      var p = project(tl.lat, tl.lng, z, w, h);
+      var img = document.createElement("img");
+      img.src = TILE_BASE_URL + z + "/" + tx + "/" + ty + "@2x?access_token=" + encodeURIComponent(MAPBOX_TOKEN);
+      img.style.width = "512px"; img.style.height = "512px";
+      img.style.left = p.x + "px"; img.style.top = p.y + "px";
+      img.dataset.tile = key;
+      layer.appendChild(img);
+      nav.tiles[key] = img;
+    }
+  }
+  Object.keys(nav.tiles).forEach(function(k){ if(!seen[k]){ nav.tiles[k].remove(); delete nav.tiles[k]; } });
+  // reposition tiles after pan/rotate/zoom
+  layer.querySelectorAll("img").forEach(function(img){
+    var parts = img.dataset.tile.split("/");
+    var tl = tileToLonLat(+parts[1], +parts[2], +parts[0]);
+    var p = project(tl.lat, tl.lng, +parts[0], w, h);
+    img.style.left = p.x + "px"; img.style.top = p.y + "px";
+  });
+  renderRouteOverlay();
+  renderPins();
+}
+function renderRouteOverlay(){
+  var svg = $("routeLayer"); if(!svg) return;
+  var box = $("navBox"); var w = box.clientWidth, h = box.clientHeight;
+  var pts = nav.route ? nav.route.slice(nav.trailCut) : [];
+  if(pts.length < 2){ svg.innerHTML = ""; return; }
+  var d = pts.map(function(pt, i){
+    var p = project(pt[1], pt[0], Math.floor(nav.zoom), w, h);
+    return (i===0 ? "M" : "L") + p.x.toFixed(1) + " " + p.y.toFixed(1);
+  }).join(" ");
+  svg.innerHTML = '<path d="' + d + '" fill="none" stroke="#3b82f6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>';
+}
+function renderPins(){
+  var layer = $("pinLayer"); if(!layer) return;
+  var box = $("navBox"); var w = box.clientWidth, h = box.clientHeight;
+  layer.innerHTML = "";
+  if(nav.dest){
+    var p = project(nav.dest.lat, nav.dest.lng, Math.floor(nav.zoom), w, h);
+    var pin = document.createElement("div");
+    pin.className = "greenPin"; pin.style.left = p.x + "px"; pin.style.top = p.y + "px";
+    layer.appendChild(pin);
+  }
+  if(nav.gps){
+    var g = project(nav.gps.lat, nav.gps.lng, Math.floor(nav.zoom), w, h);
+    if(nav.gpsHeading != null){
+      var ar = document.createElement("div");
+      ar.className = "dotArrow"; ar.style.left = g.x + "px"; ar.style.top = g.y + "px";
+      ar.style.transform = "rotate(" + (nav.gpsHeading - nav.rot) + "deg)";
+      ar.style.transformOrigin = "50% 100%";
+      layer.appendChild(ar);
+    }
+    var dot = document.createElement("div");
+    dot.className = "dot"; dot.style.left = g.x + "px"; dot.style.top = g.y + "px";
+    layer.appendChild(dot);
+  }
+}
+function fetchRoute(from, to, cb){
+  if(nav.routeFetching) return;
+  nav.routeFetching = true;
+  var note = $("navEta"); if(note) note.textContent = "Getting your next route…";
+  var url = "https://api.mapbox.com/directions/v5/mapbox/driving/" + from.lng + "," + from.lat + ";" + to.lng + "," + to.lat
+    + "?geometries=geojson&overview=full&steps=true&annotations=maxspeed&access_token=" + encodeURIComponent(MAPBOX_TOKEN);
+  fetch(url).then(function(r){ return r.json(); }).then(function(j){
+    nav.routeFetching = false;
+    if(!j.routes || !j.routes.length){ if(note) note.textContent = "No route found — check the address."; return; }
+    var rt = j.routes[0];
+    nav.route = rt.geometry.coordinates; // [lng,lat]
+    nav.routeSteps = rt.legs[0].steps || [];
+    nav.maxspeeds = (rt.legs[0].annotation && rt.legs[0].annotation.maxspeed) || null;
+    nav.trailCut = 0; nav.routeFetchedAt = Date.now();
+    var mins = Math.round(rt.duration/60);
+    if(note) note.textContent = nav.leg === 1 ? ("To Walmart — about " + mins + " min drive.") : ("To customer — about " + mins + " min away.");
+    loadStopSigns();
+    renderTiles();
+    if(cb) cb();
+  }).catch(function(){
+    nav.routeFetching = false;
+    if(note) note.textContent = "Route fetch failed — retrying…";
+    setTimeout(function(){ fetchRoute(from, to, cb); }, 5000); // route fetches always land + retry (v47)
+  });
+}
+function geocodeAddress(addr, cb){
+  // Mapbox geocoding; STRICT: only an exact house-level match is used.
+  var url = "https://api.mapbox.com/geocoding/v5/mapbox.places/" + encodeURIComponent(addr) + ".json?limit=1&access_token=" + encodeURIComponent(MAPBOX_TOKEN);
+  fetch(url).then(function(r){ return r.json(); }).then(function(j){
+    var f = (j.features||[])[0];
+    if(!f || !/address/i.test((f.place_type||[]).join(","))){ cb(null); return; } // no exact house — never guess
+    cb({ lat: f.center[1], lng: f.center[0] });
+  }).catch(function(){ cb(null); });
+}
+function startNavigator(orderId){
+  var o = state.orders[orderId]; if(!o) return;
+  nav.active = true; nav.orderId = orderId; nav.leg = 1;
+  nav.dest = { lat: WALMART.lat, lng: WALMART.lng }; nav.destKey = "walmart";
+  nav.center = { lat: WALMART.lat, lng: WALMART.lng }; nav.zoom = 17; nav.follow = true;
+  $("navStatus").textContent = "Navigating to Walmart #2580 for order " + orderId + ".";
+  show($("arrivedBtn"), true); show($("paidBtn"), false);
+  if(!nav.gpsWatch){
+    nav.gpsWatch = navigator.geolocation.watchPosition(onGps, function(){}, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
+  }
+  if(!nav.locTimer){
+    nav.locTimer = setInterval(shareLocation, 5000); // 5 s location sharing (targeted write only)
+  }
+  if(nav.gps) fetchRoute(nav.gps, nav.dest);
+  else fetchRoute({ lat: WALMART.lat, lng: WALMART.lng }, nav.dest);
+  renderTiles();
+}
+function flipLeg(){
+  var o = state.orders[nav.orderId]; if(!o) return;
+  if(nav.leg === 1){
+    // leg 2 = customer address; geocode guard: no pin/route if the house can't be found
+    geocodeAddress(o.custAddr||"", function(geo){
+      if(!geo){
+        $("navEta").textContent = "Customer address could not be matched to an exact house — no route drawn. Check the address on the order card.";
+        return;
+      }
+      nav.leg = 2; nav.dest = geo; nav.destKey = "customer:" + (o.custAddr||"");
+      nav.trailCut = 0;
+      show($("arrivedBtn"), false); show($("paidBtn"), true);
+      $("navStatus").textContent = "On the way to the customer for order " + nav.orderId + ".";
+      if(nav.gps) fetchRoute(nav.gps, nav.dest);
+      renderTiles();
+    });
+  }
+}
+function updateNavigatorForOrders(){
+  var a = activeOrder();
+  if(a && a.paymentConfirmed){
+    if(!nav.active || nav.orderId !== a.orderId) startNavigator(a.orderId);
+    var o = state.orders[a.orderId];
+    if(o && o.deliveryStep === "arrived_at_store" && nav.leg === 1) flipLeg();
+    if(o && o.deliveryStep === "paid" && nav.leg === 2){ $("navStatus").textContent = "Paid — on the way to the customer."; }
+  } else if(nav.active && !a){
+    nav.active = false; nav.orderId = null;
+    show($("arrivedBtn"), false); show($("paidBtn"), false);
+    $("navStatus").textContent = "No active delivery. The map starts when an order is accepted and payment is confirmed.";
+  }
+}
+function distM(a, b){
+  var R = 6371000, dLat = (b.lat-a.lat)*Math.PI/180, dLng = (b.lng-a.lng)*Math.PI/180;
+  var s = Math.sin(dLat/2)*Math.sin(dLat/2) + Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLng/2)*Math.sin(dLng/2);
+  return 2*R*Math.asin(Math.sqrt(s));
+}
+function onGps(pos){
+  var p = { lat: pos.coords.latitude, lng: pos.coords.longitude, speed: pos.coords.speed, heading: pos.coords.heading };
+  // wobble-proof: ignore a big jump unless the next fix confirms travel
+  if(nav.gps && distM(nav.gps, p) > 120 && nav._jumpPending){
+    var first = nav._jumpPending; nav._jumpPending = null;
+    if(distM(first, p) > 60){ /* confirmed travel — accept */ } else { return; }
+  } else if(nav.gps && distM(nav.gps, p) > 120){
+    nav._jumpPending = p; return;
+  }
+  nav.gps = p;
+  if(p.heading != null && !isNaN(p.heading)) nav.gpsHeading = p.heading;
+  if(nav.follow && nav.active){ nav.center = { lat: p.lat, lng: p.lng }; }
+  // first GPS fix after a no-GPS start: re-fetch the real route from here
+  if(nav.active && nav.dest && (!nav.route || nav.route.length < 2) && !nav.routeFetching) fetchRoute(p, nav.dest);
+  // trail trimming: drop route points behind the dot (line can't disappear until within 60 m of the stop)
+  if(nav.route && nav.route.length > 2 && nav.dest){
+    var dDest = distM(p, nav.dest);
+    if(dDest > 60){
+      var cut = 0;
+      for(var i=nav.trailCut; i<nav.route.length-1; i++){
+        var pt = { lat: nav.route[i][1], lng: nav.route[i][0] };
+        if(distM(p, pt) < 25){ cut = i; }
+        else if(i > nav.trailCut + 3) break;
+      }
+      if(cut > nav.trailCut) nav.trailCut = cut;
+    }
+  }
+  // off-route >50 m for ~6 s → reroute fastest by time
+  if(nav.route && nav.route.length && nav.active){
+    var near = Infinity;
+    for(var j=nav.trailCut; j<Math.min(nav.route.length, nav.trailCut+40); j++){
+      near = Math.min(near, distM(p, { lat: nav.route[j][1], lng: nav.route[j][0] }));
+    }
+    if(near > 50){
+      if(!nav._offSince) nav._offSince = Date.now();
+      else if(Date.now() - nav._offSince > 6000){
+        nav._offSince = null;
+        if(nav.dest) fetchRoute(p, nav.dest);
+      }
+    } else nav._offSince = null;
+  }
+  updateDirections(p);
+  checkSpeedWarnings(p);
+  renderTiles();
+}
+function updateDirections(p){
+  if(!nav.routeSteps.length) return;
+  var banner = $("dirBanner");
+  // find the next step whose maneuver point is ahead
+  var step = null;
+  for(var i=0;i<nav.routeSteps.length;i++){
+    var m = nav.routeSteps[i].maneuver.location; // [lng,lat]
+    var d = distM(p, { lat: m[1], lng: m[0] });
+    if(d > 8){ step = nav.routeSteps[i]; step._dist = d; break; }
+  }
+  if(!step){ show(banner, false); return; }
+  show(banner, true);
+  var distTxt = step._dist > 1609 ? (step._dist/1609).toFixed(1) + " mi" : Math.round(step._dist*3.28084) + " ft";
+  banner.textContent = (step.maneuver.instruction||"Continue") + " · " + distTxt;
+  var key = step.maneuver.instruction + "|" + Math.round(step._dist/100);
+  if(step._dist < 804 && !nav.lastChimeFor["turn500"]){ /* 0.5 mi chime */ }
+  if(step._dist < 804 && !nav.lastChimeFor[step.maneuver.instruction]){ nav.lastChimeFor[step.maneuver.instruction]=1; playTurnChime(); speak(step.maneuver.instruction); }
+  if(step._dist < 152 && !nav.lastChimeFor[step.maneuver.instruction+"500"]){ nav.lastChimeFor[step.maneuver.instruction+"500"]=1; playTurnChime(); speak(step.maneuver.instruction); }
+}
+/* ---------- chimes + voice ---------- */
+var audioCtx = null;
+function beep(freq, dur, type, gain, when){
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type||"sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(gain||0.15, audioCtx.currentTime + (when||0));
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (when||0) + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(audioCtx.currentTime + (when||0)); o.stop(audioCtx.currentTime + (when||0) + dur + 0.05);
+  }catch(e){}
+}
+function playTurnChime(){ beep(880, .18, "sine", .18, 0); beep(1174, .22, "sine", .18, .2); } // soft two-note ding
+function playUrgentChime(){ for(var i=0;i<3;i++){ beep(660, .12, "square", .22, i*.16); } } // urgent square-wave triple-pulse
+function speak(text){
+  if(!settings.voice || !("speechSynthesis" in window)) return;
+  try{ window.speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(text); window.speechSynthesis.speak(u); }catch(e){}
+}
+/* ---------- speed badge: posted limit / curve estimate / stop sign ---------- */
+function loadStopSigns(){
+  if(!nav.route || !nav.route.length) return;
+  var lats = nav.route.map(function(c){ return c[1]; }), lngs = nav.route.map(function(c){ return c[0]; });
+  var bbox = Math.min.apply(null,lngs).toFixed(4) + "," + Math.min.apply(null,lats).toFixed(4) + "," + Math.max.apply(null,lngs).toFixed(4) + "," + Math.max.apply(null,lats).toFixed(4);
+  // approved endpoint ONLY: overpass-api.de — never the unapproved mirror, never send route coords elsewhere
+  var q = '[out:json][timeout:15];node["highway"="stop"](' + bbox + ');out;';
+  fetch("https://overpass-api.de/api/interpreter?data=" + encodeURIComponent(q))
+    .then(function(r){ return r.json(); }).then(function(j){
+      nav.stopSigns = (j.elements||[]).map(function(e){ return { lat: e.lat, lng: e.lon }; });
+    }).catch(function(){ nav.stopSigns = []; });
+}
+function curveEstimateAhead(p){
+  if(!nav.route || nav.route.length < 4) return null;
+  // find nearest route index, then look ~2000 ft ahead for a sharp heading change
+  var best = -1, bd = Infinity;
+  for(var i=nav.trailCut; i<nav.route.length; i++){
+    var d = distM(p, { lat: nav.route[i][1], lng: nav.route[i][0] });
+    if(d < bd){ bd = d; best = i; }
+  }
+  if(best < 0) return null;
+  var ahead = null, acc = 0;
+  for(var j=best; j<Math.min(nav.route.length-2, best+30); j++){
+    acc += distM({ lat: nav.route[j][1], lng: nav.route[j][0] }, { lat: nav.route[j+1][1], lng: nav.route[j+1][0] });
+    if(acc > 600){ ahead = j; break; }
+  }
+  if(ahead == null) return null;
+  var a = nav.route[best], b = nav.route[ahead], c = nav.route[Math.min(nav.route.length-1, ahead+3)];
+  var h1 = Math.atan2(b[0]-a[0], b[1]-a[1]), h2 = Math.atan2(c[0]-b[0], c[1]-b[1]);
+  var turn = Math.abs(h2-h1) * 180/Math.PI; if(turn > 180) turn = 360-turn;
+  if(turn < 45) return null;
+  // radius from the three points (meters) → AASHTO-ish v = sqrt(15 * R_ft * 0.15), rounded DOWN to nearest 5
+  var R = Math.max(10, distM({lat:a[1],lng:a[0]}, {lat:b[1],lng:b[0]}) / Math.max(0.2, (turn*Math.PI/180)));
+  var v = Math.sqrt(15 * (R*3.28084) * 0.15);
+  return { est: Math.max(10, Math.floor(v/5)*5), distFt: acc*3.28084 };
+}
+function checkSpeedWarnings(p){
+  var badge = $("speedBadge"), num = $("speedNum"), lbl = $("speedLbl");
+  var speed = p.speed != null ? p.speed*2.23694 : 0; // m/s → mph
+  // stop sign: warning at least 2000 ft before, stays until a complete stop
+  var stopAhead = null;
+  nav.stopSigns.forEach(function(s){
+    var d = distM(p, s);
+    if(d < 610 && d > 5 && (!stopAhead || d < stopAhead.d)) stopAhead = { d: d, s: s };
+  });
+  if(stopAhead && !nav.stopWarned){ nav.stopWarned = true; playUrgentChime(); speak("Stop sign ahead"); }
+  if(nav.stopWarned){
+    if(speed < 0.5){ if(!nav.stoppedAt) nav.stoppedAt = Date.now(); if(Date.now()-nav.stoppedAt > 1500){ nav.stopWarned = false; nav.stoppedAt = 0; } }
+    badge.classList.add("amber"); num.textContent = "STOP"; lbl.textContent = "STOP SIGN AHEAD";
+    return;
+  }
+  var curve = curveEstimateAhead(p);
+  if(curve && curve.distFt < 2000 && !nav.curveWarned){ nav.curveWarned = true; playUrgentChime(); speak("Sharp curve ahead, about " + curve.est + " miles per hour"); }
+  if(curve && curve.distFt < 2000){
+    badge.classList.add("amber"); num.textContent = curve.est; lbl.textContent = "CURVE EST.";
+    return;
+  }
+  if(!curve) nav.curveWarned = false;
+  badge.classList.remove("amber");
+  // posted limit from the Directions maxspeed annotation near the current position (approximate segment mapping)
+  if(nav.maxspeeds && nav.maxspeeds.length && nav.route && nav.route.length){
+    var best2 = -1, bd2 = Infinity;
+    for(var k2=nav.trailCut; k2<nav.route.length; k2++){
+      var d2 = distM(p, { lat: nav.route[k2][1], lng: nav.route[k2][0] });
+      if(d2 < bd2){ bd2 = d2; best2 = k2; }
+    }
+    if(best2 >= 0){
+      var annIdx = Math.min(nav.maxspeeds.length-1, Math.floor(best2 / nav.route.length * nav.maxspeeds.length));
+      var ms = nav.maxspeeds[annIdx];
+      if(ms && ms.speed){ nav.postedLimit = Math.round(ms.speed * 0.621371); } // km/h → mph
+      else if(ms && ms.unit === "mph"){ nav.postedLimit = ms.speed; }
+    }
+  }
+  num.textContent = nav.postedLimit || "--"; lbl.textContent = "SPEED LIMIT";
+}
+function shareLocation(){
+  if(!nav.active || !nav.orderId || !nav.gps) return;
+  updateOrder(nav.orderId, { driverLocation: { lat: nav.gps.lat, lng: nav.gps.lng, updatedAt: Date.now() } }).catch(function(){});
+}
+/* ---------- navigator gestures: drag pan, pinch zoom, twist rotate ---------- */
+(function(){
+  var box = $("navBox"); if(!box) return;
+  var pointers = {};
+  var startDist = 0, startAngle = 0, startZoom = 0, startRot = 0, lastX = 0, lastY = 0;
+  function onDown(e){ box.setPointerCapture(e.pointerId); pointers[e.pointerId] = { x: e.clientX, y: e.clientY }; if(Object.keys(pointers).length === 1){ lastX = e.clientX; lastY = e.clientY; } if(Object.keys(pointers).length === 2){ var ks = Object.keys(pointers); var a = pointers[ks[0]], b = pointers[ks[1]]; startDist = Math.hypot(b.x-a.x, b.y-a.y); startAngle = Math.atan2(b.y-a.y, b.x-a.x); startZoom = nav.zoom; startRot = nav.rot; } }
+  function onMove(e){
+    if(!pointers[e.pointerId]) return;
+    pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    var ks = Object.keys(pointers);
+    if(ks.length === 1){
+      var dx = e.clientX - lastX, dy = e.clientY - lastY; lastX = e.clientX; lastY = e.clientY;
+      nav.follow = false;
+      var scale = Math.pow(2, nav.zoom) * 256 / 360 * Math.cos(nav.center.lat*Math.PI/180);
+      var r = nav.rot * Math.PI/180;
+      var wx = dx*Math.cos(r) + dy*Math.sin(r), wy = -dx*Math.sin(r) + dy*Math.cos(r);
+      nav.center.lng -= wx / scale; nav.center.lat += wy / (Math.pow(2, nav.zoom) * 256 / 360);
+      renderTiles();
+    } else if(ks.length === 2){
+      var a = pointers[ks[0]], b = pointers[ks[1]];
+      var d = Math.hypot(b.x-a.x, b.y-a.y);
+      var ang = Math.atan2(b.y-a.y, b.x-a.x);
+      nav.zoom = Math.max(2, Math.min(18.5, startZoom + Math.log2(d/startDist)));
+      nav.rot = startRot + (ang - startAngle) * 180/Math.PI;
+      renderTiles();
+    }
+  }
+  function onUp(e){ delete pointers[e.pointerId]; }
+  box.addEventListener("pointerdown", onDown);
+  box.addEventListener("pointermove", onMove);
+  box.addEventListener("pointerup", onUp);
+  box.addEventListener("pointercancel", onUp);
+})();
+</script>
+<script>
+"use strict";
+/* ---------- drop-off photo (Firebase Storage; NO data-URL fallback) ---------- */
+var photoOrderId = null, photoDataUrl = null, photoGps = null;
+function openPhotoModal(orderId){
+  photoOrderId = orderId; photoDataUrl = null; photoGps = null;
+  $("photoPreview").innerHTML = ""; $("photoMsg").textContent = ""; $("photoSaveBtn").disabled = true;
+  $("photoInput").value = "";
+  show($("photoModal"), true);
+  if(navigator.geolocation){
+    navigator.geolocation.getCurrentPosition(function(pos){ photoGps = { lat: pos.coords.latitude, lng: pos.coords.longitude }; },
+      function(){ photoGps = null; }, { enableHighAccuracy: true, timeout: 8000 });
+  }
+}
+function downscalePhoto(dataUrl, cb){
+  var img = new Image();
+  img.onload = function(){
+    var max = 1280, w = img.width, h = img.height;
+    var s = Math.min(1, max / Math.max(w, h));
+    var c = document.createElement("canvas");
+    c.width = Math.round(w*s); c.height = Math.round(h*s);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    var q = 0.75, out = c.toDataURL("image/jpeg", q);
+    while(out.length > 350*1024*4/3 && q > 0.4){ q -= 0.1; out = c.toDataURL("image/jpeg", q); } // hard cap ~350 KB
+    cb(out);
+  };
+  img.onerror = function(){ cb(null); };
+  img.src = dataUrl;
+}
+function uploadPhoto(orderId, photo){
+  // Storage: delivery-proofs/{orderId}/photo.jpg — retake overwrites the same key
+  if(!storage) return Promise.reject(new Error("Firebase Storage is not available in this build (no bucket until Blaze)."));
+  var blob = dataUrlToBlob(photo.dataUrl);
+  var refS = storage.ref("delivery-proofs/" + orderId + "/photo.jpg");
+  return refS.put(blob, { contentType: "image/jpeg" }).then(function(){
+    return refS.getDownloadURL();
+  }).then(function(url){
+    photo.uploadedUrl = url; photo.at = Date.now(); photo.gps = photo.gps || null;
+    pendingPhoto[orderId] = photo;
+    return url;
+  });
+}
+function dataUrlToBlob(dataUrl){
+  var parts = dataUrl.split(","), mime = parts[0].match(/:(.*?);/)[1];
+  var bin = atob(parts[1]), arr = new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) arr[i] = bin.charCodeAt(i);
+  return new Blob([arr], { type: mime });
+}
+function initPhoto(){
+  $("photoInput").addEventListener("change", function(){
+    var f = $("photoInput").files[0]; if(!f) return;
+    var r = new FileReader();
+    r.onload = function(){ downscalePhoto(r.result, function(out){
+      if(!out){ $("photoMsg").textContent = "Could not read that photo."; return; }
+      photoDataUrl = out;
+      $("photoPreview").innerHTML = '<img src="' + out + '" style="max-width:100%;border-radius:10px">';
+      $("photoMsg").textContent = "Photo ready (" + Math.round(out.length*3/4/1024) + " KB). GPS: " + (photoGps ? photoGps.lat.toFixed(5) + ", " + photoGps.lng.toFixed(5) : "unavailable — will save without GPS") + ".";
+      $("photoSaveBtn").disabled = false;
+    }); };
+    r.readAsDataURL(f);
+  });
+  $("photoSaveBtn").addEventListener("click", function(){
+    if(!photoDataUrl || !photoOrderId) return;
+    $("photoSaveBtn").disabled = true;
+    $("photoMsg").textContent = "Uploading photo…";
+    var photo = { dataUrl: photoDataUrl, gps: photoGps, at: Date.now() };
+    uploadPhoto(photoOrderId, photo).then(function(url){
+      $("photoMsg").textContent = "Photo saved as delivery proof.";
+      show($("photoModal"), false);
+    }).catch(function(e){
+      // failure path: no delivered mark, photo kept client-side, Retry
+      $("photoMsg").textContent = "Upload failed — the photo is kept on this phone. Tap Save photo again to Retry. (" + (e && e.message ? e.message : e) + ")";
+      $("photoSaveBtn").disabled = false;
+      $("photoSaveBtn").textContent = "Retry upload";
+    });
+  });
+  $("photoCloseBtn").addEventListener("click", function(){ show($("photoModal"), false); });
+}
+
+/* ---------- barcode scanning ---------- */
+var scanMode = null, scanOrderId = null, scanCounts = {}, scanHtml5 = null, scanLastCode = "", scanLastAt = 0;
+function taughtUpcs(){
+  var map = {}; // upc -> item id
+  // 1) verified UPCs baked into the page (209/229, from the menu-sync audit)
+  PRODUCTS.forEach(function(p){ if(p.upc) map[String(p.upc)] = p.id; });
+  // 2) taught UPCs in /snackdash-menu (teach mode) + /snackdash-added-items
+  Object.keys(menuOverrides||{}).forEach(function(id){
+    var ov = menuOverrides[id];
+    if(ov && ov.upc) map[String(ov.upc)] = id;
+  });
+  Object.keys(addedItems||{}).forEach(function(id){
+    var it = addedItems[id];
+    if(it && it.upc) map[String(it.upc)] = id;
+  });
+  return map;
+}
+function findItemByUpc(code){
+  var map = taughtUpcs();
+  if(map[code]) return { id: map[code], source: "taught" };
+  return null;
+}
+function upcItemIds(code){
+  // all menu ids carrying this UPC (Planters Honey jar + canister share one UPC)
+  var ids = [];
+  PRODUCTS.forEach(function(p){ if(p.upc && String(p.upc) === String(code) && ids.indexOf(p.id) === -1) ids.push(p.id); });
+  Object.keys(menuOverrides||{}).forEach(function(id){
+    var ov = menuOverrides[id];
+    if(ov && ov.upc && String(ov.upc) === String(code) && ids.indexOf(id) === -1) ids.push(id);
+  });
+  Object.keys(addedItems||{}).forEach(function(id){
+    var it = addedItems[id];
+    if(it && it.upc && String(it.upc) === String(code) && ids.indexOf(id) === -1) ids.push(id);
+  });
+  return ids;
+}
+function openScanner(mode, orderId){
+  scanMode = mode; scanOrderId = orderId || null;
+  if(mode === "order"){
+    var o = state.orders[orderId] || {};
+    scanCounts = {};
+    (o.items||[]).forEach(function(it){ scanCounts[it.name] = 0; });
+    $("scannerTitle").textContent = "Scan items — order " + orderId;
+  } else if(mode === "edit"){ $("scannerTitle").textContent = "Scan to edit — scan a barcode to jump to its menu row"; }
+  else { $("scannerTitle").textContent = "Scan to add — scan a new product's barcode"; }
+  $("scanResult").innerHTML = ""; $("scanErr").textContent = "";
+  show($("teachBox"), false); show($("addItemBox"), false);
+  show($("scannerModal"), true);
+  startScanner();
+}
+function startScanner(){
+  var el = $("qrReader");
+  el.innerHTML = "";
+  // camera view shown BEFORE start() (iOS fix)
+  var onCode = function(code){
+    var now = Date.now();
+    if(code === scanLastCode && now - scanLastAt < 2000) return; // repeat suppression
+    scanLastCode = code; scanLastAt = now;
+    handleBarcode(code);
+  };
+  if(window.BarcodeDetector){
+    // native first (Safari has none — falls through to html5-qrcode)
+    try{
+      var det = new BarcodeDetector({ formats: ["upc_a","upc_e","ean_13","ean_8","code_128"] });
+      var video = document.createElement("video");
+      video.setAttribute("playsinline",""); video.style.width = "100%";
+      el.appendChild(video);
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }).then(function(stream){
+        video.srcObject = stream; video.play();
+        var tick = function(){
+          det.detect(video).then(function(codes){
+            if(codes.length) onCode(codes[0].rawValue);
+            if(!$("scannerModal").classList.contains("hidden")) requestAnimationFrame(tick);
+          }).catch(function(){ if(!$("scannerModal").classList.contains("hidden")) requestAnimationFrame(tick); });
+        };
+        tick();
+      }).catch(function(e){ $("scanErr").textContent = "Camera error: " + e.message + " — type the number below."; });
+      return;
+    }catch(e){ /* fall through */ }
+  }
+  if(window.Html5Qrcode){
+    scanHtml5 = new Html5Qrcode("qrReader");
+    var cfg = { fps: 10, qrbox: { width: 260, height: 160 }, formatsToSupport: [Html5QrcodeSupportedFormats.UPC_A, Html5QrcodeSupportedFormats.UPC_E, Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.EAN_8, Html5QrcodeSupportedFormats.CODE_128] };
+    scanHtml5.start({ facingMode: "environment" }, cfg, onCode, function(){}).catch(function(e){
+      $("scanErr").textContent = "Camera could not start: " + (e && e.message ? e.message : e) + " — type the number below.";
+    });
+  } else {
+    $("scanErr").textContent = "Scanner library did not load — type the number below.";
+  }
+}
+function stopScanner(){
+  if(scanHtml5){
+    try{ var p = scanHtml5.stop(); if(p && p.catch) p.catch(function(){}); }catch(e){}
+    scanHtml5 = null;
+  }
+  $("qrReader").innerHTML = "";
+}
+function handleBarcode(code){
+  code = String(code).replace(/\D/g,"");
+  var res = $("scanResult");
+  if(scanMode === "order"){
+    var o = state.orders[scanOrderId] || {};
+    var matched = null;
+    upcItemIds(code).forEach(function(id){
+      if(matched) return;
+      (o.items||[]).forEach(function(it){ if(it.id === id) matched = it; });
+    });
+    if(!matched){
+      var hit = findItemByUpc(code);
+      if(hit) (o.items||[]).forEach(function(it){ if(it.id === hit.id) matched = it; });
+    }
+    if(matched){
+      scanCounts[matched.name] = (scanCounts[matched.name]||0) + 1;
+      var need = +matched.qty||1, got = scanCounts[matched.name];
+      res.innerHTML = '<p class="ok">✓ ' + esc(matched.name) + ' — ' + Math.min(got,need) + '/' + need + '</p>' + scanProgressHtml(o);
+      if(got >= need && allScanned(o)){
+        updateOrder(scanOrderId, { shoppingStatus: "checking_out" }).catch(function(){});
+        res.innerHTML += '<p class="ok">All items scanned — Nick is checking out.</p>';
+      }
+    } else {
+      res.innerHTML = '<p class="err">Not the right product (barcode ' + esc(code) + ' doesn\'t match this order). Teach it from the menu if it\'s a new barcode.</p>' + scanProgressHtml(o);
+    }
+    return;
+  }
+  if(scanMode === "edit"){
+    var hit2 = findItemByUpc(code);
+    if(hit2){
+      stopScanner(); show($("scannerModal"), false);
+      jumpToMenuItem(hit2.id);
+    } else {
+      res.innerHTML = '<p class="err">No menu item has this barcode yet.</p>';
+      showTeachBox(code);
+    }
+    return;
+  }
+  // scan-to-add
+  var hit3 = findItemByUpc(code);
+  if(hit3){ res.innerHTML = '<p class="ok">This barcode is already on the menu.</p>'; return; }
+  lookupProduct(code);
+}
+function scanProgressHtml(o){
+  var h = "<ul>";
+  (o.items||[]).forEach(function(it){
+    var got = scanCounts[it.name]||0, need = +it.qty||1;
+    h += "<li>" + esc(it.name) + " — " + Math.min(got,need) + "/" + need + (got>=need ? " ✓" : "") + "</li>";
+  });
+  return h + "</ul>";
+}
+function allScanned(o){
+  return (o.items||[]).every(function(it){ return (scanCounts[it.name]||0) >= (+it.qty||1); });
+}
+function lookupProduct(code){
+  var res = $("scanResult");
+  res.innerHTML = '<p class="muted">Looking up barcode ' + esc(code) + '…</p>';
+  fetch("https://world.openfoodfacts.org/api/v0/product/" + encodeURIComponent(code) + ".json")
+    .then(function(r){ return r.json(); }).then(function(j){
+      var p = j && j.product;
+      if(!p || j.status !== 1){
+        res.innerHTML = '<p class="err">No product found for this barcode.</p>';
+        showAddItemBox(code, "", "");
+        return;
+      }
+      var name = p.product_name || p.generic_name || "";
+      var size = p.quantity || "";
+      res.innerHTML = '<p class="ok">Found: ' + esc(name) + (size ? " (" + esc(size) + ")" : "") + '</p>';
+      showAddItemBox(code, name, size);
+    }).catch(function(){
+      res.innerHTML = '<p class="err">Lookup failed (offline?). You can still add it manually.</p>';
+      showAddItemBox(code, "", "");
+    });
+}
+function showTeachBox(code){
+  var sel = $("teachItem");
+  sel.innerHTML = PRODUCTS.map(function(p){ return '<option value="' + p.id + '">' + esc(p.name) + " — " + esc(p.size||"") + "</option>"; }).join("");
+  show($("teachBox"), true);
+  $("teachSaveBtn").onclick = function(){
+    var id = sel.value;
+    ref("snackdash-menu/" + id).update({ upc: code }).then(function(){
+      $("scanResult").innerHTML = '<p class="ok">Barcode linked to ' + esc(id) + '. It will scan normally now.</p>';
+      show($("teachBox"), false);
+    }).catch(function(e){ $("scanErr").textContent = "Teach failed: " + e.message; });
+  };
+}
+function showAddItemBox(code, name, size){
+  $("addName").value = name||""; $("addSize").value = size||"";
+  $("addItemHint").textContent = "Barcode: " + code + ". Type the price yourself — lookups carry no price.";
+  show($("addItemBox"), true);
+  $("addItemSaveBtn").onclick = function(){
+    var price = parseFloat($("addPrice").value);
+    if(!name && !$("addName").value.trim()){ alert("Name is required."); return; }
+    if(!(price>=0)){ alert("Type the price."); return; }
+    var id = "added-" + Date.now().toString(36);
+    var item = { id: id, cat: $("addCat").value, name: $("addName").value.trim(), size: $("addSize").value.trim(), price: price, aisle: parseInt($("addAisle").value)||null, upc: code, photo: "", needsPhoto: true, addedAt: Date.now() };
+    ref("snackdash-added-items/" + id).set(item).then(function(){
+      $("scanResult").innerHTML = '<p class="ok">Added "' + esc(item.name) + '" to the menu.</p>';
+      show($("addItemBox"), false);
+    }).catch(function(e){ $("scanErr").textContent = "Add failed: " + e.message; });
+  };
+}
+function jumpToMenuItem(id){
+  menuFilter.search = "";
+  var row = document.querySelector('[data-menu-row="' + id + '"]');
+  if(row){ row.scrollIntoView({ behavior: "smooth", block: "center" }); row.style.background = "#4a3a00"; setTimeout(function(){ row.style.background = ""; }, 2000); }
+  else { alert("That item is on the menu — expand its category to see it."); }
+}
+
+/* ---------- menu editor ---------- */
+var menuFilter = { search: "", aisle: false, oos: false };
+var menuEdits = {}; // id -> {price, aisle, oos}
+function menuItems(){
+  var items = PRODUCTS.map(function(p){
+    var ov = menuOverrides[p.id] || {};
+    return { id: p.id, cat: p.cat, name: p.name, size: p.size||"", price: (ov.price!=null?ov.price:p.price), aisle: (ov.aisle!=null?ov.aisle:p.aisle), oos: (ov.oos!=null?ov.oos:!!p.oos), upc: ov.upc||null, photo: p.id + ".webp" };
+  });
+  Object.keys(addedItems||{}).forEach(function(id){
+    var it = addedItems[id];
+    items.push({ id: id, cat: it.cat||"snacks", name: it.name, size: it.size||"", price: it.price, aisle: it.aisle, oos: false, upc: it.upc||null, photo: it.photo||"", added: true, needsPhoto: !!it.needsPhoto });
+  });
+  return items;
+}
+function renderMenu(){
+  var el = $("menuList"); if(!el) return;
+  var items = menuItems();
+  var q = (menuFilter.search||"").toLowerCase();
+  var cats = [["snacks","Snacks"],["candies","Candy"],["drinks","Drinks"]];
+  var html = "";
+  cats.forEach(function(c){
+    var rows = items.filter(function(it){ return it.cat === c[0]; });
+    if(q) rows = rows.filter(function(it){ return (it.name+" "+(it.size||"")).toLowerCase().indexOf(q) !== -1; });
+    if(menuFilter.aisle) rows = rows.filter(function(it){ return it.aisle == null; });
+    if(menuFilter.oos) rows = rows.filter(function(it){ return it.oos; });
+    if(!rows.length && q) return;
+    html += '<div class="catHead" data-cat="' + c[0] + '"><span>' + c[1] + ' (' + rows.length + ')</span><span>▾</span></div>';
+    html += '<div data-cat-body="' + c[0] + '">';
+    rows.forEach(function(it){
+      var ed = menuEdits[it.id] || {};
+      var price = ed.price!=null ? ed.price : it.price;
+      var aisle = ed.aisle!==undefined ? ed.aisle : it.aisle;
+      var oos = ed.oos!=null ? ed.oos : it.oos;
+      html += '<div class="menuRow" data-menu-row="' + esc(it.id) + '" style="content-visibility:auto">'
+        + (it.photo ? '<img class="thumb" src="' + PHOTO_BASE + esc(it.photo) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' : '<span class="thumb"></span>')
+        + '<div class="info"><b>' + esc(it.name) + '</b><span class="muted small">' + esc(it.size||"") + (it.needsPhoto ? ' · needs a real photo' : '') + (it.upc ? ' · UPC ' + esc(it.upc) : ' · no barcode') + '</span></div>'
+        + '<input type="number" min="0" step="0.01" value="' + price + '" data-m-price="' + esc(it.id) + '" style="width:84px" aria-label="Price">'
+        + '<input type="number" min="1" value="' + (aisle!=null?aisle:"") + '" placeholder="Aisle" data-m-aisle="' + esc(it.id) + '" style="width:64px" aria-label="Aisle">'
+        + '<button class="secondary small" data-m-oos="' + esc(it.id) + '">' + (oos ? "Out of stock" : "In stock") + '</button>'
+        + '<button class="secondary small" data-m-save="' + esc(it.id) + '">Save</button>'
+        + '<button class="secondary small" data-m-teach="' + esc(it.id) + '">Link barcode</button>'
+        + '</div>';
+    });
+    html += '</div>';
+  });
+  el.innerHTML = html;
+  el.querySelectorAll(".catHead").forEach(function(h){
+    h.onclick = function(){
+      var body = el.querySelector('[data-cat-body="' + h.getAttribute("data-cat") + '"]');
+      if(body) body.classList.toggle("hidden");
+    };
+  });
+  // all categories start COLLAPSED
+  el.querySelectorAll("[data-cat-body]").forEach(function(b){ b.classList.add("hidden"); });
+  el.querySelectorAll("[data-m-oos]").forEach(function(b){
+    b.onclick = function(){
+      var id = b.getAttribute("data-m-oos");
+      var cur = menuEdits[id] || {};
+      var items2 = menuItems(); var it = null; items2.forEach(function(x){ if(x.id===id) it=x; });
+      var now = !(cur.oos!=null ? cur.oos : (it?it.oos:false));
+      menuEdits[id] = Object.assign({}, cur, { oos: now });
+      b.textContent = now ? "Out of stock" : "In stock";
+    };
+  });
+  el.querySelectorAll("[data-m-save]").forEach(function(b){
+    b.onclick = function(){
+      var id = b.getAttribute("data-m-save");
+      saveMenuItem(id);
+    };
+  });
+  el.querySelectorAll("[data-m-teach]").forEach(function(b){
+    b.onclick = function(){
+      var id = b.getAttribute("data-m-teach");
+      openScanner("teach", null);
+      $("teachItem").innerHTML = '<option value="' + esc(id) + '">' + esc(id) + '</option>';
+      show($("teachBox"), true);
+    };
+  });
+}
+function saveMenuItem(id){
+  var priceEl = document.querySelector('[data-m-price="' + id + '"]');
+  var aisleEl = document.querySelector('[data-m-aisle="' + id + '"]');
+  var price = parseFloat(priceEl.value);
+  var aisle = aisleEl.value === "" ? null : parseInt(aisleEl.value);
+  var ed = menuEdits[id] || {};
+  var patch = {};
+  if(!isNaN(price)) patch.price = price;
+  patch.aisle = aisle;
+  if(ed.oos!=null) patch.oos = ed.oos;
+  // targeted write: only this item's override; taught UPCs are never wiped
+  return ref("snackdash-menu/" + id).update(patch).then(function(){
+    delete menuEdits[id];
+    alert("Saved " + id + ".");
+  }).catch(function(e){ alert("Menu save failed: " + e.message); });
+}
+function saveAllMenu(){
+  var jobs = [];
+  document.querySelectorAll("[data-m-price]").forEach(function(priceEl){
+    var id = priceEl.getAttribute("data-m-price");
+    var aisleEl = document.querySelector('[data-m-aisle="' + id + '"]');
+    var price = parseFloat(priceEl.value);
+    var aisle = aisleEl && aisleEl.value !== "" ? parseInt(aisleEl.value) : null;
+    var ed = menuEdits[id] || {};
+    var patch = {};
+    if(!isNaN(price)) patch.price = price;
+    patch.aisle = aisle;
+    if(ed.oos!=null) patch.oos = ed.oos;
+    jobs.push(ref("snackdash-menu/" + id).update(patch));
+  });
+  Promise.all(jobs).then(function(){ menuEdits = {}; alert("All menu changes saved."); })
+    .catch(function(e){ alert("Some saves failed: " + e.message); });
+}
+</script>
+<script>
+"use strict";
+/* ---------- tax history + PDF (jsPDF 4.2.1; iPhone share sheet / Save to Files) ---------- */
+function historyList(){
+  var arr = Object.keys(history||{}).map(function(k){ var h = history[k]; h._id = k; return h; });
+  arr.sort(function(a,b){ return (b.date||0) - (a.date||0); });
+  return arr;
+}
+function renderTax(){
+  var yearSel = $("taxYear");
+  if(yearSel && !yearSel.options.length){
+    var y = new Date().getFullYear();
+    for(var yy=y; yy>=y-2; yy--){ var o = document.createElement("option"); o.value = yy; o.textContent = yy; yearSel.appendChild(o); }
+    yearSel.value = String(y);
+  }
+  var year = parseInt(($("taxYear")||{}).value || new Date().getFullYear());
+  var rows = historyList().filter(function(h){ return new Date(h.date||0).getFullYear() === year; });
+  var el = $("taxList"); if(!el) return;
+  if(!rows.length){ el.innerHTML = '<p class="muted">No completed orders in ' + year + ' yet.</p>'; }
+  else {
+    el.innerHTML = rows.map(function(h){
+      return '<div style="padding:8px 0;border-bottom:1px solid #333"><b>' + esc(h.orderId||h._id) + '</b> · ' + fmtDate(h.date) + ' · ' + money(h.total||0)
+        + ' · ' + (h.distanceMiles!=null ? h.distanceMiles + ' mi' : 'no miles')
+        + '<br><span class="muted small">' + esc(h.custName||"") + ' · ' + esc(h.custAddr||"") + ' · ' + esc(h.paymentMethod||"") + (h.deliveryPhotoUrl ? ' · 📷 proof saved' : '') + '</span></div>';
+    }).join("");
+  }
+  var income = rows.reduce(function(s,h){ return s + (+h.total||0); }, 0);
+  var miles = rows.reduce(function(s,h){ return s + (+h.distanceMiles||0); }, 0); // one-way miles, never doubled
+  var refunds = rows.reduce(function(s,h){ return s + (+h.refundedTotal||0); }, 0);
+  var exps = Object.keys(expenses||{}).map(function(k){ return expenses[k]; }).filter(function(e){ return new Date(e.date||0).getFullYear() === year; });
+  var expTotal = exps.reduce(function(s,e){ return s + (+e.amount||0); }, 0);
+  $("taxTotals").textContent = "Income " + money(income) + " · Miles " + miles.toFixed(1) + " · Refunds " + money(refunds) + " · Expenses " + money(expTotal) + " · Net " + money(income - expTotal);
+}
+function exportTaxPdf(){
+  var year = parseInt($("taxYear").value || new Date().getFullYear());
+  var rows = historyList().filter(function(h){ return new Date(h.date||0).getFullYear() === year; });
+  var exps = Object.keys(expenses||{}).map(function(k){ return expenses[k]; }).filter(function(e){ return new Date(e.date||0).getFullYear() === year; });
+  var doc = new jspdf.jsPDF();
+  var y = 14;
+  doc.setFontSize(16); doc.text("SnackDash Tax Report — " + year, 14, y); y += 10;
+  doc.setFontSize(10);
+  var income = 0, miles = 0, refunds = 0;
+  rows.forEach(function(h){
+    income += (+h.total||0); miles += (+h.distanceMiles||0); refunds += (+h.refundedTotal||0);
+    if(y > 270){ doc.addPage(); y = 14; }
+    doc.text(fmtDate(h.date) + "  " + (h.orderId||"") + "  " + money(h.total||0) + "  " + (h.distanceMiles!=null?h.distanceMiles+" mi":"") + "  " + (h.paymentMethod||""), 14, y); y += 6;
+    (h.items||[]).forEach(function(it){
+      if(y > 270){ doc.addPage(); y = 14; }
+      doc.text("    " + (it.qty||1) + "x " + (it.name||"") + " " + money((+it.price||0)*(+it.qty||1)) + (it.refunded ? " (refunded)" : ""), 14, y); y += 5;
+    });
+    doc.text("    Customer: " + (h.custName||"") + " · " + (h.custPhone||"") + " · " + (h.custAddr||""), 14, y); y += 8;
+  });
+  if(y > 250){ doc.addPage(); y = 14; }
+  doc.setFontSize(12);
+  doc.text("Total income: " + money(income), 14, y); y += 7;
+  doc.text("Total one-way miles: " + miles.toFixed(1), 14, y); y += 7;
+  doc.text("Refunds this year: " + money(refunds), 14, y); y += 7;
+  var byCat = {};
+  exps.forEach(function(e){ byCat[e.category||"Other"] = (byCat[e.category||"Other"]||0) + (+e.amount||0); });
+  Object.keys(byCat).forEach(function(c){ doc.text("Expenses — " + c + ": " + money(byCat[c]), 14, y); y += 7; });
+  var expTotal = exps.reduce(function(s,e){ return s + (+e.amount||0); }, 0);
+  doc.text("Net: " + money(income - expTotal), 14, y);
+  var blob = doc.output("blob");
+  var file = new File([blob], "snackdash-tax-report-" + year + ".pdf", { type: "application/pdf" });
+  // iPhone share sheet → Save to Files
+  if(navigator.canShare && navigator.canShare({ files: [file] })){
+    navigator.share({ files: [file], title: "SnackDash Tax Report " + year }).catch(function(){ fallbackDownload(blob, year); });
+  } else {
+    fallbackDownload(blob, year);
+  }
+}
+function fallbackDownload(blob, year){
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "snackdash-tax-report-" + year + ".pdf";
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* ---------- expenses ---------- */
+function renderExpenses(){
+  var el = $("expList"); if(!el) return;
+  var arr = Object.keys(expenses||{}).map(function(k){ var e = expenses[k]; e._id = k; return e; });
+  arr.sort(function(a,b){ return (b.date||"") < (a.date||"") ? -1 : 1; });
+  el.innerHTML = arr.map(function(e){
+    return '<div class="row" style="padding:6px 0;border-bottom:1px solid #333"><span class="grow">' + esc(e.date||"") + ' · ' + esc(e.category||"") + ' · ' + esc(e.note||"") + '</span><b>' + money(e.amount||0) + '</b><button class="secondary small danger" data-exp-del="' + esc(e._id) + '">Delete</button></div>';
+  }).join("") || '<p class="muted">No expenses yet.</p>';
+  el.querySelectorAll("[data-exp-del]").forEach(function(b){
+    b.onclick = function(){ ref("snackdash-expenses/" + b.getAttribute("data-exp-del")).remove(); };
+  });
+}
+function addExpense(){
+  var amt = parseFloat($("expAmount").value);
+  if(!(amt>0)){ alert("Enter an amount."); return; }
+  var id = "exp-" + Date.now().toString(36);
+  ref("snackdash-expenses/" + id).set({ date: $("expDate").value || todayISO(), category: $("expCat").value, note: $("expNote").value.trim(), amount: Math.round(amt*100)/100, createdAt: Date.now() })
+    .then(function(){ $("expAmount").value = ""; $("expNote").value = ""; })
+    .catch(function(e){ alert("Expense save failed: " + e.message); });
+}
+
+/* ---------- blacklist (hashes to Firebase, raw entries to driver-private) ---------- */
+function renderBlacklist(){
+  var el = $("blList"); if(!el) return;
+  var raw = (driverPrivate.blacklist) || {};
+  var arr = Object.keys(raw).map(function(k){ var e = raw[k]; e._id = k; return e; });
+  el.innerHTML = arr.map(function(e){
+    return '<div class="row" style="padding:6px 0;border-bottom:1px solid #333"><span class="grow">' + esc(e.address||"") + ' · ' + esc(e.name||"") + ' · ' + esc(e.phone||"") + (e.reason ? ' · ' + esc(e.reason) : '') + '</span><button class="secondary small danger" data-bl-del="' + esc(e._id) + '">Unblock</button></div>';
+  }).join("") || '<p class="muted">Nobody blocked.</p>';
+  el.querySelectorAll("[data-bl-del]").forEach(function(b){
+    b.onclick = function(){
+      var id = b.getAttribute("data-bl-del");
+      ref("snackdash-driver-private/blacklist/" + id).remove();
+      ref("snackdash-blacklist/" + id).remove();
+    };
+  });
+}
+function addBlacklist(){
+  var addr = $("blAddr").value.trim(), name = $("blName").value.trim(), phone = $("blPhone").value.trim();
+  if(!addr){ alert("Address is required."); return; }
+  var id = "bl-" + Date.now().toString(36);
+  var addrHashP = sha256hex(streetPart(addr));
+  var namePhoneHashP = sha256hex(normAddr(name) + "|" + normPhone(phone));
+  Promise.all([addrHashP, namePhoneHashP]).then(function(hs){
+    return Promise.all([
+      ref("snackdash-blacklist/" + id).set({ id: id, addrHash: hs[0], namePhoneHash: hs[1], createdAt: Date.now() }),
+      ref("snackdash-driver-private/blacklist/" + id).set({ address: addr, name: name, phone: phone, reason: $("blReason").value.trim(), createdAt: Date.now() })
+    ]);
+  }).then(function(){ $("blAddr").value = ""; $("blName").value = ""; $("blPhone").value = ""; $("blReason").value = ""; alert("Blocked."); })
+    .catch(function(e){ alert("Blacklist save failed: " + e.message); });
+}
+
+/* ---------- purge (>30 days, names + addresses only) ---------- */
+function purgeOld(){
+  if(!confirm("Purge customer names + addresses from history older than 30 days? Money, miles, items, dates, order IDs and delivery photos are kept.")) return;
+  var cutoff = Date.now() - 30*24*60*60*1000;
+  var jobs = [];
+  historyList().forEach(function(h){
+    if((h.date||0) < cutoff && (h.custName || h.custAddr)){
+      jobs.push(ref("snackdash-history/" + h._id).update({ custName: "", custPhone: "", custAddr: "" }));
+    }
+  });
+  Promise.all(jobs).then(function(){ $("purgeMsg").textContent = "Purged " + jobs.length + " record(s)."; })
+    .catch(function(e){ $("purgeMsg").textContent = "Purge failed: " + e.message; });
+}
+
+/* ---------- chat stub (plug-in point only — §12; NOT a working chat) ---------- */
+var CHAT_NODE = "snackdash-chats"; // /snackdash-chats/{orderId}/messages {id, sender, text, createdAt}
+var CHAT_TYPING_NODE = "typing";  // /snackdash-chats/{orderId}/typing/{driver|customer} {typing, updatedAt}
+// Sending/receiving are deliberately disabled until the real chat build lands.
+// The accepted-order card shows only the "coming soon" stub (see orderCard).
+
+/* ---------- wiring ---------- */
+function init(){
+  initFirebase();
+  $("loginBtn").onclick = doLogin;
+  $("forgotBtn").onclick = doForgot;
+  $("loginPass").addEventListener("keydown", function(e){ if(e.key === "Enter") doLogin(); });
+  $("showPassBtn").onclick = function(){
+    var p = $("loginPass");
+    p.type = p.type === "password" ? "text" : "password";
+    $("showPassBtn").textContent = p.type === "password" ? "Show password" : "Hide password";
+  };
+  $("usePasswordBtn").onclick = function(){ show($("quickUnlock"), false); show($("fullLogin"), true); };
+  $("lockSignOutBtn").onclick = function(){
+    clearAuthBackup();
+    if(auth) auth.signOut().catch(function(){});
+    showLogin();
+  };
+  $("faceIdBtn").onclick = loginFaceId;
+  // PIN pad
+  var pad = $("pinpad");
+  ["1","2","3","4","5","6","7","8","9","⌫","0","✓"].forEach(function(k){
+    var b = document.createElement("button"); b.type = "button"; b.textContent = k;
+    b.onclick = function(){
+      if(k === "⌫"){ pinEntry = pinEntry.slice(0,-1); }
+      else if(k === "✓"){ if(pinEntry.length >= 4) unlockWithPin(); return; }
+      else if(pinEntry.length < 6){ pinEntry += k; }
+      renderPinDots();
+      if(pinEntry.length === 6) unlockWithPin();
+    };
+    pad.appendChild(b);
+  });
+  $("accountBtn").onclick = function(){ $("accountPanel").classList.toggle("hidden"); };
+  $("lockBtn").onclick = function(){ showLogin(); };
+  $("signOutBtn").onclick = function(){
+    clearAuthBackup();
+    try{ localStorage.removeItem("snackdash-driver-pin"); localStorage.removeItem("snackdash-driver-passkey"); }catch(e){}
+    if(auth) auth.signOut().catch(function(){});
+    showLogin();
+  };
+  $("changePassBtn").onclick = function(){
+    var np = $("newPass").value;
+    if(!np || np.length < 6){ $("acctMsg").textContent = "New password must be at least 6 characters."; return; }
+    if(authUser) authUser.updatePassword(np).then(function(){ $("acctMsg").textContent = "Password changed."; $("newPass").value = ""; })
+      .catch(function(e){ $("acctMsg").textContent = "Change failed (you may need to sign in again first): " + e.message; });
+  };
+  $("savePinBtn").onclick = function(){
+    var pin = $("pinSetup").value.trim();
+    if(!/^\d{4,6}$/.test(pin)){ $("acctMsg").textContent = "PIN must be 4–6 digits."; return; }
+    sha256hex("snackdash-pin:" + pin).then(function(h){
+      try{ localStorage.setItem("snackdash-driver-pin", h); }catch(e){}
+      $("acctMsg").textContent = "PIN saved on this phone."; $("pinSetup").value = "";
+      updateFaceIdStatus();
+    });
+  };
+  $("clearPinBtn").onclick = function(){ try{ localStorage.removeItem("snackdash-driver-pin"); }catch(e){} $("acctMsg").textContent = "PIN removed."; };
+  $("setupFaceIdBtn").onclick = setupFaceId;
+  $("statusToggleBtn").onclick = function(){ setStatus(state.status === "available" ? "offline" : "available"); };
+  $("arrivedBtn").onclick = function(){
+    if(nav.orderId){
+      updateOrder(nav.orderId, { deliveryStep: "arrived_at_store" }).then(function(){ flipLeg(); });
+      speak("Arrived");
+    }
+  };
+  $("paidBtn").onclick = function(){
+    if(nav.orderId){
+      updateOrder(nav.orderId, { deliveryStep: "paid", shoppingStatus: "paid" }).catch(function(){});
+      speak("Paid, on the way to the customer");
+    }
+  };
+  $("recenterBtn").onclick = function(){
+    nav.follow = true;
+    if(nav.gps){ nav.center = { lat: nav.gps.lat, lng: nav.gps.lng }; }
+    renderTiles();
+  };
+  $("compassToggle").onclick = function(){
+    settings.compass = !settings.compass; saveSettings();
+    applyNavToggles();
+    if(settings.compass) enableCompass(); else nav.rot = 0, renderTiles();
+  };
+  $("voiceToggle").onclick = function(){
+    settings.voice = !settings.voice; saveSettings();
+    applyNavToggles();
+  };
+  applyNavToggles();
+  if(settings.compass) enableCompass();
+  $("menuSearch").addEventListener("input", function(){ menuFilter.search = $("menuSearch").value; renderMenu(); });
+  $("filterAisleBtn").onclick = function(){ menuFilter.aisle = true; menuFilter.oos = false; renderMenu(); };
+  $("filterOosBtn").onclick = function(){ menuFilter.oos = true; menuFilter.aisle = false; renderMenu(); };
+  $("filterClearBtn").onclick = function(){ menuFilter.aisle = false; menuFilter.oos = false; menuFilter.search = ""; $("menuSearch").value = ""; renderMenu(); };
+  $("saveAllMenuBtn").onclick = saveAllMenu;
+  $("scanEditBtn").onclick = function(){ openScanner("edit"); };
+  $("scanAddBtn").onclick = function(){ openScanner("add"); };
+  $("scanCloseBtn").onclick = function(){ stopScanner(); show($("scannerModal"), false); };
+  $("manualScanBtn").onclick = function(){
+    var code = $("manualBarcode").value.replace(/\D/g,"");
+    if(!code){ $("scanErr").textContent = "Type the barcode number first."; return; }
+    handleBarcode(code);
+  };
+  $("pdfBtn").onclick = exportTaxPdf;
+  $("taxYear").addEventListener("change", renderTax);
+  $("addExpBtn").onclick = addExpense;
+  $("expDate").value = todayISO();
+  $("addBlBtn").onclick = addBlacklist;
+  $("purgeBtn").onclick = purgeOld;
+  initPhoto();
+  window.addEventListener("scroll", function(){
+    $("toTop").style.display = window.scrollY > 400 ? "block" : "none";
+  });
+  $("toTop").onclick = function(){ window.scrollTo({ top: 0, behavior: "smooth" }); };
+  window.addEventListener("resize", function(){ if(nav.active) renderTiles(); });
+  renderMenu(); renderTax(); renderExpenses();
+}
+function applyNavToggles(){
+  $("compassToggle").textContent = "Compass: " + (settings.compass ? "on" : "off");
+  $("compassToggle").classList.toggle("on", settings.compass);
+  $("voiceToggle").textContent = "Voice: " + (settings.voice ? "on" : "off");
+  $("voiceToggle").classList.toggle("on", settings.voice);
+}
+function enableCompass(){
+  if(typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function"){
+    DeviceOrientationEvent.requestPermission().then(function(r){
+      if(r === "granted") window.addEventListener("deviceorientation", onHeading, true);
+      else { settings.compass = false; saveSettings(); applyNavToggles(); }
+    }).catch(function(){ settings.compass = false; saveSettings(); applyNavToggles(); });
+  } else {
+    window.addEventListener("deviceorientation", onHeading, true);
+  }
+}
+function onHeading(e){
+  var h = null;
+  if(e.webkitCompassHeading != null) h = e.webkitCompassHeading;
+  else if(e.alpha != null) h = (360 - e.alpha) % 360;
+  if(h == null) return;
+  nav.compassHeading = h;
+  if(settings.compass && nav.active){ nav.rot = h; nav.gpsHeading = h; renderTiles(); }
+}
+function renderAll(){ renderStatus(); renderOrders(); renderMenu(); renderTax(); renderExpenses(); renderBlacklist(); }
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
