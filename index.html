@@ -93,6 +93,7 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 #speedBadge.amber{background:#713f12;border-color:#f59e0b}
 #speedBadge.red{background:#991b1b;border-color:#ef4444}
 #speedBadge.stop{background:#dc2626;border-color:#000;box-shadow:inset 0 0 0 2px #000}
+#speedBadge.stop .lbl{color:#fff}
 #dirBanner{position:absolute;top:10px;left:10px;right:96px;z-index:30;background:#1d4ed8;color:#fff;border-radius:10px;padding:9px 12px;font-weight:700;font-size:15px}
 #navToggles{position:absolute;left:10px;bottom:10px;z-index:30;display:flex;gap:6px}
 #navToggles button{padding:8px 10px;min-height:36px;font-size:13px;background:rgba(46,46,46,.92);color:#fff;border:1px solid #666}
@@ -1473,7 +1474,7 @@ function checkSpeedWarnings(p){
     if(speed < 0.5){ if(!nav.stoppedAt) nav.stoppedAt = Date.now(); if(Date.now()-nav.stoppedAt > 1500){ nav.stopWarned = false; nav.stoppedAt = 0; } }
     if(nav.stopWarned){
       // Still approaching / not yet fully stopped: the stop warning stays.
-      badge.classList.add("stop"); badge.classList.remove("amber"); badge.classList.remove("red"); num.textContent = "🛑"; lbl.textContent = "Stop ahead";
+      badge.classList.add("stop"); badge.classList.remove("amber"); badge.classList.remove("red"); num.textContent = "🛑"; lbl.textContent = "ahead";
       return;
     }
     // Complete stop recognized on this fix — fall through to the posted-limit badge below.
