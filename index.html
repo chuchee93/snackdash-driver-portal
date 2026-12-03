@@ -895,15 +895,19 @@ function renderTiles(){
       }
     }
   }
-  /* Coarse underlay (tz-2) first, underneath — pinch-out never flashes black. */
-  if(tz >= 2) paintLevel(tz - 2, tilePx * 4, -1);
-  paintLevel(tz, tilePx, null);
+  /* Labels at 2x: fetch tiles one level deeper than the display zoom and draw
+     them at half size - same ground coverage, but every painted feature
+     (street + building labels included) renders twice as large and stays
+     sharp (real higher-zoom data, not an upscale). Underlay stays two
+     levels below the main level, as before, so pinch-out never flashes black. */
+  if(tz >= 1) paintLevel(tz - 1, tilePx * 2, -1);
+  paintLevel(tz + 1, tilePx / 2, null);
   /* Prune tiles no longer visible; cache cap 240 (underlay goes first). */
   Object.keys(nav.tiles).forEach(function(k){ if(!seen[k]){ nav.tiles[k].remove(); delete nav.tiles[k]; } });
   while(Object.keys(nav.tiles).length > 240){
     var keys = Object.keys(nav.tiles);
     var drop = null;
-    for(var i=0; i<keys.length; i++){ if(+keys[i].split("/")[0] !== tz){ drop = keys[i]; break; } }
+    for(var i=0; i<keys.length; i++){ if(+keys[i].split("/")[0] !== tz + 1){ drop = keys[i]; break; } }
     if(!drop) drop = keys[0];
     nav.tiles[drop].remove(); delete nav.tiles[drop];
   }
@@ -1256,7 +1260,15 @@ function shareLocation(){
       scheduleRender();
     }
   }
-  function onUp(e){ delete pointers[e.pointerId]; }
+  function onUp(e){
+    delete pointers[e.pointerId];
+    /* Finger lift during a pinch: re-anchor the drag to the remaining
+       finger. Without this, lastX/lastY still hold the pre-pinch position
+       and the first move after the lift pans by that stale distance - the
+       jump nick sees when he lifts a finger off a pinch. */
+    var ks = Object.keys(pointers);
+    if(ks.length === 1){ lastX = pointers[ks[0]].x; lastY = pointers[ks[0]].y; }
+  }
   box.addEventListener("pointerdown", onDown);
   box.addEventListener("pointermove", onMove);
   box.addEventListener("pointerup", onUp);
