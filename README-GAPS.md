@@ -16,9 +16,19 @@ no service-account key. Live at GitHub Pages (see parent report for the URL).
    Buttons use `arrived_at_store` and `paid` (the two named in the spec).
 3. **`deliverorder`** — NOT re-implemented. Semantics/args unknown in the observed
    record; `completeorder` covers delivery completion. Flag for nick/coordinator.
-4. **Drop-off photo storage** — Firebase Storage `delivery-proofs/{orderId}/photo.jpg`,
-   download URL saved INTO the history record (per the build task). Live upload is
-   UNPROVEN until Blaze provisions a bucket (see Blockers).
+4. **Drop-off photo storage** — RTDB data URL (tuck-away method, nick-approved
+   2026-12-02 ~19:08 ET after declining Blaze): the downscaled JPEG
+   (1280 px / q0.70, hard cap 350 KB) is stored as `deliveryPhotoDataUrl` on
+   the live order + history record. NO Firebase Storage anywhere, no Blaze
+   dependency. Tax PDF embeds the photo from the data URL (jsPDF addImage).
+   Customer portal showProof reads `deliveryPhotoDataUrl` first, then the
+   legacy `deliveryPhotoUrl` / `dropoffPhotoUrl` fallbacks.
+   **Load-breaker fixed in this same deploy (found by the self-test):** the
+   page declared a top-level `var history` inside a `"use strict"` block,
+   which throws in the browser (`window.history` is getter-only) and killed
+   the whole state/listeners script — login worked but no order ever loaded.
+   Renamed to `taxHistory` (3 sites); the live page was broken this way
+   since the v1 build (commit 6ca05ea). Self-test is 46/46 after the fix.
 5. **Purge form** — "Purge now" button only. The auto on-open purge was unconfirmed
    in v52, so it was not built.
 6. **`setavailability` vs `setstatus`** — only `setstatus` behavior built (status +
@@ -46,15 +56,15 @@ no service-account key. Live at GitHub Pages (see parent report for the URL).
 
 ## What was NOT built (per spec)
 500-ft gating, offline save, 5-min cancel window, fake-order flag, live chat UI,
-RTDB data-URL photo fallback, any sign-up / create-account path.
+any sign-up / create-account path.
 
 ## Blockers / pending (nick's call)
-1. **Rules v4 NOT published** (live = v3; driver UID has no access). The page is
-   coded against v4 and was tested against the v4 rules in the emulators. Publish
-   needs nick's explicit go-ahead.
-2. **Firebase Storage: no bucket (Spark plan).** Photo flow is implemented and was
-   tested against the Storage emulator, but live upload is UNPROVEN until Blaze +
-   bucket provisioning.
+1. **Rules v5 is LIVE** (published 2026-12-02 ~19:04 ET — driver UID carve-outs
+   + contactNumber public read). The page is coded against v5.
+2. **Photo storage: RESOLVED — no bucket needed.** Tuck-away data-URL method
+   (see gap 4 above) replaces the Storage design; Blaze declined by nick.
+   Live photo flow still needs his phone test (photo → complete → customer
+   proof → tax PDF with the photo embedded).
 3. **Live login on nick's phone** — his password lives only in his iOS Passwords;
    nobody else can test the real-password sign-in.
 4. **UPC source** — the 209 verified UPCs are baked into the page from

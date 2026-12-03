@@ -14,7 +14,6 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.2.1/jspdf.umd.min.js"></script>
 <style>
@@ -319,14 +318,14 @@ footer{margin-top:28px;color:#999;font-size:12px;text-align:center}
 <script>
 "use strict";
 /* ================= SnackDash Driver Portal — browser build v1 =================
-   Direct Firebase (no middle server). Rules v4 required for driver access.
+   Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
      Shopping status: checking_out / paid. `deliverorder` NOT re-implemented
      (semantics unknown in the observed record; completeorder covers it).
    - Purge: "Purge now" button only (auto on-open purge unconfirmed in v52).
-   - Drop-off photo: Firebase Storage delivery-proofs/{orderId}/photo.jpg;
-     photo URL saved INTO the history record (task instruction).
+   - Drop-off photo: RTDB data URL (tuck-away method — NO Firebase Storage,
+     no Blaze): deliveryPhotoDataUrl on the live order + history record.
    - Chat: stub only — node shape constants, no UI, no sending.
    - UPCs: 209 verified UPCs baked into the page (menu-sync audit), matched
      first; taught UPCs in /snackdash-menu + /snackdash-added-items override.
@@ -338,8 +337,7 @@ var FIREBASE_CONFIG = {
   apiKey: "AIzaSyBC1jXNdhABaHsmTAlsVQKOVnJJ2TB_9cU",
   authDomain: "snackdash-1d4da.firebaseapp.com",
   databaseURL: "https://snackdash-1d4da-default-rtdb.firebaseio.com",
-  projectId: "snackdash-1d4da",
-  storageBucket: "snackdash-1d4da.firebasestorage.app"
+  projectId: "snackdash-1d4da"
 };
 var MAPBOX_TOKEN = "pk.eyJ1IjoiY2h1Y2hlZTkzIiwiYSI6ImNteDV4OGloaDAxZ2oyeW9tdDd5MWRrNjcifQ.3fGBDp6ynued0IkRhDlfjA";
 var TILE_BASE_URL = "https://api.mapbox.com/styles/v1/mapbox/dark-v11/tiles/";
@@ -387,12 +385,11 @@ try{ var s0 = JSON.parse(localStorage.getItem("snackdash-driver-settings")||"nul
 function saveSettings(){ try{ localStorage.setItem("snackdash-driver-settings", JSON.stringify(settings)); }catch(e){} }
 
 /* ---------- Firebase ---------- */
-var db = null, auth = null, storage = null, authUser = null;
+var db = null, auth = null, authUser = null;
 function initFirebase(){
   if(!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
   db = firebase.database();
   auth = firebase.auth();
-  try{ storage = firebase.storage(); }catch(e){ storage = null; }
   auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function(){});
   auth.onAuthStateChanged(function(u){
     authUser = u || null;
@@ -510,13 +507,13 @@ function loginFaceId(){
 "use strict";
 /* ---------- live state (targeted listeners, v52 pattern — no whole-store polling) ---------- */
 var state = { status: "offline", availability: false, orders: {} };
-var history = {}, expenses = {}, menuOverrides = {}, addedItems = {}, blacklistHashes = {}, driverPrivate = {};
+var taxHistory = {}, expenses = {}, menuOverrides = {}, addedItems = {}, blacklistHashes = {}, driverPrivate = {};
 var listenersStarted = false;
 function ref(path){ return db.ref(path); }
 function startListeners(){
   if(listenersStarted) return; listenersStarted = true;
   ref("snackdash-state").on("value", function(s){ var v = s.val()||{}; state.status = v.status||"offline"; state.availability = !!v.availability; state.orders = v.orders||{}; renderStatus(); renderOrders(); updateNavigatorForOrders(); });
-  ref("snackdash-history").on("value", function(s){ history = s.val()||{}; renderTax(); });
+  ref("snackdash-history").on("value", function(s){ taxHistory = s.val()||{}; renderTax(); });
   ref("snackdash-expenses").on("value", function(s){ expenses = s.val()||{}; renderExpenses(); renderTax(); });
   ref("snackdash-menu").on("value", function(s){ menuOverrides = s.val()||{}; renderMenu(); });
   ref("snackdash-added-items").on("value", function(s){ addedItems = s.val()||{}; renderMenu(); });
@@ -630,6 +627,7 @@ function orderCard(o, isAccepted, compact){
       h += '<div class="row" style="margin-top:8px"><button class="secondary" data-act="scan">Scan items</button><button class="secondary" data-act="photo">Take delivery photo</button></div>';
       h += '<div class="row" style="margin-top:8px"><button class="secondary" data-act="arrived">I\'ve arrived</button><button class="secondary" data-act="paid">I\'ve paid</button></div>';
       h += '<p class="small muted">Delivery step: ' + esc(o.deliveryStep||"—") + ' · Shopping: ' + esc(o.shoppingStatus||"—") + '</p>';
+      if(o.deliveredAt) h += '<p class="small" style="color:#7dd87d">Delivered ✓ ' + esc(new Date(o.deliveredAt).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})) + ' · photo saved' + (o.deliveryAccuracyM!=null ? ' · GPS ±' + Math.round(o.deliveryAccuracyM) + ' m' : (o.deliveryLat!=null ? ' · GPS from last position' : '')) + ' — tap "Take delivery photo" to retake.</p>';
       h += '<div style="margin-top:8px"><button class="secondary" data-act="complete">Complete order</button></div>';
       h += '<div id="chatStub"><b>Live chat — coming soon.</b> Chat with this customer unlocks here after acceptance. (Stub only — the chat build lands separately on /snackdash-chats/{orderId}.)</div>';
     }
@@ -705,12 +703,20 @@ function bindOrderButtons(){
   });
 }
 /* ---------- complete order: NOT optimistic — history + photo must save first ---------- */
-var pendingPhoto = {}; // orderId -> {dataUrl, gps, uploadedUrl}
+var pendingPhoto = {}; // orderId -> {dataUrl, gps, at, saved}
+var photoFailed = {}; // orderId -> true if a photo save was attempted and failed
 function completeOrder(id){
   var o = state.orders[id] || {};
   var t = itemTotals(o);
-  var photo = pendingPhoto[id];
-  var doComplete = function(photoUrl){
+  var photo = pendingPhoto[id] || null;
+  // The live order itself carries the tucked-away photo (survives a portal
+  // reload after the photo was saved but before Complete was tapped).
+  var liveDataUrl = o.deliveryPhotoDataUrl || null;
+  var dataUrl = (photo && photo.dataUrl) || liveDataUrl || null;
+  var doComplete = function(){
+    // GPS + timestamp: prefer the in-memory photo, fall back to the live order's saved fields.
+    var gps = (photo && photo.gps) || ((o.deliveryLat != null && o.deliveryLng != null) ? { lat: o.deliveryLat, lng: o.deliveryLng, accuracy: o.deliveryAccuracyM } : null);
+    var atMs = (photo && photo.at) || (o.deliveredAt ? Date.parse(o.deliveredAt) : null);
     var rec = {
       orderId: id, date: Date.now(), items: (o.items||[]).map(function(it,i){ return { name: it.name, price: +it.price||0, qty: +it.qty||1, refunded: !!(o.refundedItems && o.refundedItems[i]) }; }),
       subtotal: t.subtotal, fee: t.fee, tip: t.tip, total: t.total, refundedTotal: t.refunded,
@@ -718,28 +724,37 @@ function completeOrder(id){
       distanceMiles: (o.distanceMiles!=null ? o.distanceMiles : null), feeType: o.feeType||null,
       custName: o.custName||"", custPhone: o.custPhone||"", custAddr: o.custAddr||"",
       driverPaidAt: o.driverPaidAt||null, uid: (o.uid||null),
-      deliveryPhotoUrl: photoUrl||null, deliveryPhotoAt: (photo && photo.at)||null, deliveryPhotoGps: (photo && photo.gps)||null
+      deliveryPhotoDataUrl: dataUrl, // tuck-away photo (JPEG data URL); NO Storage URL in this build
+      deliveryPhotoUrl: null,
+      deliveredAt: (dataUrl && atMs) ? new Date(atMs).toISOString() : null,
+      deliveryLat: gps ? gps.lat : null,
+      deliveryLng: gps ? gps.lng : null,
+      deliveryAccuracyM: (gps && gps.accuracy != null) ? gps.accuracy : null,
+      deliveryPhotoAt: (photo && photo.at)||null, deliveryPhotoGps: (photo && photo.gps)||null,
+      proofMissing: !dataUrl,
+      proofMissingReason: dataUrl ? null : (photoFailed[id] ? "photo-save-failed" : "no-photo-taken")
     };
     ref("snackdash-history/" + id).set(rec).then(function(){
       return orderRef(id).update({ status: "completed" });
     }).then(function(){
       return ref("snackdash-state").update({ status: "available", availability: true });
     }).then(function(){
-      delete pendingPhoto[id];
+      delete pendingPhoto[id]; delete photoFailed[id];
       alert("Order " + id + " completed — tax record saved.");
     }).catch(function(e){ alert("Complete REFUSED — the tax record did not save, so the order stays accepted. Error: " + e.message); });
   };
-  if(photo && photo.dataUrl && !photo.uploadedUrl){
-    // photo taken but not uploaded yet — upload first, then complete
-    uploadPhoto(id, photo).then(function(url){ doComplete(url); }).catch(function(e){
-      alert("Photo upload failed — order NOT marked delivered. The photo is kept on this phone; tap Take delivery photo again to Retry. Error: " + (e && e.message ? e.message : e));
+  if(photo && photo.dataUrl && !photo.saved){
+    // photo taken but not saved to the live order yet — save first, then complete
+    savePhoto(id, photo).then(function(){ doComplete(); }).catch(function(e){
+      photoFailed[id] = true;
+      alert("Photo save failed — order NOT marked delivered. The photo is kept on this phone; tap Take delivery photo again to Retry. Error: " + (e && e.message ? e.message : e));
     });
     return;
   }
-  if(!photo){
+  if(!dataUrl){
     if(!confirm("No delivery photo for this order. Complete WITHOUT a photo?")) return;
   }
-  doComplete(photo ? photo.uploadedUrl : null);
+  doComplete();
 }
 </script>
 <script>
@@ -1131,7 +1146,7 @@ function shareLocation(){
 </script>
 <script>
 "use strict";
-/* ---------- drop-off photo (Firebase Storage; NO data-URL fallback) ---------- */
+/* ---------- drop-off photo (RTDB data URL — tuck-away method, NO Firebase Storage) ---------- */
 var photoOrderId = null, photoDataUrl = null, photoGps = null;
 function openPhotoModal(orderId){
   photoOrderId = orderId; photoDataUrl = null; photoGps = null;
@@ -1139,53 +1154,69 @@ function openPhotoModal(orderId){
   $("photoInput").value = "";
   show($("photoModal"), true);
   if(navigator.geolocation){
-    navigator.geolocation.getCurrentPosition(function(pos){ photoGps = { lat: pos.coords.latitude, lng: pos.coords.longitude }; },
+    navigator.geolocation.getCurrentPosition(function(pos){ photoGps = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy }; },
       function(){ photoGps = null; }, { enableHighAccuracy: true, timeout: 8000 });
   }
 }
+function dataUrlBytes(dataUrl){
+  var comma = dataUrl.indexOf(",");
+  return Math.ceil((dataUrl.length - comma - 1) * 3 / 4); // base64 is 4/3 of the bytes
+}
 function downscalePhoto(dataUrl, cb){
+  // Capture contract (DELIVERY_PROOF.md §10): 1280 px max side, JPEG q0.70,
+  // hard cap 350 KB. If still too big, step quality down, then re-encode at
+  // 1024 px / q0.65 and down; if STILL too big, reject (retake) — never
+  // store an oversized photo.
   var img = new Image();
   img.onload = function(){
-    var max = 1280, w = img.width, h = img.height;
-    var s = Math.min(1, max / Math.max(w, h));
-    var c = document.createElement("canvas");
-    c.width = Math.round(w*s); c.height = Math.round(h*s);
-    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-    var q = 0.75, out = c.toDataURL("image/jpeg", q);
-    while(out.length > 350*1024*4/3 && q > 0.4){ q -= 0.1; out = c.toDataURL("image/jpeg", q); } // hard cap ~350 KB
-    cb(out);
+    var tries = [
+      { max: 1280, q: 0.70 }, { max: 1280, q: 0.60 }, { max: 1280, q: 0.50 }, { max: 1280, q: 0.40 },
+      { max: 1024, q: 0.65 }, { max: 1024, q: 0.50 }, { max: 1024, q: 0.40 }
+    ];
+    var out = null;
+    for(var i = 0; i < tries.length; i++){
+      var t = tries[i];
+      var s = Math.min(1, t.max / Math.max(img.width, img.height));
+      var c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(img.width * s)); c.height = Math.max(1, Math.round(img.height * s));
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      out = c.toDataURL("image/jpeg", t.q);
+      if(dataUrlBytes(out) <= 350 * 1024){ cb(out); return; }
+    }
+    cb(null, "too-large");
   };
-  img.onerror = function(){ cb(null); };
+  img.onerror = function(){ cb(null, "read"); };
   img.src = dataUrl;
 }
-function uploadPhoto(orderId, photo){
-  // Storage: delivery-proofs/{orderId}/photo.jpg — retake overwrites the same key
-  if(!storage) return Promise.reject(new Error("Firebase Storage is not available in this build (no bucket until Blaze)."));
-  var blob = dataUrlToBlob(photo.dataUrl);
-  var refS = storage.ref("delivery-proofs/" + orderId + "/photo.jpg");
-  return refS.put(blob, { contentType: "image/jpeg" }).then(function(){
-    return refS.getDownloadURL();
-  }).then(function(url){
-    photo.uploadedUrl = url; photo.at = Date.now(); photo.gps = photo.gps || null;
+function savePhoto(orderId, photo){
+  // Tuck-away method: NO Firebase Storage — the downscaled JPEG is stored
+  // as a data URL on the live order itself (deliveryPhotoDataUrl), plus the
+  // delivered stamp + GPS. Targeted write only. Retake overwrites the same
+  // fields (deterministic, no orphans).
+  var gps = photo.gps || null;
+  var at = photo.at || Date.now();
+  var patch = {
+    deliveryPhotoDataUrl: photo.dataUrl,
+    deliveredAt: new Date(at).toISOString(),
+    deliveryLat: gps ? gps.lat : null,
+    deliveryLng: gps ? gps.lng : null,
+    deliveryAccuracyM: (gps && gps.accuracy != null) ? gps.accuracy : null
+  };
+  return orderRef(orderId).update(patch).then(function(){
+    photo.saved = true; photo.at = at;
     pendingPhoto[orderId] = photo;
-    return url;
+    return photo.dataUrl;
   });
-}
-function dataUrlToBlob(dataUrl){
-  var parts = dataUrl.split(","), mime = parts[0].match(/:(.*?);/)[1];
-  var bin = atob(parts[1]), arr = new Uint8Array(bin.length);
-  for(var i=0;i<bin.length;i++) arr[i] = bin.charCodeAt(i);
-  return new Blob([arr], { type: mime });
 }
 function initPhoto(){
   $("photoInput").addEventListener("change", function(){
     var f = $("photoInput").files[0]; if(!f) return;
     var r = new FileReader();
-    r.onload = function(){ downscalePhoto(r.result, function(out){
-      if(!out){ $("photoMsg").textContent = "Could not read that photo."; return; }
+    r.onload = function(){ downscalePhoto(r.result, function(out, reason){
+      if(!out){ $("photoMsg").textContent = (reason === "too-large") ? "That photo is too large — retake it." : "Could not read that photo."; return; }
       photoDataUrl = out;
       $("photoPreview").innerHTML = '<img src="' + out + '" style="max-width:100%;border-radius:10px">';
-      $("photoMsg").textContent = "Photo ready (" + Math.round(out.length*3/4/1024) + " KB). GPS: " + (photoGps ? photoGps.lat.toFixed(5) + ", " + photoGps.lng.toFixed(5) : "unavailable — will save without GPS") + ".";
+      $("photoMsg").textContent = "Photo ready (" + Math.round(dataUrlBytes(out)/1024) + " KB). GPS: " + (photoGps ? photoGps.lat.toFixed(5) + ", " + photoGps.lng.toFixed(5) : (nav.gps ? "last tracked position" : "unavailable — will save without GPS")) + ".";
       $("photoSaveBtn").disabled = false;
     }); };
     r.readAsDataURL(f);
@@ -1193,16 +1224,19 @@ function initPhoto(){
   $("photoSaveBtn").addEventListener("click", function(){
     if(!photoDataUrl || !photoOrderId) return;
     $("photoSaveBtn").disabled = true;
-    $("photoMsg").textContent = "Uploading photo…";
-    var photo = { dataUrl: photoDataUrl, gps: photoGps, at: Date.now() };
-    uploadPhoto(photoOrderId, photo).then(function(url){
+    $("photoMsg").textContent = "Saving photo…";
+    // GPS: fresh fix from the modal if it arrived, else the navigator's last
+    // tracked position (accuracy null marks the fallback), else none.
+    var gps = photoGps || (nav.gps ? { lat: nav.gps.lat, lng: nav.gps.lng, accuracy: null } : null);
+    var photo = { dataUrl: photoDataUrl, gps: gps, at: Date.now() };
+    savePhoto(photoOrderId, photo).then(function(){
       $("photoMsg").textContent = "Photo saved as delivery proof.";
       show($("photoModal"), false);
     }).catch(function(e){
       // failure path: no delivered mark, photo kept client-side, Retry
-      $("photoMsg").textContent = "Upload failed — the photo is kept on this phone. Tap Save photo again to Retry. (" + (e && e.message ? e.message : e) + ")";
+      $("photoMsg").textContent = "Save failed — the photo is kept on this phone. Tap Save photo again to Retry. (" + (e && e.message ? e.message : e) + ")";
       $("photoSaveBtn").disabled = false;
-      $("photoSaveBtn").textContent = "Retry upload";
+      $("photoSaveBtn").textContent = "Retry save";
     });
   });
   $("photoCloseBtn").addEventListener("click", function(){ show($("photoModal"), false); });
@@ -1531,7 +1565,7 @@ function saveAllMenu(){
 "use strict";
 /* ---------- tax history + PDF (jsPDF 4.2.1; iPhone share sheet / Save to Files) ---------- */
 function historyList(){
-  var arr = Object.keys(history||{}).map(function(k){ var h = history[k]; h._id = k; return h; });
+  var arr = Object.keys(taxHistory||{}).map(function(k){ var h = taxHistory[k]; h._id = k; return h; });
   arr.sort(function(a,b){ return (b.date||0) - (a.date||0); });
   return arr;
 }
@@ -1550,7 +1584,7 @@ function renderTax(){
     el.innerHTML = rows.map(function(h){
       return '<div style="padding:8px 0;border-bottom:1px solid #333"><b>' + esc(h.orderId||h._id) + '</b> · ' + fmtDate(h.date) + ' · ' + money(h.total||0)
         + ' · ' + (h.distanceMiles!=null ? h.distanceMiles + ' mi' : 'no miles')
-        + '<br><span class="muted small">' + esc(h.custName||"") + ' · ' + esc(h.custAddr||"") + ' · ' + esc(h.paymentMethod||"") + (h.deliveryPhotoUrl ? ' · 📷 proof saved' : '') + '</span></div>';
+        + '<br><span class="muted small">' + esc(h.custName||"") + ' · ' + esc(h.custAddr||"") + ' · ' + esc(h.paymentMethod||"") + ((h.deliveryPhotoDataUrl || h.deliveryPhotoUrl) ? ' · 📷 proof saved' : '') + '</span></div>';
     }).join("");
   }
   var income = rows.reduce(function(s,h){ return s + (+h.total||0); }, 0);
@@ -1578,6 +1612,21 @@ function exportTaxPdf(){
       doc.text("    " + (it.qty||1) + "x " + (it.name||"") + " " + money((+it.price||0)*(+it.qty||1)) + (it.refunded ? " (refunded)" : ""), 14, y); y += 5;
     });
     doc.text("    Customer: " + (h.custName||"") + " · " + (h.custPhone||"") + " · " + (h.custAddr||""), 14, y); y += 8;
+    // Delivery photo (tuck-away data URL) printed with the order — the proof
+    // rides inside the record, so it embeds straight from the data URL.
+    var photoData = h.deliveryPhotoDataUrl || null;
+    if(photoData && photoData.indexOf("data:image/") === 0){
+      try{
+        var props = doc.getImageProperties(photoData);
+        if(props && props.width && props.height){
+          var pw = 50, ph = pw * props.height / props.width;
+          if(ph > 45){ ph = 45; pw = ph * props.width / props.height; }
+          if(y + ph > 270){ doc.addPage(); y = 14; }
+          doc.addImage(photoData, "JPEG", 14, y, pw, ph);
+          y += ph + 4;
+        }
+      }catch(e){ /* corrupt photo data — skip the image, keep the order lines */ }
+    }
   });
   if(y > 250){ doc.addPage(); y = 14; }
   doc.setFontSize(12);
