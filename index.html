@@ -619,6 +619,16 @@ function renderOrders(){
     chatStick[id] = (box.scrollHeight - box.scrollTop - box.clientHeight) < 60;
     chatDistBottom[id] = box.scrollHeight - box.scrollTop;
   });
+  // Preserve each customer note's open state + unsaved draft across the
+  // rebuild (same family as the chat scroll bug: a plain <details> is
+  // recreated closed on every Firebase event otherwise, so opening the
+  // note would last only until the next location/chat update).
+  list.querySelectorAll("[data-note-details]").forEach(function(d){
+    var id = d.getAttribute("data-note-details");
+    noteOpen[id] = !!d.open;
+    var inp = d.querySelector("[data-note-text]");
+    if(inp) noteDrafts[id] = inp.value;
+  });
   var orders = orderList();
   var pending = orders.filter(function(o){ return o.status === "pending"; });
   var accepted = orders.filter(function(o){ return o.status === "accepted"; });
@@ -710,7 +720,9 @@ function orderCard(o, isAccepted, compact){
       h += '<div style="margin-top:8px"><button class="secondary" data-act="complete">Complete order</button></div>';
       h += chatHtml(o);
     }
-    h += '<details style="margin-top:10px"><summary class="small">Customer note (correction fallback)</summary><div class="row" style="margin-top:6px"><input placeholder="Note about this customer" data-note-text value="' + esc(note?note.text:"") + '" style="flex:3"><button class="secondary small" data-act="savenote">Save note</button></div></details>';
+    var noteId = o.orderId||o._id;
+    var noteVal = (noteDrafts[noteId] != null ? noteDrafts[noteId] : (note?note.text:""));
+    h += '<details style="margin-top:10px" data-note-details="' + esc(noteId) + '"' + (noteOpen[noteId] ? ' open' : '') + '><summary class="small">Customer note (correction fallback)</summary><div class="row" style="margin-top:6px"><input placeholder="Note about this customer" data-note-text value="' + esc(noteVal) + '" style="flex:3"><button class="secondary small" data-act="savenote">Save note</button></div></details>';
     h += '<div class="row" style="margin-top:8px"><button class="secondary small" data-act="blacklist">Blacklist this address</button><button class="secondary small danger" data-act="delete">Delete order</button></div>';
   }
   h += '</div>';
@@ -762,7 +774,7 @@ function bindOrderButtons(){
       } else if(act === "savenote"){
         var txt = card.querySelector("[data-note-text]").value.trim();
         ref("snackdash-driver-private/notes/" + id).set({ text: txt, updatedAt: Date.now() })
-          .then(function(){ alert("Note saved."); }).catch(function(e){ alert("Note save failed: " + e.message); });
+          .then(function(){ delete noteDrafts[id]; alert("Note saved."); }).catch(function(e){ alert("Note save failed: " + e.message); });
       } else if(act === "blacklist"){
         $("blAddr").value = o.custAddr||""; $("blName").value = o.custName||""; $("blPhone").value = o.custPhone||"";
         window.scrollTo({ top: $("blAddr").offsetTop - 80, behavior: "smooth" });
@@ -793,6 +805,19 @@ function completeOrder(id){
   var liveDataUrl = o.deliveryPhotoDataUrl || null;
   var dataUrl = (photo && photo.dataUrl) || liveDataUrl || null;
   var doComplete = function(){
+    // Test orders never enter completed orders or tax history: no history
+    // record is written, and the order is removed from the live list
+    // instead of sitting there with status completed. Real orders take
+    // the normal path below, unchanged.
+    if(String(o.custName||"").trim().toLowerCase() === "test order"){
+      orderRef(id).remove().then(function(){
+        return ref("snackdash-state").update({ status: "available", availability: true });
+      }).then(function(){
+        delete pendingPhoto[id]; delete photoFailed[id];
+        alert("Test order " + id + " completed — no tax record saved.");
+      }).catch(function(e){ alert("Complete REFUSED — the test order could not be removed. Error: " + e.message); });
+      return;
+    }
     // GPS + timestamp: prefer the in-memory photo, fall back to the live order's saved fields.
     var gps = (photo && photo.gps) || ((o.deliveryLat != null && o.deliveryLng != null) ? { lat: o.deliveryLat, lng: o.deliveryLng, accuracy: o.deliveryAccuracyM } : null);
     var atMs = (photo && photo.at) || (o.deliveredAt ? Date.parse(o.deliveredAt) : null);
@@ -2199,6 +2224,8 @@ var chatSubs = {};     // orderId -> {msgs: ref, typing: ref}
 var chatDrafts = {};   // orderId -> in-progress input text (survives re-render)
 var chatStick = {};    // orderId -> true = pin to bottom on paint/rebuild (default); false = user scrolled up to read history
 var chatDistBottom = {}; // orderId -> px from the bottom of the scroll area (restores the exact reading spot across re-renders)
+var noteOpen = {};     // orderId -> true once the user opened the customer note (survives re-render; the <details> is otherwise recreated closed on every Firebase event)
+var noteDrafts = {};   // orderId -> unsaved note text being typed (survives re-render)
 var chatTypingSentAt = {}; // orderId -> ms of last typing=true write
 var chatTypingClear = {};  // orderId -> timeout id
 function chatTime(ts){
@@ -2277,7 +2304,7 @@ function subscribeChat(id){
 function unsubscribeChat(id){
   var sub = chatSubs[id]; if(!sub) return;
   try{ sub.msgs.off(); sub.typing.off(); }catch(e){}
-  delete chatSubs[id]; delete chatCache[id]; delete chatTyping[id]; delete chatDrafts[id]; delete chatStick[id]; delete chatDistBottom[id];
+  delete chatSubs[id]; delete chatCache[id]; delete chatTyping[id]; delete chatDrafts[id]; delete chatStick[id]; delete chatDistBottom[id]; delete noteOpen[id]; delete noteDrafts[id];
 }
 function syncChatSubs(){
   var want = {};
