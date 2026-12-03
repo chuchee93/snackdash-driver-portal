@@ -603,6 +603,16 @@ function renderOrders(){
     try{ focusSel = ae.selectionStart; }catch(e){ focusSel = null; }
     chatDrafts[focusId] = ae.value;
   }
+  // Preserve each chat's scroll spot across the rebuild (the list HTML is
+  // replaced wholesale, so a fresh .chatMsgs node would otherwise read
+  // scrollTop 0 and sit at the TOP — the 2026-12-02 bounce-to-top bug).
+  // Pinned chats come back pinned to the newest message; a chat the user
+  // scrolled up in comes back at the same distance from the bottom.
+  list.querySelectorAll("[data-chat-msgs]").forEach(function(box){
+    var id = box.getAttribute("data-chat-msgs");
+    chatStick[id] = (box.scrollHeight - box.scrollTop - box.clientHeight) < 60;
+    chatDistBottom[id] = box.scrollHeight - box.scrollTop;
+  });
   var orders = orderList();
   var pending = orders.filter(function(o){ return o.status === "pending"; });
   var accepted = orders.filter(function(o){ return o.status === "accepted"; });
@@ -625,6 +635,21 @@ function renderOrders(){
   list.innerHTML = html;
   bindOrderButtons();
   bindChat();
+  // Restore each chat's scroll spot on its fresh node (see the capture
+  // above). Chats with no prior state (just appeared) pin to the bottom.
+  // One rAF re-pin covers mobile layout settling after the rebuild.
+  list.querySelectorAll("[data-chat-msgs]").forEach(function(box){
+    var id = box.getAttribute("data-chat-msgs");
+    if(chatStick[id] !== false) box.scrollTop = box.scrollHeight;
+    else if(chatDistBottom[id] != null) box.scrollTop = Math.max(0, box.scrollHeight - chatDistBottom[id]);
+    box.setAttribute("data-painted", "1");
+    if(chatStick[id] !== false){
+      requestAnimationFrame(function(){
+        var b = list.querySelector('[data-chat-msgs="' + id + '"]');
+        if(b && chatStick[id] !== false) b.scrollTop = b.scrollHeight;
+      });
+    }
+  });
   syncChatSubs();
   if(focusId){
     var inp = list.querySelector('[data-chat-input="' + focusId + '"]');
@@ -2125,6 +2150,8 @@ var chatCache = {};    // orderId -> [{id, sender, text, createdAt}] sorted
 var chatTyping = {};   // orderId -> {driver:{typing,updatedAt}, customer:{typing,updatedAt}}
 var chatSubs = {};     // orderId -> {msgs: ref, typing: ref}
 var chatDrafts = {};   // orderId -> in-progress input text (survives re-render)
+var chatStick = {};    // orderId -> true = pin to bottom on paint/rebuild (default); false = user scrolled up to read history
+var chatDistBottom = {}; // orderId -> px from the bottom of the scroll area (restores the exact reading spot across re-renders)
 var chatTypingSentAt = {}; // orderId -> ms of last typing=true write
 var chatTypingClear = {};  // orderId -> timeout id
 function chatTime(ts){
@@ -2157,7 +2184,15 @@ function chatHtml(o){
 }
 function paintChatMsgs(id){
   var box = document.querySelector('[data-chat-msgs="' + id + '"]'); if(!box) return;
-  var nearBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) < 60;
+  /* Scroll bug (2026-12-02): replacing innerHTML resets scrollTop to 0, so
+     every paint yanked the view back to the TOP. A freshly rebuilt box also
+     reads scrollTop 0, so "near bottom" is meaningless on it — trust the
+     sticky flag instead (default: pinned to the newest message). A user who
+     scrolled up to read history keeps their exact spot (distance from the
+     bottom is preserved), and is never yanked to the bottom — or the top. */
+  var painted = box.getAttribute("data-painted") === "1";
+  var nearBottom = painted ? (box.scrollHeight - box.scrollTop - box.clientHeight) < 60 : (chatStick[id] !== false);
+  var distBottom = painted ? (box.scrollHeight - box.scrollTop) : (chatDistBottom[id] != null ? chatDistBottom[id] : 0);
   var msgs = chatSortedMsgs(id);
   var h = "";
   if(!msgs.length) h = '<div class="chatEmpty">No messages yet — say hello, or answer the customer here instead of WhatsApp.</div>';
@@ -2166,7 +2201,10 @@ function paintChatMsgs(id){
     h += '<div class="chatMsg ' + (mine ? "mine" : "theirs") + '">' + esc(m.text) + '<span class="ts">' + (mine ? "You" : "Customer") + ' · ' + chatTime(m.createdAt) + '</span></div>';
   });
   box.innerHTML = h;
+  box.setAttribute("data-painted", "1");
   if(nearBottom) box.scrollTop = box.scrollHeight;
+  else box.scrollTop = Math.max(0, box.scrollHeight - distBottom);
+  chatStick[id] = nearBottom;
 }
 function paintChatTyping(id){
   var el = document.querySelector('[data-chat-typing="' + id + '"]'); if(!el) return;
@@ -2192,7 +2230,7 @@ function subscribeChat(id){
 function unsubscribeChat(id){
   var sub = chatSubs[id]; if(!sub) return;
   try{ sub.msgs.off(); sub.typing.off(); }catch(e){}
-  delete chatSubs[id]; delete chatCache[id]; delete chatTyping[id]; delete chatDrafts[id];
+  delete chatSubs[id]; delete chatCache[id]; delete chatTyping[id]; delete chatDrafts[id]; delete chatStick[id]; delete chatDistBottom[id];
 }
 function syncChatSubs(){
   var want = {};
@@ -2225,6 +2263,16 @@ function chatSend(id){
   }).catch(function(e){ alert("Message failed to send: " + e.message); });
 }
 function bindChat(){
+  // Track whether each chat is pinned to the newest message: scrolling up
+  // to read history unpins it (new messages must not yank the reader), and
+  // scrolling back to the bottom re-pins it.
+  document.querySelectorAll("#ordersList [data-chat-msgs]").forEach(function(box){
+    var id = box.getAttribute("data-chat-msgs");
+    box.onscroll = function(){
+      chatStick[id] = (box.scrollHeight - box.scrollTop - box.clientHeight) < 60;
+      chatDistBottom[id] = box.scrollHeight - box.scrollTop;
+    };
+  });
   document.querySelectorAll("#ordersList [data-chat-input]").forEach(function(inp){
     var id = inp.getAttribute("data-chat-input");
     if(chatDrafts[id] != null) inp.value = chatDrafts[id];
