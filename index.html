@@ -99,7 +99,7 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 #navToggles button{padding:8px 10px;min-height:36px;font-size:13px;background:rgba(46,46,46,.92);color:#fff;border:1px solid #666}
 #navToggles button.on{background:#ffd23f;color:#111;border-color:#ffd23f}
 .dot{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#3b82f6;border:3px solid #fff;box-shadow:0 0 0 3px rgba(59,130,246,.35)}
-.dotArrow{position:absolute;width:0;height:0;margin:-22px 0 0 -8px;border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:16px solid #3b82f6}
+.dotCone{position:absolute;width:120px;height:120px;pointer-events:none}
 .greenPin{position:absolute;width:26px;height:26px;margin:-26px 0 0 -13px;background:#22c55e;border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,.5)}
 .greenPin.moving{outline:3px dashed #fff;outline-offset:2px;box-shadow:0 0 0 4px rgba(34,197,94,.45),0 0 18px 8px rgba(34,197,94,.75)}
 #pinMenu{position:absolute;z-index:30;background:#1f1f1f;border:1px solid #666;border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:6px;box-shadow:0 4px 16px rgba(0,0,0,.6)}
@@ -287,6 +287,9 @@ footer{margin-top:28px;color:#999;font-size:12px;text-align:center}
 
     <h2>Safety</h2>
     <div class="card">
+      <p class="small">Location sharing: while you're on a delivery, your location is shared with that customer every 5 seconds so they can watch you on the way.</p>
+      <button id="shareToggleBtn" style="width:100%;font-size:16px;padding:14px 16px">📍 Sharing location — tap to STOP sharing</button>
+      <p id="shareMsg" class="ok"></p>
       <p class="small">Purge removes customer <b>names + street addresses only</b> from orders older than 30 days. Money, miles, items, dates, order IDs and delivery photos are kept.</p>
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
@@ -412,7 +415,7 @@ function show(el, on){ el.classList.toggle("hidden", !on); }
 function toast(msg, ok){ var p=$("loginOk"); if(p){ p.textContent = msg; } }
 
 /* ---------- settings (persisted — the app portal loses these on reload; we do NOT copy that bug) ---------- */
-var settings = { compass:false, voice:true };
+var settings = { compass:false, voice:true, sharing:true };
 try{ var s0 = JSON.parse(localStorage.getItem("snackdash-driver-settings")||"null"); if(s0){ settings = Object.assign(settings, s0); } }catch(e){}
 function saveSettings(){ try{ localStorage.setItem("snackdash-driver-settings", JSON.stringify(settings)); }catch(e){} }
 
@@ -845,7 +848,7 @@ var nav = {
   trailCut: 0, lastChimeFor: {}, lastVoiceFor: {},
   stopSigns: [], curveWarned: false, stopWarned: false, stoppedAt: 0,
   locTimer: null, gpsWatch: null, raf: null, tiles: {},
-  tz: null, _rafPending: false, dotEl: null, arrowEl: null, pinEl: null, routePath: null,
+  tz: null, _rafPending: false, dotEl: null, coneEl: null, pinEl: null, routePath: null,
   /* Draggable delivery pin (nick, Dec 2 2026): tap pin -> "Move pin" option ->
      drag -> tap pin again -> "Place" locks it PERMANENTLY for that address.
      pinState: "unlocked" (tap offers Move pin) | "moving" (dragging allowed,
@@ -934,19 +937,23 @@ function renderTiles(){
       }
     }
   }
-  /* Labels at 2x: fetch tiles one level deeper than the display zoom and draw
-     them at half size - same ground coverage, but every painted feature
-     (street + building labels included) renders twice as large and stays
-     sharp (real higher-zoom data, not an upscale). Underlay stays two
-     levels below the main level, as before, so pinch-out never flashes black. */
-  if(tz >= 1) paintLevel(tz - 1, tilePx * 2, -1);
-  paintLevel(tz + 1, tilePx / 2, null);
+  /* Labels at 2x (nick, Dec 2 2026 — the 7deef18 overzoom drew tz+1 tiles at
+     half size, so labels landed at HALF size, not double): the main level is
+     one zoom BELOW the display zoom, drawn at its projected size (tilePx*2 =
+     512 CSS px). A label baked into a shallower tile renders 2x larger at
+     the SAME ground coverage — real tile data, not an upscale. The underlay
+     sits two levels below the main level, as before, so pinch-out never
+     flashes black. (Drawing tz+1 tiles at 512px would overlap 4x and
+     misalign the route — a tile is only drawn correctly at its projected
+     size, 256*2^(zoom-level).) */
+  if(tz >= 2) paintLevel(tz - 2, tilePx * 4, -1);
+  if(tz >= 1) paintLevel(tz - 1, tilePx * 2, null);
   /* Prune tiles no longer visible; cache cap 240 (underlay goes first). */
   Object.keys(nav.tiles).forEach(function(k){ if(!seen[k]){ nav.tiles[k].remove(); delete nav.tiles[k]; } });
   while(Object.keys(nav.tiles).length > 240){
     var keys = Object.keys(nav.tiles);
     var drop = null;
-    for(var i=0; i<keys.length; i++){ if(+keys[i].split("/")[0] !== tz + 1){ drop = keys[i]; break; } }
+    for(var i=0; i<keys.length; i++){ if(+keys[i].split("/")[0] !== tz - 1){ drop = keys[i]; break; } }
     if(!drop) drop = keys[0];
     nav.tiles[drop].remove(); delete nav.tiles[drop];
   }
@@ -979,7 +986,7 @@ function renderPins(){
   var box = $("navBox"); var w = box.clientWidth, h = box.clientHeight;
   /* Persistent elements — created once, moved, never recreated (no flicker/doubling). */
   if(!nav.pinEl){ nav.pinEl = document.createElement("div"); nav.pinEl.className = "greenPin"; layer.appendChild(nav.pinEl); }
-  if(!nav.arrowEl){ nav.arrowEl = document.createElement("div"); nav.arrowEl.className = "dotArrow"; layer.appendChild(nav.arrowEl); }
+  if(!nav.coneEl){ nav.coneEl = document.createElement("div"); nav.coneEl.className = "dotCone"; nav.coneEl.innerHTML = '<svg width="120" height="120" viewBox="0 0 120 120"><defs><radialGradient id="coneGrad" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#3b82f6" stop-opacity="0.38"/><stop offset="100%" stop-color="#3b82f6" stop-opacity="0.06"/></radialGradient></defs><path d="M60 60 L29.3 10.8 A58 58 0 0 1 90.7 10.8 Z" fill="url(#coneGrad)"/></svg>'; layer.appendChild(nav.coneEl); }
   if(!nav.dotEl){ nav.dotEl = document.createElement("div"); nav.dotEl.className = "dot"; layer.appendChild(nav.dotEl); }
   if(nav.dest){
     var p = project(nav.dest.lat, nav.dest.lng, nav.zoom, w, h);
@@ -988,21 +995,24 @@ function renderPins(){
   } else nav.pinEl.style.display = "none";
   if(nav.gps){
     var g = project(nav.gps.lat, nav.gps.lng, nav.zoom, w, h);
-    /* Arrow source: live compass heading when the compass is on, GPS course
-       as fallback while moving, hidden otherwise. The arrow is always live -
-       only the map's rotation is gated on follow + compass. */
+    /* Apple Maps sight cone: a wide translucent wedge from the dot in the
+       facing direction. Shown only when Compass is ON and a heading is
+       available; Compass off = plain dot, no cone. The cone rotates by
+       (heading + nav.rot): on a map rotated clockwise by nav.rot, the
+       heading's screen angle is heading + nav.rot — so heading-up
+       (rot = -heading) puts the cone straight up, and a panned-away
+       north-up map shows it at the heading itself (323 = up-left). */
     var heading = null;
     if(settings.compass && nav.compassHeading != null) heading = nav.compassHeading;
     else if(nav.gpsHeading != null) heading = nav.gpsHeading;
-    if(heading != null){
-      nav.arrowEl.style.display = "block";
-      nav.arrowEl.style.left = g.x + "px"; nav.arrowEl.style.top = g.y + "px";
-      nav.arrowEl.style.transform = "rotate(" + (heading - nav.rot) + "deg)";
-      nav.arrowEl.style.transformOrigin = "50% 100%";
-    } else nav.arrowEl.style.display = "none";
+    if(settings.compass && heading != null){
+      nav.coneEl.style.display = "block";
+      nav.coneEl.style.left = g.x + "px"; nav.coneEl.style.top = g.y + "px";
+      nav.coneEl.style.transform = "translate(-50%,-50%) rotate(" + ((heading + nav.rot) % 360) + "deg)";
+    } else nav.coneEl.style.display = "none";
     nav.dotEl.style.display = "block";
     nav.dotEl.style.left = g.x + "px"; nav.dotEl.style.top = g.y + "px";
-  } else { nav.arrowEl.style.display = "none"; nav.dotEl.style.display = "none"; }
+  } else { nav.coneEl.style.display = "none"; nav.dotEl.style.display = "none"; }
 }
 function fetchRoute(from, to, cb){
   if(nav.routeFetching) return;
@@ -1349,7 +1359,11 @@ function onGps(pos){
     nav._jumpPending = p; return;
   }
   nav.gps = p;
-  if(p.heading != null && !isNaN(p.heading)) nav.gpsHeading = p.heading;
+  /* GPS course is only meaningful while moving — parked, it is 0 or stale
+     from an earlier drive, and it used to paint a fake north (or stale NE)
+     heading. Trust it only above ~1 m/s; clear it at a stop. */
+  if(p.speed != null && p.speed > 1 && p.heading != null && !isNaN(p.heading)) nav.gpsHeading = p.heading;
+  else nav.gpsHeading = null;
   if(nav.follow){ nav.center = { lat: p.lat, lng: p.lng }; }
   // first GPS fix after a no-GPS start: re-fetch the real route from here
   if(nav.active && nav.dest && (!nav.route || nav.route.length < 2) && !nav.routeFetching) fetchRoute(p, nav.dest);
@@ -1509,6 +1523,7 @@ function checkSpeedWarnings(p){
   else badge.classList.remove("red");
 }
 function shareLocation(){
+  if(settings.sharing === false) return; // emergency stop: no location writes at all (the last shared spot stays in Firebase, so the customer's dot freezes there)
   if(!nav.active || !nav.orderId || !nav.gps) return;
   updateOrder(nav.orderId, { driverLocation: { lat: nav.gps.lat, lng: nav.gps.lng, updatedAt: Date.now() } }).catch(function(){});
 }
@@ -2390,8 +2405,10 @@ function init(){
     nav.follow = true;
     if(nav.gps){ nav.center = { lat: nav.gps.lat, lng: nav.gps.lng }; }
     /* Resume heading-up at once when the compass is on; leave rot alone when
-       the compass is off (stays north-up). */
-    if(settings.compass && nav.compassHeading != null) nav.rot = nav.compassHeading;
+       the compass is off (stays north-up). Heading-up is rot = -heading:
+       the map layer rotates clockwise by nav.rot, so the heading sits at
+       the top when rot = 360 - heading. */
+    if(settings.compass && nav.compassHeading != null) nav.rot = (360 - nav.compassHeading) % 360;
     scheduleRender();
   };
   $("compassToggle").onclick = function(){
@@ -2438,6 +2455,12 @@ function init(){
   $("expDate").value = todayISO();
   $("addBlBtn").onclick = addBlacklist;
   $("purgeBtn").onclick = purgeOld;
+  $("shareToggleBtn").onclick = function(){
+    settings.sharing = !settings.sharing; saveSettings();
+    applyShareToggle();
+    if(settings.sharing) shareLocation(); // resume at once — the dot unfreezes on the next write, don't wait up to 5 s
+  };
+  applyShareToggle();
   initPhoto();
   window.addEventListener("scroll", function(){
     $("toTop").style.display = window.scrollY > 400 ? "block" : "none";
@@ -2445,6 +2468,20 @@ function init(){
   $("toTop").onclick = function(){ window.scrollTo({ top: 0, behavior: "smooth" }); };
   window.addEventListener("resize", function(){ scheduleRender(); });
   renderMenu(); renderTax(); renderExpenses();
+}
+function applyShareToggle(){
+  /* Emergency location-sharing switch (nick, Dec 2 2026). Unmistakable state:
+     sharing = yellow button, "Sharing location"; stopped = RED button,
+     "STOPPED". Stopping writes nothing — the last shared spot stays in
+     Firebase, so the customer's dot just freezes there. The local navigator
+     keeps using GPS normally; only the Firebase writes stop. The choice
+     persists in settings, so a reload never silently resumes sharing. */
+  var btn = $("shareToggleBtn"); if(!btn) return;
+  var on = settings.sharing !== false;
+  btn.textContent = on ? "📍 Sharing location — tap to STOP sharing" : "⛔ Location sharing STOPPED — tap to resume";
+  btn.classList.toggle("danger", !on);
+  var m = $("shareMsg");
+  if(m) m.textContent = on ? "Sharing your location with the customer on your active delivery." : "Not sharing — the customer sees your last shared location (frozen). Your own map and navigation keep working.";
 }
 function applyNavToggles(){
   /* Never claim "on" with no listener: "blocked" after a denial, "tap to
@@ -2481,20 +2518,45 @@ function enableCompass(){
     attachCompassListener();
   }
 }
+function headingFromOrientation(e){
+  /* Preferred: iOS gives true heading directly. Fallback: reconstruct it
+     from the rotation matrix. The naive (360 - alpha) is only right when the
+     phone is flat or perfectly upright with no roll — tilted in the hand it
+     can be tens of degrees off (a 30 deg roll reads ~30 deg wrong). Facing
+     is the horizontal projection of -deviceZ (the screen faces the user);
+     near-flat, the top edge (+Y) is the facing direction instead. */
+  if(e.webkitCompassHeading != null) return e.webkitCompassHeading;
+  if(e.alpha == null) return null;
+  var a = e.alpha * Math.PI/180, b = (e.beta||0) * Math.PI/180, g = (e.gamma||0) * Math.PI/180;
+  var ca = Math.cos(a), sa = Math.sin(a), sb = Math.sin(b), cb = Math.cos(b), sg = Math.sin(g), cg = Math.cos(g);
+  var cz = cb * cg; // z-component of the screen normal: ~1 flat, ~0 upright
+  var ex, nx;
+  if(Math.abs(cz) < 0.7){
+    ex = -(ca*sg + sa*sb*cg);
+    nx = -(sa*sg - ca*sb*cg);
+  } else {
+    ex = -sa*cb;
+    nx = ca*cb;
+  }
+  if(Math.abs(ex) < 1e-9 && Math.abs(nx) < 1e-9) return null;
+  return (Math.atan2(ex, nx) * 180/Math.PI + 360) % 360;
+}
 function onHeading(e){
-  var h = null;
-  if(e.webkitCompassHeading != null) h = e.webkitCompassHeading;
-  else if(e.alpha != null) h = (360 - e.alpha) % 360;
+  var h = headingFromOrientation(e);
   if(h == null) return;
   nav.compassHeading = h;
   nav.compassLive = true;
   if(!settings.compass) return;
-  scheduleRender(); // arrow repaints live on every heading event, even when the map does not rotate
+  scheduleRender(); // cone repaints live on every heading event, even when the map does not rotate
   if(!nav.follow) return; // map rotates only when follow/Recenter is on AND the compass is on
   /* No speed freeze (v43 freeze superseded - it blocked real turns while
      parked/idle). 3 deg deadband + 0.22 low-pass ease only: jitter stays out,
-     a genuine heading change always comes through, parked or moving. */
-  var diff = ((h - nav.rot + 540) % 360) - 180;
+     a genuine heading change always comes through, parked or moving.
+     Heading-up is rot = -heading: the map layer rotates clockwise by
+     nav.rot, so the heading sits at the top when rot = 360 - heading.
+     Easing toward +heading (the old code) turned the map AWAY from it. */
+  var target = (360 - h) % 360;
+  var diff = ((target - nav.rot + 540) % 360) - 180;
   if(Math.abs(diff) < 3) return;
   nav.rot = (nav.rot + diff * 0.22 + 360) % 360;
 }
