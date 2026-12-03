@@ -108,6 +108,10 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 .greenPin.moving{outline:3px dashed #fff;outline-offset:2px;box-shadow:0 0 0 4px rgba(34,197,94,.45),0 0 18px 8px rgba(34,197,94,.75)}
 #pinMenu{position:absolute;z-index:30;background:#1f1f1f;border:1px solid #666;border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:6px;box-shadow:0 4px 16px rgba(0,0,0,.6)}
 #pinMenu button{padding:8px 12px;min-height:36px;font-size:14px}
+#stopMarkPrompt{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);z-index:31;background:#1f1f1f;border:1px solid #666;border-radius:10px;padding:10px 12px;box-shadow:0 4px 16px rgba(0,0,0,.6);text-align:center;max-width:86%}
+#stopMarkPrompt p{margin:0 0 8px;font-weight:700;font-size:15px}
+#stopMarkPrompt .row{display:flex;gap:8px;justify-content:center}
+#stopMarkPrompt button{padding:8px 18px;min-height:40px;font-size:15px}
 #scannerBox{width:100%;min-height:260px;background:#000;border-radius:12px;overflow:hidden}
 #scannerBox video{width:100%!important}
 /* ---- Live chat (per order, after acceptance) ---- */
@@ -216,6 +220,7 @@ footer{margin-top:28px;color:#999;font-size:12px;text-align:center}
         <svg id="routeLayer" width="100%" height="100%"></svg>
         <div id="pinLayer"></div>
         <div id="pinMenu" class="hidden"></div>
+        <div id="stopMarkPrompt" class="hidden"></div>
         <div id="dirBanner" class="hidden"></div>
         <div id="speedBadge"><div class="num" id="speedNum">--</div><div class="lbl" id="speedLbl">SPEED LIMIT</div></div>
         <div id="milesBadge" class="hidden"><div class="num" id="milesNum">--</div><div class="lbl">MILES LEFT</div></div>
@@ -579,6 +584,16 @@ function startListeners(){
   ref("snackdash-added-items").on("value", function(s){ addedItems = s.val()||{}; renderMenu(); });
   ref("snackdash-blacklist").on("value", function(s){ blacklistHashes = s.val()||{}; renderBlacklist(); });
   ref("snackdash-driver-private").on("value", function(s){ driverPrivate = s.val()||{}; renderBlacklist(); renderOrders(); });
+  ref("snackdash-marked-stops").on("value", function(s){
+    var v = s.val() || {};
+    var arr = [];
+    Object.keys(v).forEach(function(k){
+      var m = v[k];
+      if(m && isFinite(+m.lat) && isFinite(+m.lng)) arr.push({ lat: +m.lat, lng: +m.lng, key: k, source: "marked" });
+    });
+    nav.markedStops = arr;
+    syncPendingMarks(); // push any local-only marks now that we can read
+  }, function(){ /* rules v8 not published yet (or offline) — local marks still work, never an error to the driver */ });
 }
 function orderRef(id){ return ref("snackdash-state/orders/" + id); }
 function updateOrder(id, patch){ return orderRef(id).update(patch); } // targeted write only — never re-upload the whole store
@@ -930,13 +945,28 @@ var nav = {
      start. _bannerSteps = [{routeIdx, cumDist}] per route step, _bannerCum =
      cumulative along-route distance to each route point, _bannerRouteGen
      bumps on every fresh route (a reroute may snap the banner once).
-     _bannerDist/_bannerStepIdx/_bannerGen = monotonicity clamp state. */
+     _bannerDist/_bannerStepIdx/_bannerGen = clamp state; _bannerFloor =
+     the lowest rem seen for the current step — the soft clamp lets the pill
+     rise at most 8 m above that floor (GPS wobble), never freeze on a stale
+     high value and never creep upward. */
   _bannerSteps: null, _bannerCum: null, _bannerRouteGen: 0,
-  _bannerDist: null, _bannerStepIdx: -1, _bannerGen: 0,
+  _bannerDist: null, _bannerStepIdx: -1, _bannerGen: 0, _bannerFloor: null,
   /* Navigate home (nick, Dec 3 2026): home = his phone's GPS saved when he
      taps "Set home" at home. Local only — never in repo code or Firebase. */
   home: null, homeActive: false,
   stopSigns: [], curveWarned: false, stopWarned: false, stoppedAt: 0,
+  /* Stop-sign warnings (nick, Dec 3 2026): stopWarnedKeys = signs already
+     announced once on this route (per-sign, so rolling one sign never
+     silences the next); stopWarnedSign = the sign the badge is currently
+     showing "ahead" for. markedStops = driver-marked signs from Firebase
+     (/snackdash-marked-stops) — merged with OSM signs in loadStopSigns.
+     stopMarkPrompt = the "Stop sign here?" prompt state, if showing;
+     stopMarkLastPromptAt = last prompt shown (2 min cooldown);
+     _markStopSince/_markPromptedForStop = current-stop tracking so the
+     prompt asks once per complete stop. */
+  stopWarnedKeys: {}, stopWarnedSign: null, markedStops: [],
+  stopMarkPrompt: null, stopMarkLastPromptAt: 0,
+  _markStopSince: null, _markPromptedForStop: false, _markSyncing: {},
   locTimer: null, gpsWatch: null, raf: null, tiles: {},
   tz: null, _rafPending: false, dotEl: null, coneEl: null, pinEl: null, routePath: null,
   /* Draggable delivery pin (nick, Dec 2 2026): tap pin -> "Move pin" option ->
@@ -1110,7 +1140,7 @@ function fetchRoute(from, to, cb){
   nav.routeFetching = true;
   var note = $("navEta"); if(note) note.textContent = "Getting your next route…";
   var url = "https://api.mapbox.com/directions/v5/mapbox/driving/" + from.lng + "," + from.lat + ";" + to.lng + "," + to.lat
-    + "?geometries=geojson&overview=full&steps=true&annotations=maxspeed&voice_instructions=true&access_token=" + encodeURIComponent(MAPBOX_TOKEN);
+    + "?geometries=geojson&overview=full&steps=true&annotations=maxspeed&access_token=" + encodeURIComponent(MAPBOX_TOKEN);
   fetch(url).then(function(r){ return r.json(); }).then(function(j){
     nav.routeFetching = false;
     if(!j.routes || !j.routes.length){ if(note) note.textContent = "No route found — check the address."; return; }
@@ -1129,8 +1159,9 @@ function fetchRoute(from, to, cb){
     var bc = buildBannerCache(nav.route, nav.routeSteps);
     nav._bannerSteps = bc.steps; nav._bannerCum = bc.cum;
     nav._bannerRouteGen = (nav._bannerRouteGen||0) + 1;
-    nav._bannerDist = null; nav._bannerStepIdx = -1; nav._bannerGen = nav._bannerRouteGen;
+    nav._bannerDist = null; nav._bannerStepIdx = -1; nav._bannerGen = nav._bannerRouteGen; nav._bannerFloor = null;
     nav.lastVoiceFor = {}; nav.lastChimeFor = {}; // fresh route: re-announce its turns (a reroute must not inherit stale fired keys)
+    nav.stopWarnedKeys = {}; nav.stopWarned = false; nav.stopWarnedSign = null; // fresh route: re-announce its stop signs too
     /* Miles countdown: this fresh route is the new truth — the readout snaps
        to its remaining distance on the next GPS fix (a reroute or a leg
        change is a real change, not jitter). The route key ties the route to
@@ -1178,7 +1209,7 @@ function buildBannerCache(route, steps){
 }
 function resetBannerCache(){
   nav._bannerSteps = null; nav._bannerCum = null;
-  nav._bannerDist = null; nav._bannerStepIdx = -1;
+  nav._bannerDist = null; nav._bannerStepIdx = -1; nav._bannerFloor = null;
 }
 /* ---------- live miles countdown — current leg only (nick, Dec 3 2026) ----------
    Leg 1 shows the miles left to Walmart; leg 2 shows the miles left to the
@@ -1279,6 +1310,7 @@ function startHomeNav(){
   nav.dest = { lat: nav.home.lat, lng: nav.home.lng }; nav.destKey = "home";
   nav.trailCut = 0; nav.follow = true;
   nav.lastChimeFor = {}; nav.lastVoiceFor = {};
+  nav.stopWarnedKeys = {}; nav.stopWarned = false; nav.stopWarnedSign = null;
   show($("speedBadge"), true);
   $("navStatus").textContent = "Navigating home.";
   renderHomeBtn();
@@ -1293,6 +1325,7 @@ function endHomeMode(note){
   resetBannerCache(); // turn banner cache belongs to the route — never linger
   nav.maxspeeds = null;
   nav.lastChimeFor = {}; nav.lastVoiceFor = {};
+  nav.stopWarnedKeys = {}; nav.stopWarned = false; nav.stopWarnedSign = null;
   show($("speedBadge"), false);
   if(!nav.active){
     resetMilesCountdown(); // nothing navigating now — the miles readout hides
@@ -1602,6 +1635,8 @@ function clearNavigatorUI(){
   resetBannerCache(); // turn banner cache belongs to the route — never linger
   nav.postedLimit = null; nav.maxspeeds = null;
   nav.stopSigns = []; nav.stopWarned = false; nav.curveWarned = false; nav.stoppedAt = 0;
+  nav.stopWarnedKeys = {}; nav.stopWarnedSign = null;
+  hideStopMarkPrompt(); // the prompt belongs to a navigation session — never linger
   nav.lastChimeFor = {}; nav.lastVoiceFor = {};
 }
 function updateNavigatorForOrders(){
@@ -1685,6 +1720,7 @@ function onGps(pos){
   updateDirections(p);
   updateMilesCountdown(p); // live miles left on the current leg / home trip
   checkSpeedWarnings(p);
+  checkStopMarkPrompt(p); // "Stop sign here?" — once per complete stop on the road
   scheduleRender();
 }
 function updateDirections(p){
@@ -1703,64 +1739,74 @@ function updateDirections(p){
     nav._bannerRouteGen = (nav._bannerRouteGen||0) + 1;
     nav._bannerDist = null; nav._bannerStepIdx = -1; nav._bannerGen = nav._bannerRouteGen;
   }
-  // Driver's progress: nearest route point, searching forward from trailCut
-  // (same approach as routeRemainingMi — progress only ever moves forward).
-  var prog = -1, bd = Infinity;
-  for(var i=nav.trailCut; i<nav.route.length; i++){
-    var d = distM(p, { lat: nav.route[i][1], lng: nav.route[i][0] });
-    if(d < bd){ bd = d; prog = i; }
-  }
-  if(prog < 0){ show(banner, false); return; }
-  var toProg = distM(p, { lat: nav.route[prog][1], lng: nav.route[prog][0] });
-  // First maneuver ahead of the driver's progress with more than 8 m of
-  // road left before it. A maneuver at or behind the driver's progress
-  // index is already passed and is skipped — without this, an off-route
-  // detour could resurrect a passed turn (its remaining distance looks
-  // small-positive from the nearest route point ahead). The old code broke
-  // on the FIRST maneuver more than 8 m away, which was the route origin
-  // behind him, so the banner showed distance back to the start, growing
-  // as he drove.
+  /* Driver's progress: the closest point on the route polyline (routeProject
+     — segment projection, not nearest vertex). prog is the segment index the
+     driver sits on, so a maneuver at the next vertex is still ahead even
+     when the driver is closer to that vertex than to the previous one (the
+     old vertex search skipped the turn right before it). The remaining
+     distance is pure along-route: cumDist(maneuver) minus the driver's
+     projected along-route position. The straight-line gap between the dot
+     and the road (offDist) is NEVER added — when the dot sits off the road
+     (normal, like Apple Maps) the pill used to read high by that gap. */
+  var proj = routeProject(p, Math.max(0, nav.trailCut - 5));
+  if(!proj){ show(banner, false); return; }
+  var prog = proj.idx;
   var step = null, rem = 0, si = -1;
   for(var s=0; s<nav.routeSteps.length; s++){
     var bs = nav._bannerSteps[s]; if(!bs) continue;
     if(bs.routeIdx <= prog) continue; // maneuver at/behind progress — passed
-    var r = (bs.cumDist - nav._bannerCum[prog]) + toProg;
-    if(r > 8){ step = nav.routeSteps[s]; rem = r; si = s; break; }
+    var r = bs.cumDist - proj.routeDist;
+    if(r > 2){ step = nav.routeSteps[s]; rem = r; si = s; break; }
+  }
+  if(!step){
+    /* GPS-jump fallback: the driver may have jumped past a maneuver without
+       its announcement ever firing. If the most recent passed maneuver is
+       still within 50 m and its close voice never fired, show it with its
+       small remaining distance so the announcement fires once. A turn whose
+       voice already fired is never resurrected (its key is set). */
+    for(var s2=nav.routeSteps.length-1; s2>=0; s2--){
+      var bs2 = nav._bannerSteps[s2]; if(!bs2) continue;
+      if(bs2.routeIdx > prog) continue; // not passed
+      var m2 = nav.routeSteps[s2].maneuver && nav.routeSteps[s2].maneuver.location;
+      if(!m2) continue;
+      if(nav.lastVoiceFor[s2 + ":close"]) continue; // already announced
+      var d2 = distM(p, { lat: m2[1], lng: m2[0] });
+      if(d2 <= 50){ step = nav.routeSteps[s2]; rem = Math.max(0, d2); si = s2; break; }
+    }
   }
   if(!step){ show(banner, false); return; }
-  // Monotonicity clamp: for the same step on the same route, the banner
-  // never shows a larger distance than last time — GPS wobble must never
-  // raise the countdown. A new step or a new route generation resets it
-  // (a reroute may snap once to the new route's distance).
+  /* Soft clamp: for the same step on the same route, the pill may rise at
+     most 8 m above the lowest rem seen for that step — GPS wobble lifts it
+     a little instead of freezing it on a stale high value, and it can never
+     creep upward (the floor only falls). A new step or a new route
+     generation resets the floor (a reroute may snap once to the new route's
+     distance). */
   var gen = nav._bannerRouteGen || 0;
-  if(nav._bannerStepIdx === si && nav._bannerGen === gen && nav._bannerDist != null && rem > nav._bannerDist){
-    rem = nav._bannerDist;
+  if(nav._bannerStepIdx === si && nav._bannerGen === gen){
+    if(nav._bannerFloor == null || rem < nav._bannerFloor) nav._bannerFloor = rem;
+    if(rem > nav._bannerFloor + 8) rem = nav._bannerFloor + 8;
+  } else {
+    nav._bannerFloor = rem;
   }
   nav._bannerStepIdx = si; nav._bannerGen = gen; nav._bannerDist = rem;
   step._dist = rem;
   show(banner, true);
   var distTxt = step._dist > 1609 ? (step._dist/1609).toFixed(1) + " mi" : Math.round(step._dist*3.28084) + " ft";
   banner.textContent = (step.maneuver.instruction||"Continue") + " · " + distTxt;
-  // Mapbox-timed turn announcements (nick, Dec 3 2026): the voice
-  // instructions on step si-1 describe si's maneuver. Fire each once when
-  // the remaining along-route distance drops to its distanceAlongGeometry.
-  var vis = (si > 0 && nav.routeSteps[si - 1] && nav.routeSteps[si - 1].voiceInstructions) || [];
-  vis = vis.filter(function(v){ return v && typeof v.distanceAlongGeometry === "number"; })
-           .sort(function(a, b){ return b.distanceAlongGeometry - a.distanceAlongGeometry; });
-  if(vis.length){
-    for(var vi = 0; vi < vis.length; vi++){
-      var vkey = si + ":" + vis[vi].distanceAlongGeometry;
-      if(step._dist <= vis[vi].distanceAlongGeometry && !nav.lastVoiceFor[vkey]){
-        nav.lastVoiceFor[vkey] = 1;
-        playTurnChime();
-        speak(step.maneuver.instruction); // text stays the banner's text — never vi.announcement
-      }
-    }
-  } else {
-    // Fallback: no voiceInstructions for this step (API quirk / old cached
-    // route) — the old fixed thresholds, unchanged, so nothing ever goes silent.
-    if(step._dist < 804 && !nav.lastChimeFor[step.maneuver.instruction]){ nav.lastChimeFor[step.maneuver.instruction]=1; playTurnChime(); speak(step.maneuver.instruction); }
-    if(step._dist < 152 && !nav.lastChimeFor[step.maneuver.instruction+"500"]){ nav.lastChimeFor[step.maneuver.instruction+"500"]=1; playTurnChime(); speak(step.maneuver.instruction); }
+  /* Turn voice (nick, Dec 3 2026): the voice keys off the SAME remaining
+     distance the blue pill shows (step._dist = rem) — one source of truth,
+     not Mapbox's separate voiceInstructions distances (superseded). The
+     voice speaks only when close enough, ~250 ft (76 m); the 0.5 mi early
+     call is chime-only. Order per announcement: chime FIRST, then voice. */
+  var VOICE_CLOSE_M = 76; // ~250 ft, nick's pick Dec 3 2026
+  var vkey = si + ":close", ekey = si + ":early";
+  if(step._dist <= VOICE_CLOSE_M && !nav.lastVoiceFor[vkey]){
+    nav.lastVoiceFor[vkey] = 1;
+    playTurnChime();
+    speak(step.maneuver.instruction); // text stays the banner's text
+  } else if(step._dist > VOICE_CLOSE_M && step._dist < 804 && !nav.lastChimeFor[ekey]){
+    nav.lastChimeFor[ekey] = 1;
+    playTurnChime(); // early heads-up: chime only, no voice
   }
 }
 /* ---------- chimes + voice ---------- */
@@ -1778,21 +1824,252 @@ function beep(freq, dur, type, gain, when){
 }
 function playTurnChime(){ beep(880, .18, "sine", .18, 0); beep(1174, .22, "sine", .18, .2); } // soft two-note ding
 function playUrgentChime(){ for(var i=0;i<3;i++){ beep(660, .12, "square", .22, i*.16); } } // urgent square-wave triple-pulse
+/* ---------- speech: iOS-safe TTS (nick, Dec 3 2026) ----------
+   The old speak() called speechSynthesis.cancel() immediately before
+   speak() — on iOS that drops the utterance, so the chimes fired and the
+   voice never spoke. New rules: never cancel in the same task as speak();
+   only cancel when something is actually speaking AND it has been going
+   for a while, then speak on the NEXT task; always pick an explicit en-US
+   voice; resume() if the queue is paused; warm up on the first tap so iOS
+   unlocks speech (it only grants from a user gesture). */
+var _ttsVoice = null, _ttsLastSpeakAt = 0, _ttsWarmed = false;
+function ttsPickVoice(){
+  try{
+    var vs = window.speechSynthesis.getVoices() || [];
+    for(var i=0;i<vs.length;i++){ if(vs[i] && /en[-_]US/i.test(vs[i].lang||"")) return vs[i]; }
+    for(var j=0;j<vs.length;j++){ if(vs[j] && /^en/i.test(vs[j].lang||"")) return vs[j]; }
+    return vs[0] || null;
+  }catch(e){ return null; }
+}
+function ttsWarmUp(){
+  if(_ttsWarmed || !("speechSynthesis" in window)) return;
+  _ttsWarmed = true;
+  try{
+    _ttsVoice = ttsPickVoice();
+    var u = new SpeechSynthesisUtterance(" ");
+    if(_ttsVoice) u.voice = _ttsVoice;
+    u.volume = 0;
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
+if(typeof document !== "undefined"){
+  document.addEventListener("pointerdown", function(){ ttsWarmUp(); if(_ttsVoice === null) _ttsVoice = ttsPickVoice(); }, { passive: true });
+  if("speechSynthesis" in window){
+    try{ window.speechSynthesis.onvoiceschanged = function(){ _ttsVoice = ttsPickVoice(); }; }catch(e){}
+  }
+}
 function speak(text){
   if(!settings.voice || !("speechSynthesis" in window)) return;
-  try{ window.speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(text); window.speechSynthesis.speak(u); }catch(e){}
+  try{
+    var ss = window.speechSynthesis;
+    if(ss.paused) ss.resume();
+    if(ss.speaking && Date.now() - _ttsLastSpeakAt > 250){
+      /* A stale utterance is still going — stop it, then speak on the NEXT
+         task so iOS doesn't drop the new one (cancel + speak in the same
+         task is the drop pattern). */
+      ss.cancel();
+      _ttsLastSpeakAt = Date.now();
+      var t2 = text;
+      setTimeout(function(){ speakNow(t2); }, 60);
+      return;
+    }
+    speakNow(text);
+  }catch(e){}
+}
+function speakNow(text){
+  try{
+    var ss = window.speechSynthesis;
+    if(ss.paused) ss.resume();
+    var u = new SpeechSynthesisUtterance(text);
+    if(_ttsVoice === null) _ttsVoice = ttsPickVoice();
+    if(_ttsVoice) u.voice = _ttsVoice;
+    u.rate = 1; u.volume = 1;
+    _ttsLastSpeakAt = Date.now();
+    ss.speak(u);
+  }catch(e){}
 }
 /* ---------- speed badge: posted limit / curve estimate / stop sign ---------- */
+/* ---------- closest point on the route (nick, Dec 3 2026) ----------
+   Projects p onto the route polyline: returns the along-route distance of
+   the projected point (routeDist), the straight-line distance from p to
+   that point (offDist), and the segment index (idx). The banner's rem, the
+   stop-sign warning's along-route distance, and the tap-to-mark "on the
+   road" check all share this one projection — never a bare nearest vertex. */
+function routeProject(p, fromIdx){
+  if(!nav.route || nav.route.length < 2 || !nav._bannerCum) return null;
+  var best = scanRoute(p, Math.max(0, fromIdx || 0));
+  if(!best || best.offDist > 50){
+    /* Driver is far from the searched region (walked back, U-turn, a reroute
+       that starts behind trailCut) — fall back to the whole route so the
+       projection never strands on a stale forward index. */
+    var all = scanRoute(p, 0);
+    if(all && (!best || all.offDist < best.offDist)) best = all;
+  }
+  return best;
+}
+function scanRoute(p, fromIdx){
+  var best = null;
+  for(var i=fromIdx; i<nav.route.length-1; i++){
+    var a = { lat: nav.route[i][1], lng: nav.route[i][0] };
+    var b = { lat: nav.route[i+1][1], lng: nav.route[i+1][0] };
+    var dx = b.lng - a.lng, dy = b.lat - a.lat;
+    var len2 = dx*dx + dy*dy;
+    var t = len2 ? ((p.lng - a.lng)*dx + (p.lat - a.lat)*dy) / len2 : 0;
+    if(t < 0) t = 0; if(t > 1) t = 1;
+    var q = { lat: a.lat + dy*t, lng: a.lng + dx*t };
+    var d = distM(p, q);
+    if(!best || d < best.offDist){
+      best = { idx: i, offDist: d, routeDist: nav._bannerCum[i] + distM(a, b)*t, point: q };
+    }
+  }
+  return best;
+}
+/* ---------- stop-sign cache (nick, Dec 3 2026) ----------
+   Overpass 502'd "at capacity" during the Dec 3 diagnosis, and the old code
+   failed silently to [] when that happened. The last good Overpass result
+   for a corridor is kept in localStorage for 7 days and reused when the
+   live fetch fails — but only when the cached corridor covers this route's
+   origin and destination, so a stale area never warns for the wrong roads. */
+function loadStopCache(origin, dest){
+  try{
+    var c = JSON.parse(localStorage.getItem("snackdash-stop-cache") || "null");
+    if(!c || !c.signs || !c.bbox || c.bbox.length !== 4) return null;
+    if(Date.now() - (c.fetchedAt || 0) > 7*24*3600*1000) return null; // 7-day TTL
+    var b = c.bbox; // [minLng, minLat, maxLng, maxLat]
+    var inside = function(p){ return p.lng >= b[0]-0.002 && p.lng <= b[2]+0.002 && p.lat >= b[1]-0.002 && p.lat <= b[3]+0.002; };
+    if(origin && dest && inside(origin) && inside(dest)) return c;
+    return null;
+  }catch(e){ return null; }
+}
+function saveStopCache(bboxArr, signs){
+  try{ localStorage.setItem("snackdash-stop-cache", JSON.stringify({ bbox: bboxArr, signs: signs, fetchedAt: Date.now() })); }catch(e){}
+}
+/* ---------- driver-marked stop signs (nick, Dec 3 2026) ----------
+   OSM has no stop signs on the roads he drives, so he marks them himself
+   (Fix 4). Firebase is the shared store (/snackdash-marked-stops,
+   driver-only under rules v8 — drafted, not yet published); localStorage
+   is the fallback so a mark works on this phone even while the Firebase
+   write is denied, and pending marks sync silently later. */
+function loadLocalMarks(){
+  try{ var a = JSON.parse(localStorage.getItem("snackdash-marked-stops") || "[]"); return Array.isArray(a) ? a : []; }catch(e){ return []; }
+}
+function saveLocalMarks(a){
+  try{ localStorage.setItem("snackdash-marked-stops", JSON.stringify(a)); }catch(e){}
+}
+function loadNoStops(){
+  try{ var a = JSON.parse(localStorage.getItem("snackdash-stopmark-no") || "[]"); return Array.isArray(a) ? a : []; }catch(e){ return []; }
+}
+function saveNoStops(a){
+  try{ localStorage.setItem("snackdash-stopmark-no", JSON.stringify(a)); }catch(e){}
+}
+function getMarkedStops(){
+  /* Firebase marks + local-only marks, deduped within 15 m. */
+  var out = (nav.markedStops || []).slice();
+  loadLocalMarks().forEach(function(m){
+    var dup = false;
+    for(var i=0;i<out.length;i++){ if(distM(m, out[i]) < 15){ dup = true; break; } }
+    if(!dup) out.push({ lat: m.lat, lng: m.lng, source: "marked" });
+  });
+  return out;
+}
+function removeLocalMark(m){
+  var kept = loadLocalMarks().filter(function(x){
+    if(distM(x, m) >= 15) return true;
+    if(m.createdAt && x.createdAt && x.createdAt !== m.createdAt) return true;
+    return false;
+  });
+  saveLocalMarks(kept);
+}
+function saveMarkedStop(lat, lng){
+  var rec = { lat: lat, lng: lng, createdAt: Date.now(), source: "tap" };
+  /* Local first — the mark works on this phone even if the Firebase write
+     is denied (rules v8 not yet published). */
+  var local = loadLocalMarks();
+  var dup = false;
+  for(var i=0;i<local.length;i++){ if(distM(local[i], rec) < 15){ dup = true; break; } }
+  if(!dup){ local.push(rec); saveLocalMarks(local); }
+  try{
+    var r = ref("snackdash-marked-stops").push();
+    r.set(rec).then(function(){ removeLocalMark(rec); }).catch(function(){ /* denied/offline — stays local-only; syncPendingMarks retries later */ });
+  }catch(e){}
+}
+function syncPendingMarks(){
+  /* Push local-only marks to Firebase when we can (runs when the marked
+     list loads and on portal start). Denied writes stay pending silently —
+     never an error to the driver. */
+  var local = loadLocalMarks();
+  if(!local.length) return;
+  var fb = nav.markedStops || [];
+  local.forEach(function(m){
+    var key = m.lat.toFixed(5) + "," + m.lng.toFixed(5);
+    if(nav._markSyncing[key]) return;
+    for(var i=0;i<fb.length;i++){ if(distM(m, fb[i]) < 15) return; } // already in Firebase
+    nav._markSyncing[key] = 1;
+    try{
+      var r = ref("snackdash-marked-stops").push();
+      r.set({ lat: m.lat, lng: m.lng, createdAt: m.createdAt || Date.now(), source: "tap" })
+        .then(function(){ delete nav._markSyncing[key]; removeLocalMark(m); })
+        .catch(function(){ delete nav._markSyncing[key]; });
+    }catch(e){ delete nav._markSyncing[key]; }
+  });
+}
+/* ---------- stop signs: OSM + driver-marked + local cache (nick, Dec 3 2026) ----------
+   OSM has ZERO mapped stop signs on the Walmart→Hobbton and Walmart→Beaman
+   corridors, so the portal also keeps the signs Nick marks himself (Fix 4)
+   and a 7-day local cache of the last good Overpass result, so a warning
+   does not depend on Overpass being up at drive time. */
 function loadStopSigns(){
   if(!nav.route || !nav.route.length) return;
+  var gen = nav._bannerRouteGen || 0;
   var lats = nav.route.map(function(c){ return c[1]; }), lngs = nav.route.map(function(c){ return c[0]; });
-  var bbox = Math.min.apply(null,lngs).toFixed(4) + "," + Math.min.apply(null,lats).toFixed(4) + "," + Math.max.apply(null,lngs).toFixed(4) + "," + Math.max.apply(null,lats).toFixed(4);
+  var bboxArr = [Math.min.apply(null,lngs), Math.min.apply(null,lats), Math.max.apply(null,lngs), Math.max.apply(null,lats)];
+  var bbox = bboxArr[0].toFixed(4) + "," + bboxArr[1].toFixed(4) + "," + bboxArr[2].toFixed(4) + "," + bboxArr[3].toFixed(4);
   // approved endpoint ONLY: overpass-api.de — never the unapproved mirror, never send route coords elsewhere
   var q = '[out:json][timeout:15];node["highway"="stop"](' + bbox + ');out;';
+  var apply = function(signs){
+    /* Merge OSM signs + driver-marked signs, dedupe within 15 m, then pin
+       each to its along-route position so the warning measures the road. A
+       sign whose projection sits >30 m off the route (different road) gets
+       no along-route position and is ignored by the warning. */
+    var all = (signs || []).concat(getMarkedStops());
+    var dedup = [];
+    all.forEach(function(s){
+      var dup = false;
+      for(var i=0;i<dedup.length;i++){ if(distM(s, dedup[i]) < 15){ dup = true; break; } }
+      if(!dup) dedup.push({ lat: s.lat, lng: s.lng, source: s.source || "osm" });
+    });
+    dedup.forEach(function(s){
+      var rp = routeProject(s, 0);
+      if(rp && rp.offDist < 30){ s.cumDist = rp.routeDist; s.routeIdx = rp.idx; }
+      else s.cumDist = null;
+    });
+    nav.stopSigns = dedup;
+  };
+  var origin = { lat: nav.route[0][1], lng: nav.route[0][0] };
+  var dest = { lat: nav.route[nav.route.length-1][1], lng: nav.route[nav.route.length-1][0] };
+  var cached = loadStopCache(origin, dest);
   fetch("https://overpass-api.de/api/interpreter?data=" + encodeURIComponent(q))
-    .then(function(r){ return r.json(); }).then(function(j){
-      nav.stopSigns = (j.elements||[]).map(function(e){ return { lat: e.lat, lng: e.lon }; });
-    }).catch(function(){ nav.stopSigns = []; });
+    .then(function(r){ if(!r.ok) throw new Error("overpass " + r.status); return r.json(); }).then(function(j){
+      var signs = (j.elements||[]).map(function(e){ return { lat: e.lat, lng: e.lon }; });
+      saveStopCache(bboxArr, signs);
+      apply(signs);
+    }).catch(function(){
+      /* Overpass failed (502 at capacity, timeout, offline): fall back to
+         the cached corridor (if it covers this route) plus marked signs —
+         never silently blank the warnings. Retry once after 3 s if this is
+         still the current route. */
+      apply(cached ? cached.signs : []);
+      setTimeout(function(){
+        if((nav._bannerRouteGen || 0) !== gen || !nav.route || !nav.route.length) return;
+        fetch("https://overpass-api.de/api/interpreter?data=" + encodeURIComponent(q))
+          .then(function(r){ if(!r.ok) throw new Error("overpass " + r.status); return r.json(); })
+          .then(function(j){
+            var signs = (j.elements||[]).map(function(e){ return { lat: e.lat, lng: e.lon }; });
+            saveStopCache(bboxArr, signs);
+            apply(signs);
+          }).catch(function(){ /* stay on cache / marked signs */ });
+      }, 3000);
+    });
 }
 function curveEstimateAhead(p){
   if(!nav.route || nav.route.length < 4) return null;
@@ -1821,22 +2098,39 @@ function curveEstimateAhead(p){
 function checkSpeedWarnings(p){
   var badge = $("speedBadge"), num = $("speedNum"), lbl = $("speedLbl");
   var speed = p.speed != null ? p.speed*2.23694 : 0; // m/s → mph
-  // stop sign: warning at least 2000 ft before, stays until a complete stop
+  /* Stop sign (nick, Dec 3 2026): along-route distance to the nearest sign
+     ahead (5–610 m), never straight-line — a sign on a side street must not
+     warn. Each sign announces once per route (stopWarnedKeys); the badge
+     shows while a sign is ahead and clears the moment it is passed. The old
+     code latched stopWarned until a full stop, so rolling one sign silenced
+     every later sign on that route. */
+  var proj = routeProject(p, Math.max(0, nav.trailCut - 5));
   var stopAhead = null;
-  nav.stopSigns.forEach(function(s){
-    var d = distM(p, s);
-    if(d < 610 && d > 5 && (!stopAhead || d < stopAhead.d)) stopAhead = { d: d, s: s };
-  });
-  if(stopAhead && !nav.stopWarned){ nav.stopWarned = true; playUrgentChime(); speak("Stop sign ahead"); }
-  if(nav.stopWarned){
-    if(speed < 0.5){ if(!nav.stoppedAt) nav.stoppedAt = Date.now(); if(Date.now()-nav.stoppedAt > 1500){ nav.stopWarned = false; nav.stoppedAt = 0; } }
-    if(nav.stopWarned){
-      // Still approaching / not yet fully stopped: the stop warning stays.
-      badge.classList.add("stop"); badge.classList.remove("amber"); badge.classList.remove("red"); num.textContent = "🛑"; lbl.textContent = "ahead";
-      return;
-    }
-    // Complete stop recognized on this fix — fall through to the posted-limit badge below.
+  if(proj){
+    nav.stopSigns.forEach(function(s){
+      if(s.cumDist == null) return; // no along-route position — skip
+      var along = s.cumDist - proj.routeDist;
+      if(along > 5 && along < 610 && (!stopAhead || along < stopAhead.along)) stopAhead = { along: along, s: s };
+    });
+  } else {
+    // No route projection (route not ready) — straight-line fallback so a
+    // warning is still possible; never worse than the old behavior.
+    nav.stopSigns.forEach(function(s){
+      var d = distM(p, s);
+      if(d < 610 && d > 5 && (!stopAhead || d < stopAhead.d)) stopAhead = { d: d, along: d, s: s };
+    });
   }
+  if(stopAhead){
+    var key = stopAhead.s.lat.toFixed(5) + "," + stopAhead.s.lng.toFixed(5);
+    if(!nav.stopWarnedKeys[key]){
+      nav.stopWarnedKeys[key] = 1;
+      playUrgentChime(); speak("Stop sign ahead");
+    }
+    nav.stopWarned = true; nav.stopWarnedSign = stopAhead.s;
+    badge.classList.add("stop"); badge.classList.remove("amber"); badge.classList.remove("red"); num.textContent = "🛑"; lbl.textContent = "ahead";
+    return;
+  }
+  nav.stopWarned = false; nav.stopWarnedSign = null;
   var curve = curveEstimateAhead(p);
   if(curve && curve.distFt < 2000 && !nav.curveWarned){ nav.curveWarned = true; playUrgentChime(); speak("Sharp curve ahead, about " + curve.est + " miles per hour"); }
   if(curve && curve.distFt < 2000){
@@ -1865,6 +2159,74 @@ function checkSpeedWarnings(p){
   // Uses the navigator's existing GPS speed reading (p.speed, m/s -> mph).
   if(p.speed != null && nav.postedLimit && speed >= nav.postedLimit + 6) badge.classList.add("red");
   else badge.classList.remove("red");
+}
+/* ---------- tap-to-mark stop signs (nick, Dec 3 2026) ----------
+   OSM has no stop signs on the roads he drives, so he builds the map
+   himself: each time he comes to a complete stop on the road during
+   navigation, a small prompt asks "Stop sign here?" — Yes saves the mark
+   (future routes warn before it), No remembers the spot so it never asks
+   there again. The prompt never blocks the map and vanishes when he drives
+   off. Suppression: never off-route, never within 50 m of a known sign,
+   never within 30 m of a No spot, never at the destination, at most one
+   prompt per stop, ~2 min cooldown between prompts. */
+function hideStopMarkPrompt(){
+  var el = $("stopMarkPrompt"); if(el){ el.classList.add("hidden"); el.innerHTML = ""; }
+  nav.stopMarkPrompt = null;
+}
+function showStopMarkPrompt(lat, lng){
+  var el = $("stopMarkPrompt"); if(!el) return;
+  nav.stopMarkPrompt = { lat: lat, lng: lng, shownAt: Date.now() };
+  el.innerHTML = "";
+  var q = document.createElement("p"); q.textContent = "Stop sign here?";
+  var row = document.createElement("div"); row.className = "row";
+  var yes = document.createElement("button"); yes.type = "button"; yes.textContent = "Yes";
+  var no = document.createElement("button"); no.type = "button"; no.textContent = "No"; no.className = "secondary";
+  yes.onclick = function(){
+    saveMarkedStop(lat, lng);
+    nav.stopMarkLastPromptAt = Date.now();
+    hideStopMarkPrompt();
+  };
+  no.onclick = function(){
+    var nos = loadNoStops();
+    nos.push({ lat: lat, lng: lng, at: Date.now() });
+    saveNoStops(nos);
+    nav.stopMarkLastPromptAt = Date.now();
+    hideStopMarkPrompt();
+  };
+  row.appendChild(yes); row.appendChild(no);
+  el.appendChild(q); el.appendChild(row);
+  el.classList.remove("hidden");
+}
+function checkStopMarkPrompt(p){
+  if(!nav.active && !nav.homeActive) return;
+  if(!nav.route || nav.route.length < 2) return;
+  var speed = p.speed != null ? p.speed*2.23694 : 0; // m/s → mph
+  if(speed >= 0.5){
+    nav._markStopSince = null; nav._markPromptedForStop = false;
+    if(nav.stopMarkPrompt) hideStopMarkPrompt(); // drives off — prompt vanishes
+    return;
+  }
+  /* Complete stop: needs >1.5 s stopped before asking. */
+  if(nav._markStopSince == null) nav._markStopSince = Date.now();
+  if(Date.now() - nav._markStopSince < 1500) return;
+  if(nav._markPromptedForStop) return;
+  if(nav.stopMarkPrompt) return;
+  if(Date.now() - (nav.stopMarkLastPromptAt || 0) < 120000) return; // ~2 min cooldown
+  /* On/near the road? */
+  var proj = routeProject(p, Math.max(0, nav.trailCut - 5));
+  if(!proj || proj.offDist > 40) return;
+  /* Not at the destination (stopping at Walmart / the customer / home is
+     not a stop sign). */
+  if(nav.dest && distM(p, nav.dest) < 60) return;
+  /* Not at an already-known stop sign (OSM or marked) — 50 m. */
+  var known = nav.stopSigns.concat(getMarkedStops());
+  for(var i=0;i<known.length;i++){ if(distM(p, known[i]) < 50) return; }
+  /* Not at a spot already answered No — 30 m. */
+  var nos = loadNoStops();
+  for(var j=0;j<nos.length;j++){ if(distM(p, nos[j]) < 30) return; }
+  nav._markPromptedForStop = true;
+  var at = (proj && proj.point) ? proj.point : p; // snap the mark to the route
+  showStopMarkPrompt(at.lat, at.lng);
 }
 function shareLocation(){
   if(settings.sharing === false) return; // emergency stop: no location writes at all (the last shared spot stays in Firebase, so the customer's dot freezes there)
