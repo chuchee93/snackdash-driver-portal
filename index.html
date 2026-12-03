@@ -94,6 +94,10 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 #speedBadge.red{background:#991b1b;border-color:#ef4444}
 #speedBadge.stop{background:#dc2626;border-color:#000;box-shadow:inset 0 0 0 2px #000}
 #speedBadge.stop .lbl{color:#fff}
+/* ---- Live miles countdown (current leg only, nick Dec 3 2026) ---- */
+#milesBadge{position:absolute;top:84px;right:10px;z-index:30;background:rgba(20,20,20,.88);border:1px solid #666;border-radius:10px;min-width:74px;text-align:center;padding:6px 8px}
+#milesBadge .num{font-size:24px;font-weight:800;line-height:1}
+#milesBadge .lbl{font-size:10px;color:#ccc}
 #dirBanner{position:absolute;top:10px;left:10px;right:96px;z-index:30;background:#1d4ed8;color:#fff;border-radius:10px;padding:9px 12px;font-weight:700;font-size:15px}
 #navToggles{position:absolute;left:10px;bottom:10px;z-index:30;display:flex;gap:6px}
 #navToggles button{padding:8px 10px;min-height:36px;font-size:13px;background:rgba(46,46,46,.92);color:#fff;border:1px solid #666}
@@ -214,6 +218,7 @@ footer{margin-top:28px;color:#999;font-size:12px;text-align:center}
         <div id="pinMenu" class="hidden"></div>
         <div id="dirBanner" class="hidden"></div>
         <div id="speedBadge"><div class="num" id="speedNum">--</div><div class="lbl" id="speedLbl">SPEED LIMIT</div></div>
+        <div id="milesBadge" class="hidden"><div class="num" id="milesNum">--</div><div class="lbl">MILES LEFT</div></div>
         <div id="navToggles">
           <button id="compassToggle" type="button">Compass: off</button>
           <button id="voiceToggle" type="button">Voice: on</button>
@@ -224,6 +229,7 @@ footer{margin-top:28px;color:#999;font-size:12px;text-align:center}
       <div class="row" id="navButtons">
         <button id="arrivedBtn" class="hidden">I've arrived</button>
         <button id="paidBtn" class="hidden">I've paid</button>
+        <button id="homeNavBtn" class="secondary">Set home</button>
       </div>
       <p class="muted small">Location is shared with the customer every 5 seconds while on delivery. Your own map updates from local GPS about twice a second.</p>
     </div>
@@ -393,6 +399,15 @@ function telHref(p){
   if(d.length === 11 && d[0] === "1") d = d.slice(1);
   if(d.length !== 10) return null;
   return "tel:+1" + d;
+}
+// Tap-to-open-in-Apple-Maps link for a customer delivery address (nick, Dec 3
+// 2026 — same idea as the tap-to-call phone link). encodeURIComponent keeps
+// the address a plain query value, so an odd value can never smuggle
+// anything into the href. target _blank keeps the portal open on his phone.
+function appleMapsHref(addr){
+  var a = String(addr||"").trim();
+  if(!a) return null;
+  return "https://maps.apple.com/?q=" + encodeURIComponent(a);
 }
 function feeForMiles(miles){
   miles = +miles;
@@ -695,7 +710,11 @@ function orderCard(o, isAccepted, compact){
   h += '<div class="row"><b style="font-size:17px">' + esc(o.orderId||o._id) + '</b>' + statusBadge;
   if(o.paymentConfirmed) h += '<span class="badge green">Payment confirmed</span>';
   h += '<span class="muted small">' + esc(o.paymentMethod ? (o.paymentMethod==="applepay"?"Apple Pay":"Venmo") : "") + '</span></div>';
-  h += '<p class="small"><b>' + esc(o.custName||"") + '</b><br>' + esc(o.custAddr||"") + '</p>';
+  h += '<p class="small"><b>' + esc(o.custName||"") + '</b></p>';
+  if(o.custAddr){
+    var am = appleMapsHref(o.custAddr);
+    h += '<p style="font-size:16px">\uD83D\uDCCF ' + (am ? '<a href="' + esc(am) + '" target="_blank" rel="noopener">' + esc(o.custAddr) + '</a>' : esc(o.custAddr)) + '</p>';
+  }
   if(o.custPhone){
     var ph = telHref(o.custPhone);
     h += '<p style="font-size:16px">\u260e ' + (ph ? '<a href="' + esc(ph) + '">' + esc(o.custPhone) + '</a>' : esc(o.custPhone)) + '</p>';
@@ -902,6 +921,13 @@ var nav = {
   compassListening: false, compassLive: false, compassBlocked: false, compassStale: false,
   route: null, routeSteps: [], routeFetchedAt: 0, routeFetching: false,
   trailCut: 0, lastChimeFor: {}, lastVoiceFor: {},
+  /* Live miles countdown (nick, Dec 3 2026 — current leg only): miles left
+     on the current leg's route, counting down as he drives. Also runs on
+     the home trip (miles to home). Hidden when nothing is navigating. */
+  milesShown: null, milesRouteKey: null, milesSnap: false,
+  /* Navigate home (nick, Dec 3 2026): home = his phone's GPS saved when he
+     taps "Set home" at home. Local only — never in repo code or Firebase. */
+  home: null, homeActive: false,
   stopSigns: [], curveWarned: false, stopWarned: false, stoppedAt: 0,
   locTimer: null, gpsWatch: null, raf: null, tiles: {},
   tz: null, _rafPending: false, dotEl: null, coneEl: null, pinEl: null, routePath: null,
@@ -913,6 +939,7 @@ var nav = {
   pinState: "unlocked", pinDragged: false, destBeforeMove: null,
   houseOutline: null, houseOutlineEl: null, footprintFor: null, footprintFetching: false
 };
+nav.home = loadHome(); // his saved home spot from this phone, if he ever set it
 function lonLatToTile(lng, lat, z){
   var n = Math.pow(2, z);
   var x = Math.floor((lng + 180) / 360 * n);
@@ -1084,16 +1111,146 @@ function fetchRoute(from, to, cb){
     nav.routeSteps = rt.legs[0].steps || [];
     nav.maxspeeds = (rt.legs[0].annotation && rt.legs[0].annotation.maxspeed) || null;
     nav.trailCut = 0; nav.routeFetchedAt = Date.now();
+    /* Miles countdown: this fresh route is the new truth — the readout snaps
+       to its remaining distance on the next GPS fix (a reroute or a leg
+       change is a real change, not jitter). The route key ties the route to
+       the leg/home trip it was fetched for, so the readout holds its last
+       value while the next leg's route is still fetching instead of
+       dipping to ~0 on the stale route. */
+    nav.milesRouteKey = (nav.homeActive ? "home" : "leg" + nav.leg) + ":" + (nav.destKey||"");
+    nav.milesSnap = true;
     var mins = Math.round(rt.duration/60);
-    if(note) note.textContent = nav.leg === 1 ? ("To Walmart — about " + mins + " min drive.") : ("To customer — about " + mins + " min away.");
+    if(note) note.textContent = nav.homeActive ? ("To home — about " + mins + " min drive.") : nav.leg === 1 ? ("To Walmart — about " + mins + " min drive.") : ("To customer — about " + mins + " min away.");
     loadStopSigns();
     scheduleRender();
+    if(nav.gps) updateMilesCountdown(nav.gps); // show the leg/home total at once, even parked
     if(cb) cb();
   }).catch(function(){
     nav.routeFetching = false;
     if(note) note.textContent = "Route fetch failed — retrying…";
     setTimeout(function(){ fetchRoute(from, to, cb); }, 5000); // route fetches always land + retry (v47)
   });
+}
+/* ---------- live miles countdown — current leg only (nick, Dec 3 2026) ----------
+   Leg 1 shows the miles left to Walmart; leg 2 shows the miles left to the
+   customer; a home trip shows the miles left to home. The number is the
+   remaining distance ALONG the fetched route (never straight-line) and it
+   counts down live on every GPS fix. Smoothing: falls track the drive fast,
+   rises only creep up (a reroute may genuinely add miles, GPS wobble must
+   never spike it), and a fresh route snaps once. Hidden when nothing is
+   navigating — no delivery and no home trip. */
+function routeRemainingMi(p){
+  if(!nav.route || nav.route.length < 2) return null;
+  var best = -1, bd = Infinity;
+  for(var i=nav.trailCut; i<nav.route.length; i++){
+    var d = distM(p, { lat: nav.route[i][1], lng: nav.route[i][0] });
+    if(d < bd){ bd = d; best = i; }
+  }
+  if(best < 0) return null;
+  var rem = distM(p, { lat: nav.route[best][1], lng: nav.route[best][0] });
+  for(var j=best; j<nav.route.length-1; j++){
+    rem += distM({ lat: nav.route[j][1], lng: nav.route[j][0] }, { lat: nav.route[j+1][1], lng: nav.route[j+1][0] });
+  }
+  return rem / 1609.344;
+}
+function updateMilesCountdown(p){
+  /* Nothing navigating, or the current route belongs to a leg/home trip that
+     is no longer current (next leg's route still fetching) — hold the last
+     value instead of showing a wrong one. */
+  if(!nav.active && !nav.homeActive) return;
+  if(!nav.route || nav.route.length < 2) return;
+  var key = (nav.homeActive ? "home" : "leg" + nav.leg) + ":" + (nav.destKey||"");
+  if(nav.milesRouteKey !== key) return;
+  var target = routeRemainingMi(p);
+  if(target == null || !(target >= 0)) return;
+  if(nav.milesShown == null || nav.milesSnap){
+    nav.milesShown = target; nav.milesSnap = false;
+  } else {
+    var diff = target - nav.milesShown;
+    if(diff > 0) nav.milesShown += Math.min(diff, 0.05); // rise slowly — GPS wobble never spikes it
+    else nav.milesShown += diff * 0.4; // fall fast — the countdown tracks the drive
+    if(nav.milesShown < 0) nav.milesShown = 0;
+  }
+  var txt = nav.milesShown.toFixed(1);
+  if($("milesNum").textContent !== txt) $("milesNum").textContent = txt;
+  show($("milesBadge"), true);
+}
+function resetMilesCountdown(){
+  nav.milesShown = null; nav.milesRouteKey = null; nav.milesSnap = false;
+  var b = $("milesBadge"); if(b) show(b, false);
+  var m = $("milesNum"); if(m) m.textContent = "--";
+}
+/* ---------- navigate home (nick, Dec 3 2026) ----------
+   Home is his phone's GPS position, saved the first time he taps "Set home"
+   while he's at home — he never types an address. Stored ONLY on this
+   phone (localStorage "snackdash-driver-home"), never in repo code and
+   never in Firebase. After that, "Navigate home" routes there with the
+   same turn-by-turn guidance as a delivery (banner, chimes, voice, speed
+   badge, miles countdown). Tapping again while routing cancels.
+   An active delivery always wins: the button hides during a delivery, and
+   accepting an order mid-home-trip ends the home trip and switches the
+   navigator to the order (mid-trip rule, nick's design). */
+function loadHome(){
+  try{
+    var h = JSON.parse(localStorage.getItem("snackdash-driver-home")||"null");
+    if(h && isFinite(+h.lat) && isFinite(+h.lng)) return { lat:+h.lat, lng:+h.lng, savedAt:+h.savedAt||0 };
+  }catch(e){}
+  return null;
+}
+function saveHome(lat, lng){
+  try{ localStorage.setItem("snackdash-driver-home", JSON.stringify({ lat:lat, lng:lng, savedAt:Date.now() })); }catch(e){}
+  nav.home = { lat:lat, lng:lng, savedAt:Date.now() };
+}
+function renderHomeBtn(){
+  var b = $("homeNavBtn"); if(!b) return;
+  if(nav.active){ show(b, false); return; } // never hijack a delivery
+  show(b, true);
+  if(nav.homeActive){ b.textContent = "✕ Stop home route"; }
+  else if(nav.home){ b.textContent = "⌂ Navigate home"; }
+  else { b.textContent = "Set home"; }
+}
+function startHomeNav(){
+  if(nav.active) return; // deliveries win — the button is hidden then anyway
+  if(nav.homeActive){ endHomeMode("Home route stopped."); return; } // tap again = cancel
+  if(!nav.home){
+    if(!nav.gps){ $("navEta").textContent = "Waiting for your location — tap Set home again once it locks in."; return; }
+    saveHome(nav.gps.lat, nav.gps.lng);
+    $("navEta").textContent = "Home saved at this spot — tap Navigate home whenever you want to head back.";
+    renderHomeBtn();
+    return;
+  }
+  /* Already at home: re-pin the saved spot (keeps it accurate) instead of
+     routing nowhere. */
+  if(nav.gps && distM(nav.gps, nav.home) < 100){
+    saveHome(nav.gps.lat, nav.gps.lng);
+    $("navEta").textContent = "You're already home — home spot updated.";
+    return;
+  }
+  nav.homeActive = true;
+  nav.dest = { lat: nav.home.lat, lng: nav.home.lng }; nav.destKey = "home";
+  nav.trailCut = 0; nav.follow = true;
+  nav.lastChimeFor = {}; nav.lastVoiceFor = {};
+  show($("speedBadge"), true);
+  $("navStatus").textContent = "Navigating home.";
+  renderHomeBtn();
+  if(nav.gps) fetchRoute(nav.gps, nav.dest);
+  else $("navEta").textContent = "Getting your location — the home route starts when it locks in.";
+  scheduleRender();
+}
+function endHomeMode(note){
+  if(!nav.homeActive) return;
+  nav.homeActive = false;
+  nav.dest = null; nav.destKey = null; nav.route = null; nav.routeSteps = []; nav.trailCut = 0;
+  nav.maxspeeds = null;
+  nav.lastChimeFor = {}; nav.lastVoiceFor = {};
+  show($("speedBadge"), false);
+  if(!nav.active){
+    resetMilesCountdown(); // nothing navigating now — the miles readout hides
+    $("navStatus").textContent = "No active delivery — map follows your location.";
+  }
+  $("navEta").textContent = note || "";
+  renderHomeBtn();
+  scheduleRender();
 }
 function geocodeAddress(addr, cb){
   // Mapbox geocoding; STRICT: only an exact house-level match is used.
@@ -1333,12 +1490,18 @@ function startIdleMap(){
     nav.follow = true;
     $("navStatus").textContent = "No active delivery — map follows your location.";
     show($("speedBadge"), false); // idle map shows no speed badge (cleared with the delivery)
+    resetMilesCountdown(); // idle map shows no miles readout either
+    renderHomeBtn(); // the Home button lives in idle — Set home / Navigate home
   }
   scheduleRender(); // paint tiles around the default center (Walmart) until the first GPS fix centers on the dot
 }
 function startNavigator(orderId){
   var o = state.orders[orderId]; if(!o) return;
   nav.active = true; nav.orderId = orderId; nav.leg = 1;
+  /* Mid-trip rule (nick, Dec 3 2026): accepting an order while a home trip
+     is running ends the home trip — the navigator switches to the order. */
+  if(nav.homeActive) endHomeMode();
+  resetMilesCountdown(); // fresh delivery, fresh countdown
   show($("speedBadge"), true); // navigation is live again — the badge belongs to a delivery, never to the idle map
   nav.dest = { lat: WALMART.lat, lng: WALMART.lng }; nav.destKey = "walmart";
   nav.pinState = "unlocked"; nav.pinDragged = false; nav.destBeforeMove = null; nav.houseOutline = null; nav.footprintFor = null;
@@ -1385,6 +1548,7 @@ function clearNavigatorUI(){
   var badge = $("speedBadge"); show(badge, false); badge.classList.remove("amber"); badge.classList.remove("red"); badge.classList.remove("stop");
   $("speedNum").textContent = "--"; $("speedLbl").textContent = "SPEED LIMIT";
   $("navEta").textContent = "";
+  resetMilesCountdown(); // the miles readout belongs to a delivery — never linger
   nav.postedLimit = null; nav.maxspeeds = null;
   nav.stopSigns = []; nav.stopWarned = false; nav.curveWarned = false; nav.stoppedAt = 0;
   nav.lastChimeFor = {}; nav.lastVoiceFor = {};
@@ -1410,6 +1574,7 @@ function updateNavigatorForOrders(){
     show($("arrivedBtn"), false); show($("paidBtn"), false);
     $("navStatus").textContent = "No active delivery — map follows your location.";
     clearNavigatorUI(); // banner, speed badge, ETA line — nothing navigation may linger
+    renderHomeBtn(); // the Home button is usable again once the delivery ends
     scheduleRender();
   }
 }
@@ -1435,7 +1600,7 @@ function onGps(pos){
   else nav.gpsHeading = null;
   if(nav.follow){ nav.center = { lat: p.lat, lng: p.lng }; }
   // first GPS fix after a no-GPS start: re-fetch the real route from here
-  if(nav.active && nav.dest && (!nav.route || nav.route.length < 2) && !nav.routeFetching) fetchRoute(p, nav.dest);
+  if((nav.active || nav.homeActive) && nav.dest && (!nav.route || nav.route.length < 2) && !nav.routeFetching) fetchRoute(p, nav.dest);
   // trail trimming: drop route points behind the dot (line can't disappear until within 60 m of the stop)
   if(nav.route && nav.route.length > 2 && nav.dest){
     var dDest = distM(p, nav.dest);
@@ -1449,8 +1614,10 @@ function onGps(pos){
       if(cut > nav.trailCut) nav.trailCut = cut;
     }
   }
+  // home trip: arrived (within 60 m of home) — the trip ends
+  if(nav.homeActive && nav.dest && distM(p, nav.dest) < 60) endHomeMode("You're home.");
   // off-route >50 m for ~6 s → reroute fastest by time
-  if(nav.route && nav.route.length && nav.active){
+  if(nav.route && nav.route.length && (nav.active || nav.homeActive)){
     var near = Infinity;
     for(var j=nav.trailCut; j<Math.min(nav.route.length, nav.trailCut+40); j++){
       near = Math.min(near, distM(p, { lat: nav.route[j][1], lng: nav.route[j][0] }));
@@ -1464,6 +1631,7 @@ function onGps(pos){
     } else nav._offSince = null;
   }
   updateDirections(p);
+  updateMilesCountdown(p); // live miles left on the current leg / home trip
   checkSpeedWarnings(p);
   scheduleRender();
 }
@@ -1471,7 +1639,8 @@ function updateDirections(p){
   var banner = $("dirBanner");
   // No active navigation or no steps: the banner must be gone, never left
   // showing a stale instruction from a deleted/completed/declined order.
-  if(!nav.active || !nav.routeSteps.length){ show(banner, false); return; }
+  // (Home trips navigate too — same banner, same turn-by-turn guidance.)
+  if((!nav.active && !nav.homeActive) || !nav.routeSteps.length){ show(banner, false); return; }
   // find the next step whose maneuver point is ahead
   var step = null;
   for(var i=0;i<nav.routeSteps.length;i++){
@@ -2472,6 +2641,7 @@ function init(){
       speak("Paid, on the way to the customer");
     }
   };
+  $("homeNavBtn").onclick = function(){ startHomeNav(); };
   $("recenterBtn").onclick = function(){
     nav.follow = true;
     if(nav.gps){ nav.center = { lat: nav.gps.lat, lng: nav.gps.lng }; }
