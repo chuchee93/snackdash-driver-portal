@@ -385,6 +385,15 @@ var BUILD_VERSION = "browser v1 · Dec 2, 2026";
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
 function money(n){ return "$" + (Math.round((+n||0)*100)/100).toFixed(2); }
+// Tap-to-call link for a customer phone number. Digits only — a value that
+// is not a 10-digit US number (or 11 starting with 1) gets no link, so a
+// odd value can never smuggle anything into the href.
+function telHref(p){
+  var d = String(p||"").replace(/\D/g,"");
+  if(d.length === 11 && d[0] === "1") d = d.slice(1);
+  if(d.length !== 10) return null;
+  return "tel:+1" + d;
+}
 function feeForMiles(miles){
   miles = +miles;
   if(!(miles>=0)) return null;
@@ -686,7 +695,11 @@ function orderCard(o, isAccepted, compact){
   h += '<div class="row"><b style="font-size:17px">' + esc(o.orderId||o._id) + '</b>' + statusBadge;
   if(o.paymentConfirmed) h += '<span class="badge green">Payment confirmed</span>';
   h += '<span class="muted small">' + esc(o.paymentMethod ? (o.paymentMethod==="applepay"?"Apple Pay":"Venmo") : "") + '</span></div>';
-  h += '<p class="small"><b>' + esc(o.custName||"") + '</b> · ' + esc(o.custPhone||"") + '<br>' + esc(o.custAddr||"") + '</p>';
+  h += '<p class="small"><b>' + esc(o.custName||"") + '</b><br>' + esc(o.custAddr||"") + '</p>';
+  if(o.custPhone){
+    var ph = telHref(o.custPhone);
+    h += '<p style="font-size:16px">\u260e ' + (ph ? '<a href="' + esc(ph) + '">' + esc(o.custPhone) + '</a>' : esc(o.custPhone)) + '</p>';
+  }
   if(note && note.text) h += '<p class="small"><b>Note:</b> ' + esc(note.text) + '</p>';
   h += '<table class="orderItems"><tbody>';
   (o.items||[]).forEach(function(it, i){
@@ -708,8 +721,7 @@ function orderCard(o, isAccepted, compact){
   if(!compact){
     if(o.status === "pending"){
       h += '<div class="row"><button data-act="accept">Accept order</button><button class="secondary danger" data-act="decline">Decline</button></div>';
-      h += '<div class="row" style="margin-top:8px"><input type="number" min="0" max="30" step="0.1" placeholder="Miles (0–30)" data-fee-miles style="flex:2"><button class="secondary" data-act="setfee">Set fee</button></div>';
-      h += '<p class="muted small" data-fee-preview></p>';
+      h += '<p class="muted small">Miles + fee arrive with the order — measured automatically.</p>';
     }
     if(isAccepted){
       if(!o.paymentConfirmed) h += '<div style="margin-top:8px"><button data-act="confirmpay">Confirm payment received</button></div>';
@@ -736,24 +748,45 @@ function bindOrderButtons(){
       var act = btn.getAttribute("data-act");
       var o = state.orders[id] || {};
       if(act === "accept"){
-        // optimistic UI: flip instantly, write after
+        // Accept-time pin re-measure (nick, Dec 3 2026): the pin IS the
+        // delivery point. If a corrected pin is stored for this address,
+        // re-measure Walmart -> corrected pin and make that the fee in the
+        // SAME write that marks the order accepted — so the fee is final
+        // before the customer can pay. Silent: no override, or any failure
+        // (no route, over 30 mi), leaves the fee exactly as it arrived,
+        // and accept never blocks or prompts.
         o.status = "accepted"; renderOrders();
-        updateOrder(id, { status: "accepted" }).then(function(){
-          return ref("snackdash-state").update({ status: "on_delivery", availability: false });
-        }).catch(function(e){ alert("Accept failed: " + e.message); });
+        var acceptUpdate = { status: "accepted" };
+        var finishAccept = function(){
+          updateOrder(id, acceptUpdate).then(function(){
+            return ref("snackdash-state").update({ status: "on_delivery", availability: false });
+          }).catch(function(e){ alert("Accept failed: " + e.message); });
+        };
+        var applyOverride = function(ov){
+          if(!ov){ finishAccept(); return; }
+          measureDrivingMiles(WALMART, ov).then(function(miles){
+            if(miles == null){ finishAccept(); return; }
+            var miles1 = Math.round(miles*10)/10;
+            var fee = feeForMiles(miles1);
+            if(fee == null){ finishAccept(); return; } // over 30 mi: leave the arrived fee alone
+            var t = itemTotals(o);
+            acceptUpdate.distanceMiles = miles1;
+            acceptUpdate.fee = fee;
+            acceptUpdate.feeType = "auto";
+            acceptUpdate.total = Math.round((t.subtotal + fee + t.tip)*100)/100;
+            finishAccept();
+          });
+        };
+        var pinned = (o.pinOverride && isFinite(+o.pinOverride.lat) && isFinite(+o.pinOverride.lng))
+          ? { lat: +o.pinOverride.lat, lng: +o.pinOverride.lng } : null;
+        if(pinned) applyOverride(pinned);
+        else loadPinOverride(o.custAddr||"", applyOverride);
       } else if(act === "decline"){
         o.status = "declined"; renderOrders();
         updateOrder(id, { status: "declined" }).catch(function(e){ alert("Decline failed: " + e.message); });
       } else if(act === "delete"){
         if(!confirm("Delete order " + id + " permanently? This never touches tax history.")) return;
         orderRef(id).remove().catch(function(e){ alert("Delete failed: " + e.message); });
-      } else if(act === "setfee"){
-        var miles = parseFloat(card.querySelector("[data-fee-miles]").value);
-        if(!(miles>=0) || miles>30){ alert("Miles must be 0–30. Over 30 miles is out of delivery range."); return; }
-        var fee = feeForMiles(miles);
-        var t = itemTotals(o);
-        updateOrder(id, { distanceMiles: miles, fee: fee, feeType: "manual", total: Math.round((t.subtotal + fee + t.tip)*100)/100 })
-          .catch(function(e){ alert("Set fee failed: " + e.message); });
       } else if(act === "confirmpay"){
         o.paymentConfirmed = true; renderOrders();
         updateOrder(id, { paymentConfirmed: true, paymentConfirmedAt: Date.now() }).catch(function(e){ alert("Confirm payment failed: " + e.message); });
@@ -782,14 +815,6 @@ function bindOrderButtons(){
       } else if(act === "complete"){
         completeOrder(id);
       }
-    };
-  });
-  document.querySelectorAll("#ordersList [data-fee-miles]").forEach(function(inp){
-    inp.oninput = function(){
-      var card = inp.closest("[data-order]");
-      var miles = parseFloat(inp.value);
-      var prev = card.querySelector("[data-fee-preview]");
-      if(prev) prev.textContent = (!(miles>=0)||miles>30) ? "" : "Fee for " + miles + " mi: " + money(feeForMiles(miles)) + (miles>30?"":"");
     };
   });
 }
@@ -1110,6 +1135,19 @@ function pinScreenPos(){
   var box = $("navBox"); if(!box) return null;
   var p = project(nav.dest.lat, nav.dest.lng, nav.zoom, box.clientWidth, box.clientHeight);
   return { x: p.x, y: p.y };
+}
+/* One-shot driving miles Walmart -> point, for the accept-time pin
+   re-measure. Unlike fetchRoute (navigator-coupled, retries forever),
+   this resolves null on ANY failure — a failed measurement means "keep
+   the fee exactly as it arrived", never a retry loop or a prompt. */
+function measureDrivingMiles(from, to){
+  var url = "https://api.mapbox.com/directions/v5/mapbox/driving/" + from.lng + "," + from.lat + ";" + to.lng + "," + to.lat
+    + "?overview=false&access_token=" + encodeURIComponent(MAPBOX_TOKEN);
+  return fetch(url).then(function(r){ return r.json(); }).then(function(j){
+    var rt = (j.routes||[])[0];
+    if(!rt || !(rt.distance > 0)) return null;
+    return rt.distance / 1609.344;
+  }).catch(function(){ return null; });
 }
 /* Pin overrides: /snackdash-pin-overrides/{sha256(streetPart(addr))} ->
    {lat, lng, addr, updatedAt}. Driver-only under rules v7. The key is a
@@ -2251,7 +2289,7 @@ function chatHtml(o){
   var h = '<div class="chatBox" data-chatbox="' + esc(id) + '">';
   h += '<div class="chatHead"><span>💬 Live chat</span><span class="muted">Messages only you and this customer can see</span></div>';
   h += '<div class="chatMsgs" data-chat-msgs="' + esc(id) + '">';
-  if(!msgs.length) h += '<div class="chatEmpty">No messages yet — say hello, or answer the customer here instead of WhatsApp.</div>';
+  if(!msgs.length) h += '<div class="chatEmpty">No messages yet — say hello.</div>';
   msgs.forEach(function(m){
     var mine = m.sender === "driver";
     h += '<div class="chatMsg ' + (mine ? "mine" : "theirs") + '">' + esc(m.text) + '<span class="ts">' + (mine ? "You" : "Customer") + ' · ' + chatTime(m.createdAt) + '</span></div>';
@@ -2275,7 +2313,7 @@ function paintChatMsgs(id){
   var distBottom = painted ? (box.scrollHeight - box.scrollTop) : (chatDistBottom[id] != null ? chatDistBottom[id] : 0);
   var msgs = chatSortedMsgs(id);
   var h = "";
-  if(!msgs.length) h = '<div class="chatEmpty">No messages yet — say hello, or answer the customer here instead of WhatsApp.</div>';
+  if(!msgs.length) h = '<div class="chatEmpty">No messages yet — say hello.</div>';
   msgs.forEach(function(m){
     var mine = m.sender === "driver";
     h += '<div class="chatMsg ' + (mine ? "mine" : "theirs") + '">' + esc(m.text) + '<span class="ts">' + (mine ? "You" : "Customer") + ' · ' + chatTime(m.createdAt) + '</span></div>';
