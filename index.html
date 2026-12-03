@@ -68,10 +68,15 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 .orderItems td:first-child{width:55%}
 .totals td:last-child{text-align:right;white-space:nowrap}
 .thumb{width:52px;height:52px;object-fit:contain;background:#fff;border-radius:8px;flex:0 0 52px}
-.menuRow{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #333}
+.menuRow{display:flex;flex-direction:column;gap:8px;padding:10px 0;border-bottom:1px solid #333}
+.menuRow .menuTop{display:flex;gap:10px;align-items:center;min-width:0}
 .menuRow .info{flex:1 1 auto;min-width:0}
 .menuRow .info b{display:block;font-size:14px}
-.menuRow input{padding:7px 8px}
+.menuRow .menuCtl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.menuRow input{padding:7px 8px;flex:0 0 auto}
+.menuRow button{flex:0 0 auto;white-space:nowrap}
+#topbar .grow{min-width:0;overflow:hidden}
+#driverEmailLine{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .catHead{cursor:pointer;user-select:none;background:#2e2e2e;border:1px solid #444;border-radius:10px;padding:12px;margin:14px 0 4px;font-weight:800;display:flex;justify-content:space-between}
 #toTop{position:fixed;right:16px;bottom:16px;z-index:60;display:none;border-radius:999px;padding:10px 16px;box-shadow:0 2px 10px rgba(0,0,0,.5)}
 /* ---- Navigator (tile map v44 sealed layering) ---- */
@@ -342,6 +347,7 @@ var FIREBASE_CONFIG = {
 var MAPBOX_TOKEN = "pk.eyJ1IjoiY2h1Y2hlZTkzIiwiYSI6ImNteDV4OGloaDAxZ2oyeW9tdDd5MWRrNjcifQ.3fGBDp6ynued0IkRhDlfjA";
 var TILE_BASE_URL = "https://api.mapbox.com/styles/v1/mapbox/dark-v11/tiles/";
 var PHOTO_BASE = "https://chuchee93.github.io/snackdash-customer-portal/photos/";
+var PHOTO_PLACEHOLDER = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"><rect width="400" height="300" fill="#e8e4da"/><text x="200" y="140" font-family="sans-serif" font-size="22" fill="#8a8378" text-anchor="middle">Photo coming soon</text><text x="200" y="172" font-family="sans-serif" font-size="15" fill="#a39c8e" text-anchor="middle">New item — photo needed</text></svg>');
 var WALMART = { lat: 34.9883263, lng: -78.3520072, name: "Walmart #2580" };
 var PRODUCTS = [{"id":"doritos","cat":"snacks","name":"Doritos Nacho Cheese Tortilla Chips","size":"9.25 oz bag","price":3.97,"aisle":14,"oos":false,"upc":null},{"id":"lays","cat":"snacks","name":"Lay's Classic Potato Chips","size":"8 oz bag","price":2.5,"aisle":14,"oos":false,"upc":"028400199148"},{"id":"cheetos","cat":"snacks","name":"Cheetos Crunchy Cheese Flavored Snacks","size":"8.5 oz bag","price":3.97,"aisle":14,"oos":true,"upc":"028400589864"},{"id":"ruffles","cat":"snacks","name":"Ruffles Cheddar & Sour Cream Potato Chips","size":"8 oz bag","price":4.34,"aisle":15,"oos":false,"upc":"028400516914"},{"id":"planters","cat":"snacks","name":"Planters Salted Peanuts","size":"16 oz canister","price":3.48,"aisle":15,"oos":false,"upc":"029000073258"},{"id":"cheezit","cat":"snacks","name":"Cheez-It Original Baked Snack Crackers","size":"12.4 oz box","price":3.87,"aisle":15,"oos":false,"upc":"024100106851"},{"id":"doritos-cool-ranch","cat":"snacks","name":"Doritos Cool Ranch Tortilla Chips","size":"9.25 oz bag","price":3.97,"aisle":null,"oos":false,"upc":"028400516310"},{"id":"doritos-flamin","cat":"snacks","name":"Doritos Flamin' Hot Nacho Tortilla Chips","size":"9.25 oz bag","price":3.97,"aisle":null,"oos":false,"upc":"028400516440"},{"id":"tostitos","cat":"snacks","name":"Tostitos Scoops! Original Tortilla Chips","size":"10 oz bag","price":4.34,"aisle":null,"oos":false,"upc":"028400064088"},{"id":"fritos","cat":"snacks","name":"Fritos Original Corn Chips","size":"9.25 oz bag","price":4.34,"aisle":null,"oos":false,"upc":"028400589291"},{"id":"pringles-original","cat":"snacks","name":"Pringles Original Potato Crisps","size":"5.2 oz canister","price":2.38,"aisle":null,"oos":false,"upc":"038000138416"},{"id":"pringles-sco","cat":"snacks","name":"Pringles Sour Cream & Onion Potato Crisps","size":"5.5 oz canister","price":2.38,"aisle":null,"oos":false,"upc":"038000138430"},{"id":"lays-sco","cat":"snacks","name":"Lay's Sour Cream & Onion Potato Chips","size":"7.75 oz bag","price":2.5,"aisle":null,"oos":false,"upc":"028400199636"},{"id":"lays-bbq","cat":"snacks","name":"Lay's Barbecue Potato Chips","size":"7.75 oz bag","price":2.5,"aisle":null,"oos":false,"upc":"028400199612"},{"id":"cheetos-puffs","cat":"snacks","name":"Cheetos Puffs Cheese Flavored Snacks","size":"8 oz bag","price":3.97,"aisle":null,"oos":false,"upc":"028400596688"},{"id":"cheetos-puffs-hot","cat":"snacks","name":"Cheetos Puffs Flamin' Hot Cheese Flavored Snacks","size":"8 oz bag","price":3.97,"aisle":null,"oos":false,"upc":"028400596695"},{"id":"smartfood","cat":"snacks","name":"Smartfood White Cheddar Popcorn","size":"9.75 oz bag","price":5.94,"aisle":null,"oos":false,"upc":"028400314138"},{"id":"skinnypop","cat":"snacks","name":"SkinnyPop Original Popcorn","size":"4.4 oz bag","price":3.47,"aisle":null,"oos":false,"upc":"850251004001"},{"id":"ritz","cat":"snacks","name":"Ritz Original Crackers","size":"13.7 oz box","price":3.97,"aisle":null,"oos":false,"upc":"044000031114"},{"id":"goldfish","cat":"snacks","name":"Goldfish Cheddar Crackers","size":"6.6 oz bag","price":2.87,"aisle":null,"oos":false,"upc":"014100085478"},{"id":"wheat-thins","cat":"snacks","name":"Wheat Thins Original Crackers","size":"8.5 oz box","price":3.97,"aisle":null,"oos":false,"upc":"044000069230"},{"id":"triscuit","cat":"snacks","name":"Triscuit Original Whole Grain Wheat Crackers","size":"8.5 oz box","price":3.97,"aisle":null,"oos":false,"upc":"044000050986"},{"id":"snyders-rods","cat":"snacks","name":"Snyder's of Hanover Pretzel Rods","size":"12 oz bag","price":3.24,"aisle":null,"oos":true,"upc":"077975034064"},{"id":"sunchips","cat":"snacks","name":"SunChips Harvest Cheddar Multigrain Snacks","size":"7 oz bag","price":4.48,"aisle":null,"oos":false,"upc":"028400147392"},{"id":"actii","cat":"snacks","name":"Act II Butter Lovers Microwave Popcorn","size":"6-count (2.75 oz bags)","price":3.67,"aisle":null,"oos":false,"upc":"076150232523"},{"id":"orville","cat":"snacks","name":"Orville Redenbacher's Movie Theater Butter Microwave Popcorn","size":"6-count (3.29 oz bags)","price":4.77,"aisle":null,"oos":false,"upc":null},{"id":"takis","cat":"snacks","name":"Takis Fuego Hot Chili Pepper & Lime Rolled Tortilla Chips","size":"9.9 oz sharing bag","price":4.08,"aisle":null,"oos":false,"upc":"757528008680"},{"id":"rold-gold","cat":"snacks","name":"Rold Gold Original Tiny Twists Pretzels","size":"16 oz bag","price":3.98,"aisle":null,"oos":false,"upc":"028400047685"},{"id":"chex-mix","cat":"snacks","name":"Chex Mix Traditional Multipack","size":"10-count, 17.5 oz total","price":5.97,"aisle":null,"oos":true,"upc":"016000476738"},{"id":"planters-honey","cat":"snacks","name":"Planters Honey Dry Roasted Peanuts","size":"16 oz resealable jar","price":2.98,"aisle":null,"oos":false,"upc":"029000073456"},{"id":"lays-multipack","cat":"snacks","name":"Lay's Classic Potato Chips, 1 oz bags multipack","size":"10-count, 10 oz total","price":6.47,"aisle":null,"oos":false,"upc":"028400679053"},{"id":"mms","cat":"candies","name":"M&M's Milk Chocolate Candy, Sharing Size","size":"10 oz bag","price":5.48,"aisle":11,"oos":false,"upc":"040000553830"},{"id":"skittles","cat":"candies","name":"Skittles Original Fruit Chewy Candy, Sharing Size","size":"15.6 oz bag","price":4.63,"aisle":11,"oos":false,"upc":"022000279705"},{"id":"reeses","cat":"candies","name":"Reese's Milk Chocolate Peanut Butter Cups, King Size","size":"2.8 oz pack","price":2.5,"aisle":11,"oos":false,"upc":"034000004805"},{"id":"hershey","cat":"candies","name":"Hershey's Milk Chocolate Bars","size":"6-pack of 1.55 oz bars","price":8.24,"aisle":11,"oos":false,"upc":"034000290055"},{"id":"sourpatch","cat":"candies","name":"Sour Patch Kids Soft & Chewy Candy","size":"8 oz bag","price":2.94,"aisle":12,"oos":false,"upc":"070462035964"},{"id":"haribo","cat":"candies","name":"Haribo Goldbears Gummi Candy","size":"10 oz bag","price":2.98,"aisle":12,"oos":true,"upc":"042238302556"},{"id":"kitkat","cat":"candies","name":"Kit Kat Milk Chocolate Wafer Candy, King Size","size":"3 oz bar","price":2.5,"aisle":null,"oos":false,"upc":"034000002290"},{"id":"starburst","cat":"candies","name":"Starburst Original Assorted Fruit Chews, Sharing Size","size":"15.6 oz bag","price":4.7,"aisle":null,"oos":false,"upc":"022000279774"},{"id":"snickers-share","cat":"candies","name":"Snickers Milk Chocolate Candy Bars, Share Size","size":"3.29 oz bar","price":2.78,"aisle":null,"oos":false,"upc":"040000002635"},{"id":"twix","cat":"candies","name":"Twix Milk Chocolate Caramel Cookie Candy Bars, Share Size","size":"3.02 oz pack","price":2.78,"aisle":null,"oos":false,"upc":"040000353874"},{"id":"mms-peanut","cat":"candies","name":"M&M's Peanut Milk Chocolate Candy, Sharing Size","size":"10.05 oz bag","price":5.48,"aisle":null,"oos":false,"upc":"040000579779"},{"id":"milkyway","cat":"candies","name":"Milky Way Milk Chocolate Candy Bar, Share Size","size":"3.63 oz bar","price":2.78,"aisle":null,"oos":false,"upc":"040000004011"},{"id":"skittles-berry","cat":"candies","name":"Skittles Wild Berry Chewy Candy, Sharing Size","size":"15.6 oz bag","price":4.63,"aisle":null,"oos":false,"upc":"022000279729"},{"id":"swedish-fish","cat":"candies","name":"Swedish Fish Soft & Chewy Gummy Candy","size":"8 oz bag","price":2.94,"aisle":null,"oos":true,"upc":"070462035988"},{"id":"reeses-pieces","cat":"candies","name":"Reese's Pieces Peanut Butter in a Crunchy Shell, Movie Theater Box","size":"4 oz box","price":1,"aisle":null,"oos":false,"upc":"034000114702"},{"id":"sourpatch-watermelon","cat":"candies","name":"Sour Patch Kids Watermelon Soft & Chewy Candy","size":"8 oz bag","price":2.94,"aisle":null,"oos":false,"upc":"070462036008"},{"id":"skittles-sour","cat":"candies","name":"Skittles Sour Chewy Candy, Share Size","size":"13.7 oz bag","price":4.63,"aisle":null,"oos":false,"upc":"022000297884"},{"id":"butterfinger","cat":"candies","name":"Butterfinger Full Size Candy Bars","size":"6-count, 1.9 oz each","price":6.63,"aisle":null,"oos":false,"upc":null},{"id":"hershey-single","cat":"candies","name":"Hershey's Milk Chocolate Full Size Candy Bar (single)","size":"1.55 oz bar","price":1.82,"aisle":null,"oos":false,"upc":"034000002405"},{"id":"jolly-rancher","cat":"candies","name":"Jolly Rancher Original Fruit Flavored Hard Candy","size":"7 oz bag","price":3.48,"aisle":null,"oos":false,"upc":"010700702302"},{"id":"twizzlers","cat":"candies","name":"Twizzlers Twists Strawberry Licorice-Style Chewy Candy","size":"16 oz bag","price":4.62,"aisle":null,"oos":false,"upc":"034000560028"},{"id":"nerds-rainbow","cat":"candies","name":"NERDS Gummy Clusters, Rainbow","size":"5 oz bag","price":2.5,"aisle":null,"oos":false,"upc":"079200049065"},{"id":"haribo-snakes-8","cat":"candies","name":"HARIBO Twin Snakes Gummies, Sweet & Sour","size":"8 oz bag","price":2.77,"aisle":null,"oos":true,"upc":"042238723894"},{"id":"musketeers","cat":"candies","name":"3 Musketeers Milk Chocolate Bars","size":"6-count, 1.92 oz each","price":7.97,"aisle":null,"oos":false,"upc":null},{"id":"hershey-cnc","cat":"candies","name":"Hershey's Cookies 'n' Creme Full Size Candy Bar","size":"1.55 oz bar","price":1.82,"aisle":null,"oos":false,"upc":"034000002399"},{"id":"starburst-sour","cat":"candies","name":"Starburst Sour Fruit Chews, Sharing Size","size":"15.6 oz bag","price":4.7,"aisle":null,"oos":false,"upc":"022000330550"},{"id":"starburst-favereds","cat":"candies","name":"Starburst FaveReds Fruit Chews, Sharing Size","size":"15.6 oz bag","price":4.7,"aisle":null,"oos":false,"upc":"022000280077"},{"id":"snickers-almond","cat":"candies","name":"Snickers Almond Milk Chocolate Bar, Share Size","size":"3.23 oz bar","price":2.78,"aisle":null,"oos":false,"upc":"040000531845"},{"id":"mms-fun","cat":"candies","name":"M&M's Fun Size Milk Chocolate Candy","size":"10.53 oz bag","price":5.97,"aisle":null,"oos":true,"upc":"040000505969"},{"id":"mars-fun","cat":"candies","name":"Mars Fun Size Candy Variety","size":"10.39 oz bag","price":5.97,"aisle":null,"oos":true,"upc":"040000599159"},{"id":"whoppers","cat":"candies","name":"Whoppers Malted Milk Balls, Movie Theater Box","size":"5 oz box","price":1,"aisle":null,"oos":false,"upc":"010700024404"},{"id":"sourpatch-box","cat":"candies","name":"Sour Patch Kids theater box","size":"3.5 oz","price":1,"aisle":null,"oos":false,"upc":"070462098358"},{"id":"skittles-box","cat":"candies","name":"Skittles Original theater box","size":"3.5 oz","price":1.48,"aisle":null,"oos":false,"upc":"022000288585"},{"id":"milkyway-midnight","cat":"candies","name":"Milky Way Midnight Dark Chocolate Bar, Share Size","size":"2.83 oz","price":2.78,"aisle":null,"oos":false,"upc":"040000504054"},{"id":"snickers-6pack","cat":"candies","name":"Snickers Full Size 6-pack","size":"11.16 oz","price":7.97,"aisle":null,"oos":false,"upc":"040000443278"},{"id":"nerds-berry","cat":"candies","name":"NERDS Gummy Clusters Very Berry","size":"5 oz","price":2.5,"aisle":null,"oos":false,"upc":"079200060671"},{"id":"haribo-snakes-4","cat":"candies","name":"HARIBO Twin Snakes","size":"4 oz bag","price":1.32,"aisle":null,"oos":false,"upc":"042238340923"},{"id":"coke12","cat":"drinks","name":"Coca-Cola Soda","size":"12 x 12 oz cans","price":8.12,"aisle":9,"oos":false,"upc":"049000028904"},{"id":"pepsi12","cat":"drinks","name":"Pepsi Soda","size":"12 x 12 oz cans","price":7.77,"aisle":9,"oos":false,"upc":"012000000164"},{"id":"drpepper","cat":"drinks","name":"Dr Pepper Soda","size":"2 L bottle","price":1.97,"aisle":9,"oos":false,"upc":"078000082463"},{"id":"gatorade","cat":"drinks","name":"Gatorade Thirst Quencher, Cool Blue","size":"8 x 20 fl oz bottles","price":7.47,"aisle":10,"oos":false,"upc":"052000208443"},{"id":"monster","cat":"drinks","name":"Monster Energy Drink","size":"16 fl oz can","price":2.88,"aisle":10,"oos":false,"upc":"070847811169"},{"id":"dasani","cat":"drinks","name":"Dasani Purified Water","size":"32 x 16.9 oz bottles","price":5.98,"aisle":10,"oos":false,"upc":"049000048056"},{"id":"sprite-2l","cat":"drinks","name":"Sprite Lemon-Lime Caffeine Free Soda","size":"2 L bottle","price":1.97,"aisle":null,"oos":false,"upc":"049000050158"},{"id":"coke-2l","cat":"drinks","name":"Coca-Cola Soda","size":"2 L bottle","price":1.97,"aisle":null,"oos":false,"upc":"049000050103"},{"id":"cokezero-2l","cat":"drinks","name":"Coca-Cola Zero Sugar Soda","size":"2 L bottle","price":1.97,"aisle":null,"oos":false,"upc":"049000050141"},{"id":"pepsi-2l","cat":"drinks","name":"Pepsi Cola Soda","size":"2 L bottle","price":1.97,"aisle":null,"oos":false,"upc":"012000002304"},{"id":"dietpepsi-2l","cat":"drinks","name":"Diet Pepsi Cola Soda","size":"2 L bottle","price":1.97,"aisle":null,"oos":false,"upc":"012000171765"},{"id":"fanta-2l","cat":"drinks","name":"Fanta Orange Soda","size":"2 L bottle","price":1.72,"aisle":null,"oos":false,"upc":"049000050257"},{"id":"sunkist-2l","cat":"drinks","name":"Sunkist Orange Soda","size":"2 L bottle","price":1.97,"aisle":null,"oos":false,"upc":"078000113464"},{"id":"canadadry-2l","cat":"drinks","name":"Canada Dry Ginger Ale (caffeine free)","size":"2 L bottle","price":1.97,"aisle":null,"oos":true,"upc":"078000152463"},{"id":"sprite-12","cat":"drinks","name":"Sprite Lemon-Lime Soda, fridge pack cans","size":"12 x 12 oz","price":8.12,"aisle":null,"oos":false,"upc":"049000028928"},{"id":"mtndew-12","cat":"drinks","name":"Mountain Dew Original Soda","size":"12 x 12 oz cans","price":7.77,"aisle":null,"oos":false,"upc":"012000809965"},{"id":"dietcoke-12","cat":"drinks","name":"Diet Coke Soda, fridge pack cans","size":"12 x 12 oz","price":8.12,"aisle":null,"oos":false,"upc":"049000028911"},{"id":"drpepper-12","cat":"drinks","name":"Dr Pepper Soda","size":"12 x 12 oz cans","price":8.12,"aisle":null,"oos":false,"upc":"078000082166"},{"id":"coke-20","cat":"drinks","name":"Coca-Cola Soda","size":"20 fl oz bottle","price":2.48,"aisle":null,"oos":false,"upc":"049000000443"},{"id":"sprite-20","cat":"drinks","name":"Sprite Lemon-Lime Soda","size":"20 fl oz bottle","price":2.48,"aisle":null,"oos":false,"upc":"049000007640"},{"id":"pepsi-20","cat":"drinks","name":"Pepsi Cola Soda","size":"20 fl oz bottle","price":2.58,"aisle":null,"oos":false,"upc":"012000001291"},{"id":"powerade-berry","cat":"drinks","name":"POWERADE Mountain Berry Blast","size":"28 fl oz bottle","price":1.48,"aisle":null,"oos":false,"upc":"049000079357"},{"id":"powerade-orange","cat":"drinks","name":"POWERADE Orange","size":"28 fl oz bottle","price":1.48,"aisle":null,"oos":false,"upc":"049000079364"},{"id":"gatorade-variety","cat":"drinks","name":"Gatorade Variety Pack (Fruit Punch, Glacier Cherry, Cool Blue)","size":"18 x 12 fl oz bottles","price":12.68,"aisle":null,"oos":true,"upc":"052000123258"},{"id":"bodyarmor-dragonfruit","cat":"drinks","name":"BODYARMOR Lyte Dragonfruit Berry","size":"16 fl oz bottle","price":1.37,"aisle":null,"oos":false,"upc":"810113830216"},{"id":"bodyarmor-peach","cat":"drinks","name":"BODYARMOR Lyte Peach Mango","size":"6 x 16 fl oz bottles","price":6.74,"aisle":null,"oos":true,"upc":"810113833309"},{"id":"vitaminwater","cat":"drinks","name":"vitaminwater Power-C Dragonfruit","size":"20 fl oz bottle","price":1.88,"aisle":null,"oos":false,"upc":"786162010001"},{"id":"propel","cat":"drinks","name":"Propel Zero Grape Electrolyte Water","size":"20 fl oz bottle","price":1.68,"aisle":null,"oos":true,"upc":"052000707793"},{"id":"monster-ultra","cat":"drinks","name":"Monster Energy Zero Ultra (sugar free)","size":"16 fl oz can","price":2.88,"aisle":null,"oos":true,"upc":"070847012474"},{"id":"redbull","cat":"drinks","name":"Red Bull Energy Drink","size":"8.4 fl oz can","price":2.64,"aisle":null,"oos":false,"upc":"611269991000"},{"id":"celsius","cat":"drinks","name":"CELSIUS Sparkling Orange Energy Drink","size":"12 fl oz can","price":2.47,"aisle":null,"oos":false,"upc":"889392000313"},{"id":"gv-water","cat":"drinks","name":"Great Value Purified Drinking Water","size":"24 x 16.9 oz bottles","price":3.97,"aisle":null,"oos":false,"upc":null},{"id":"aquafina","cat":"drinks","name":"Aquafina Purified Drinking Water","size":"24 x 16.9 oz bottles","price":5.97,"aisle":null,"oos":true,"upc":"012000504044"},{"id":"tropicana","cat":"drinks","name":"Tropicana Pure Premium Orange Juice, No Pulp","size":"46 fl oz bottle","price":3.88,"aisle":null,"oos":false,"upc":"048500205716"},{"id":"minute-maid","cat":"drinks","name":"Minute Maid Lemonade","size":"59 fl oz carton","price":1.5,"aisle":null,"oos":true,"upc":"025000047480"},{"id":"arizona","cat":"drinks","name":"AriZona Green Tea with Ginseng & Honey","size":"22 fl oz can","price":0.98,"aisle":null,"oos":false,"upc":"613008756420"},{"id":"lays-salt-vinegar","cat":"snacks","name":"Lay's Salt & Vinegar Potato Chips","size":"7.75 oz bag","price":2.5,"aisle":null,"oos":false,"upc":"028400200608"},{"id":"pringles-cheddar-sc","cat":"snacks","name":"Pringles Cheddar and Sour Cream Potato Crisps","size":"5.5 oz canister","price":2.38,"aisle":null,"oos":false,"upc":null},{"id":"sunchips-salsa","cat":"snacks","name":"SunChips Garden Salsa Whole Grain Snacks","size":"7 oz bag","price":4.48,"aisle":null,"oos":false,"upc":"028400147408"},{"id":"starburst-all-pink","cat":"candies","name":"Starburst All Pink Fruit Chews","size":"Sharing Size, 15.6 oz bag","price":4.7,"aisle":null,"oos":true,"upc":"022000280152"},{"id":"life-savers","cat":"candies","name":"Life Savers Hard Candy Fruit Variety","size":"Sharing Size, 14.5 oz bag, 108 Ct","price":4.88,"aisle":null,"oos":false,"upc":"022000280244"},{"id":"mike-and-ike","cat":"candies","name":"Mike and Ike Original Fruits Candy","size":"4.25 oz theater box","price":1,"aisle":null,"oos":false,"upc":"070970475337"},{"id":"nerds-8oz","cat":"candies","name":"NERDS Gummy Clusters, Rainbow","size":"8 oz resealable bag","price":3.97,"aisle":null,"oos":false,"upc":"041420048548"},{"id":"aw-zero-sugar","cat":"drinks","name":"A&W Zero Sugar Root Beer Soda Pop","size":"2 L Bottle","price":1.97,"aisle":null,"oos":true,"upc":"078000053463"},{"id":"seven-up-2l","cat":"drinks","name":"7UP Caffeine Free Lemon Lime Soda Pop","size":"2 L Bottle","price":2.68,"aisle":null,"oos":false,"upc":"078000000344"},{"id":"coke-cherry-2l","cat":"drinks","name":"Coca-Cola Cherry Soda Pop Bottle","size":"2 Liters","price":1.97,"aisle":null,"oos":true,"upc":"049000050165"},{"id":"starry-2l","cat":"drinks","name":"Starry Lemon Lime Soda Pop","size":"2 Liter Bottle","price":2.97,"aisle":null,"oos":true,"upc":"012000221477"},{"id":"mm-fruit-punch","cat":"drinks","name":"Minute Maid Fruit Punch Juice Drink Carton","size":"59 fl oz","price":1.97,"aisle":null,"oos":false,"upc":"025000047725"},{"id":"mm-tropical-punch","cat":"drinks","name":"Minute Maid Tropical Punch Juice Drink Carton","size":"59 fl oz","price":1.97,"aisle":null,"oos":false,"upc":"025000047695"},{"id":"mm-oj-pulp-free","cat":"drinks","name":"Minute Maid Pulp Free Orange Juice Carton","size":"59 fl oz","price":4.47,"aisle":null,"oos":false,"upc":"025000047893"},{"id":"mm-strawberry-lemonade","cat":"drinks","name":"Minute Maid Strawberry Lemonade Carton","size":"59 fl oz","price":1.97,"aisle":null,"oos":false,"upc":"025000019708"},{"id":"mm-berry-punch","cat":"drinks","name":"Minute Maid Berry Punch Juice Carton","size":"59 fl oz","price":1.97,"aisle":null,"oos":false,"upc":"025000047664"},{"id":"mm-peach-punch","cat":"drinks","name":"Minute Maid Peach Punch Juice Drink Carton","size":"59 fl oz","price":1.97,"aisle":null,"oos":false,"upc":"025000049484"},{"id":"mm-watermelon","cat":"drinks","name":"Minute Maid Watermelon Juice Drink Carton","size":"59 fl oz","price":1.97,"aisle":null,"oos":false,"upc":"025000048111"},{"id":"milk-gv2-half","cat":"drinks","name":"Great Value 2% Reduced Fat Milk","size":"Half Gallon, 64 fl oz","price":2.37,"aisle":null,"oos":false,"upc":"078742352015"},{"id":"milk-gv2-gal","cat":"drinks","name":"Great Value 2% Reduced Fat Milk","size":"Gallon, 128 fl oz","price":3.96,"aisle":null,"oos":false,"upc":"078742159041"},{"id":"milk-gv1-half","cat":"drinks","name":"Great Value 1% Low-Fat Milk","size":"Half Gallon, 64 fl oz","price":2.37,"aisle":null,"oos":false,"upc":"078742022864"},{"id":"milk-gv1-gal","cat":"drinks","name":"Great Value 1% Low-Fat Milk","size":"Gallon, 128 fl oz","price":3.96,"aisle":null,"oos":false,"upc":"078742351889"},{"id":"milk-gvwhole-half","cat":"drinks","name":"Great Value Whole Vitamin D Milk","size":"Half Gallon, 64 fl oz","price":2.37,"aisle":null,"oos":false,"upc":"078742159096"},{"id":"milk-almondbreeze","cat":"drinks","name":"Almond Breeze Unsweetened Original Almondmilk","size":"Half Gallon, 64 fl oz","price":3.67,"aisle":null,"oos":false,"upc":"041570056707"},{"id":"milk-silk-soy","cat":"drinks","name":"Silk Original Soy Milk","size":"Half Gallon, 64 fl oz","price":4.57,"aisle":null,"oos":false,"upc":"025293600393"},{"id":"milk-gv-org2-half","cat":"drinks","name":"Great Value Organic 2% Reduced Fat Milk","size":"Half Gallon, 64 fl oz","price":3.97,"aisle":null,"oos":false,"upc":"078742020518"},{"id":"milk-gv-lf2-half","cat":"drinks","name":"Great Value Lactose Free 2% Reduced Fat Milk","size":"Half Gallon, 64 fl oz","price":3.08,"aisle":null,"oos":false,"upc":"078742086767"},{"id":"milk-gv-org1-half","cat":"drinks","name":"Great Value Organic 1% Low-Fat Milk","size":"Half Gallon, 64 fl oz","price":3.97,"aisle":null,"oos":false,"upc":"078742072852"},{"id":"doritos-protein-nacho","cat":"snacks","name":"Doritos Protein Nacho Cheese","size":"9.25 oz bag","price":3.97,"aisle":null,"oos":false,"upc":null},{"id":"doritos-dinamita","cat":"snacks","name":"Doritos Dinamita Chile Limon","size":"9.25 oz bag","price":3.97,"aisle":null,"oos":false,"upc":"028400009850"},{"id":"doritos-salsa-verde","cat":"snacks","name":"Doritos Salsa Verde","size":"9.25 oz bag","price":3.97,"aisle":null,"oos":false,"upc":"028400516327"},{"id":"lays-honey-bbq","cat":"snacks","name":"Lay's Honey BBQ Potato Chips","size":"7.75 oz bag","price":2.5,"aisle":null,"oos":false,"upc":"028400200684"},{"id":"lays-poppables","cat":"snacks","name":"Lay's Poppables Sea Salt Potato Snacks","size":"5 oz bag","price":2.5,"aisle":null,"oos":false,"upc":"028400637718"},{"id":"cheetos-flamin","cat":"snacks","name":"Cheetos Crunchy Flamin' Hot Cheese Flavored Snacks","size":"8.5 oz bag","price":3.97,"aisle":null,"oos":false,"upc":"028400589895"},{"id":"sunchips-french-onion","cat":"snacks","name":"SunChips French Onion Whole Grain Snacks","size":"7 oz bag","price":4.48,"aisle":null,"oos":false,"upc":"028400152242"},{"id":"sunchips-honey-bbq","cat":"snacks","name":"SunChips Honey BBQ Whole Grain Snacks","size":"7 oz bag","price":4.48,"aisle":null,"oos":false,"upc":"028400762373"},{"id":"sunchips-original","cat":"snacks","name":"SunChips Original Whole Grain Snacks","size":"7 oz bag","price":4.48,"aisle":null,"oos":false,"upc":"028400147415"},{"id":"takis-blue-heat","cat":"snacks","name":"Takis Blue Heat Hot Chili Pepper Rolled Tortilla Chips","size":"9.9 oz bag","price":4.08,"aisle":null,"oos":false,"upc":"757528037475"},{"id":"takis-hot-nuts","cat":"snacks","name":"Takis Hot Nuts Flare","size":"9.9 oz bag","price":4.08,"aisle":null,"oos":false,"upc":null},{"id":"takis-intense-nacho","cat":"snacks","name":"Takis Intense Nacho Rolled Tortilla Chips","size":"9.9 oz bag","price":4.08,"aisle":null,"oos":false,"upc":"757528045272"},{"id":"chex-mix-cheddar","cat":"snacks","name":"Chex Mix Cheddar","size":"13.5 oz bag","price":3.46,"aisle":null,"oos":false,"upc":"016000206984"},{"id":"chex-mix-tub","cat":"snacks","name":"Chex Mix Traditional Tub","size":"20 oz tub","price":7.47,"aisle":null,"oos":false,"upc":"016000229686"},{"id":"snyders-mini","cat":"snacks","name":"Snyder's of Hanover Mini Pretzels","size":"16 oz bag","price":3.24,"aisle":null,"oos":false,"upc":null},{"id":"snyders-sticks","cat":"snacks","name":"Snyder's of Hanover Pretzel Sticks","size":"16 oz bag","price":3.24,"aisle":null,"oos":false,"upc":"077975080092"},{"id":"planters-mixed-nuts","cat":"snacks","name":"Planters Deluxe Mixed Nuts","size":"10.3 oz canister","price":5.48,"aisle":null,"oos":false,"upc":"029000016651"},{"id":"planters-honey-roasted","cat":"snacks","name":"Planters Honey Roasted Peanuts","size":"16 oz canister","price":2.98,"aisle":null,"oos":false,"upc":"029000073456"},{"id":"ritz-pb","cat":"snacks","name":"Ritz Peanut Butter Sandwich Crackers","size":"8-count pack","price":3.96,"aisle":null,"oos":false,"upc":"044000882105"},{"id":"ritz-cheese","cat":"snacks","name":"Ritz Cheese Sandwich Crackers","size":"8-count pack","price":3.96,"aisle":null,"oos":false,"upc":"044000882112"},{"id":"goldfish-colors","cat":"snacks","name":"Goldfish Colors Cheddar Crackers","size":"6.6 oz bag","price":2.87,"aisle":null,"oos":false,"upc":"014100085393"},{"id":"triscuit-rosemary","cat":"snacks","name":"Triscuit Rosemary & Olive Oil Whole Grain Wheat Crackers","size":"8.5 oz box","price":3.97,"aisle":null,"oos":false,"upc":"044000051013"},{"id":"wheat-thins-tomato-basil","cat":"snacks","name":"Wheat Thins Tomato Basil Crackers","size":"8.5 oz box","price":3.97,"aisle":null,"oos":false,"upc":null},{"id":"skittles-popd","cat":"candies","name":"Skittles POP'd Original Freeze Dried Candy","size":"5.5 oz bag","price":5.96,"aisle":null,"oos":false,"upc":"022000301253"},{"id":"skittles-gummies","cat":"candies","name":"Skittles Gummies Original","size":"5.8 oz bag","price":4.63,"aisle":null,"oos":true,"upc":"022000285942"},{"id":"starburst-minis","cat":"candies","name":"Starburst Minis Original Fruit Chews","size":"8 oz bag","price":4.7,"aisle":null,"oos":true,"upc":"022000014702"},{"id":"starburst-full","cat":"candies","name":"Starburst Original Fruit Chews, Full Size","size":"2.07 oz bar","price":1.57,"aisle":null,"oos":false,"upc":"040000000518"},{"id":"snickers-pecan","cat":"candies","name":"Snickers Pecan Milk Chocolate Bar","size":"2.82 oz bar","price":2.78,"aisle":null,"oos":false,"upc":"040000595335"},{"id":"snickers-crunchy-pb","cat":"candies","name":"Snickers Crunchy Peanut Butter Squared","size":"2.82 oz bar","price":2.78,"aisle":null,"oos":false,"upc":null},{"id":"snickers-xtreme","cat":"candies","name":"Snickers Xtreme Milk Chocolate Bar","size":"2.82 oz bar","price":2.78,"aisle":null,"oos":false,"upc":"040000641674"},{"id":"milkyway-caramel","cat":"candies","name":"Milky Way All Caramel Milk Chocolate Bar","size":"3.11 oz bar","price":2.78,"aisle":null,"oos":false,"upc":"040000641506"},{"id":"twix-bits","cat":"candies","name":"Twix Bits Milk Chocolate Caramel Cookie Bites","size":"2.83 oz bag","price":2.78,"aisle":null,"oos":false,"upc":"040000641254"},{"id":"reeses-big-cup","cat":"candies","name":"Reese's Big Cup Milk Chocolate Peanut Butter Cup, King Size","size":"King Size pack","price":2.5,"aisle":null,"oos":false,"upc":"034000430956"},{"id":"reeses-take5","cat":"candies","name":"Reese's Take 5 King Size","size":"King Size pack","price":2.5,"aisle":null,"oos":true,"upc":"034000001354"},{"id":"kitkat-full","cat":"candies","name":"Kit Kat Milk Chocolate Wafer Candy, Full Size","size":"1.5 oz bar","price":1.82,"aisle":null,"oos":false,"upc":"034000002467"},{"id":"nerds-3oz","cat":"candies","name":"NERDS Gummy Clusters, Rainbow","size":"3 oz box","price":1,"aisle":null,"oos":false,"upc":"079200049034"},{"id":"nerds-185oz","cat":"candies","name":"NERDS Gummy Clusters, Rainbow","size":"18.5 oz bag","price":7.97,"aisle":null,"oos":false,"upc":"079200055233"},{"id":"milk-duds","cat":"candies","name":"Milk Duds Chocolate Covered Caramels, Movie Theater Box","size":"5 oz box","price":1,"aisle":null,"oos":false,"upc":"010700021526"},{"id":"haribo-8oz","cat":"candies","name":"Haribo Goldbears Gummi Candy","size":"8 oz bag","price":2.77,"aisle":null,"oos":false,"upc":"042238302815"},{"id":"haribo-snakes-288","cat":"candies","name":"HARIBO Twin Snakes Gummies, Sweet & Sour","size":"28.8 oz bag","price":7.97,"aisle":null,"oos":false,"upc":"042238340985"},{"id":"sourpatch-4oz","cat":"candies","name":"Sour Patch Kids Soft & Chewy Candy","size":"4 oz bag","price":1,"aisle":null,"oos":true,"upc":"070462433616"},{"id":"lifesavers-wintogreen","cat":"candies","name":"Life Savers Wint-O-Green Mints","size":"3.3 oz bag","price":1,"aisle":null,"oos":false,"upc":null},{"id":"mike-and-ike-typhoon","cat":"candies","name":"Mike and Ike Tropical Typhoon Candy","size":"4.25 oz theater box","price":1,"aisle":null,"oos":true,"upc":"070970475351"},{"id":"mm-oj-original","cat":"drinks","name":"Minute Maid Orange Juice","size":"59 fl oz","price":4.47,"aisle":null,"oos":false,"upc":"025000047862"},{"id":"mm-lemonade-20oz","cat":"drinks","name":"Minute Maid Lemonade","size":"20 fl oz bottle","price":2.48,"aisle":null,"oos":false,"upc":"025000058011"},{"id":"mm-zero-fruit-punch","cat":"drinks","name":"Minute Maid Zero Sugar Fruit Punch","size":"59 fl oz","price":1.97,"aisle":null,"oos":false,"upc":null},{"id":"mm-zero-pink-lemonade","cat":"drinks","name":"Minute Maid Zero Sugar Pink Lemonade","size":"59 fl oz","price":1.97,"aisle":null,"oos":false,"upc":null},{"id":"mm-strawberry-lemonade-12oz","cat":"drinks","name":"Minute Maid Strawberry Lemonade","size":"12 fl oz","price":1.97,"aisle":null,"oos":false,"upc":null},{"id":"mm-fruit-punch-12oz","cat":"drinks","name":"Minute Maid Fruit Punch","size":"12 fl oz","price":1.97,"aisle":null,"oos":false,"upc":"025000058196"},{"id":"mm-peach-punch-12oz","cat":"drinks","name":"Minute Maid Peach Punch","size":"12 fl oz","price":1.97,"aisle":null,"oos":false,"upc":null},{"id":"milk-gv-choc1-half","cat":"drinks","name":"Great Value 1% Chocolate Milk","size":"Half Gallon, 64 fl oz","price":2.52,"aisle":null,"oos":false,"upc":"078742006505"},{"id":"milk-gv-fatfree-half","cat":"drinks","name":"Great Value Fat Free Milk","size":"Half Gallon, 64 fl oz","price":2.37,"aisle":null,"oos":false,"upc":null},{"id":"milk-gv-orgskim-half","cat":"drinks","name":"Great Value Organic Skim Milk","size":"Half Gallon, 64 fl oz","price":3.97,"aisle":null,"oos":false,"upc":null},{"id":"milk-gv-lfwhole-half","cat":"drinks","name":"Great Value Lactose Free Whole Milk","size":"Half Gallon, 64 fl oz","price":3.08,"aisle":null,"oos":false,"upc":"078742086743"},{"id":"milk-fairlife2-52oz","cat":"drinks","name":"fairlife 2% Reduced Fat Ultra-Filtered Milk","size":"52 fl oz","price":5.32,"aisle":null,"oos":false,"upc":"856312002771"},{"id":"milk-pet2-half","cat":"drinks","name":"PET Dairy 2% Reduced Fat Milk","size":"Half Gallon, 64 fl oz","price":3.33,"aisle":null,"oos":false,"upc":"087932600515"},{"id":"milk-a2whole-59oz","cat":"drinks","name":"a2 Whole Milk","size":"59 fl oz","price":4.37,"aisle":null,"oos":false,"upc":"813267020007"},{"id":"milk-bettergoods-almond","cat":"drinks","name":"bettergoods Plant-Based Unsweetened Original Almond Milk","size":"Half Gallon, 64 fl oz","price":2.54,"aisle":null,"oos":false,"upc":"194346193882"},{"id":"milk-almondbreeze-vanilla","cat":"drinks","name":"Almond Breeze Unsweetened Vanilla Almondmilk","size":"64 fl oz","price":3.67,"aisle":null,"oos":false,"upc":"041570056189"},{"id":"milk-almondbreeze-orig","cat":"drinks","name":"Almond Breeze Original Almondmilk","size":"Half Gallon, 64 fl oz","price":3.67,"aisle":null,"oos":false,"upc":"041570052440"},{"id":"milk-silk-unsweet-almond","cat":"drinks","name":"Silk Unsweet Almond Milk","size":"Half Gallon, 64 fl oz","price":3.74,"aisle":null,"oos":false,"upc":"025293001497"},{"id":"dietcoke-2l","cat":"drinks","name":"Diet Coke Soda","size":"2 L bottle","price":1.97,"aisle":null,"oos":false,"upc":"049000050110"},{"id":"mtndew-2l","cat":"drinks","name":"Mountain Dew Original Soda","size":"2 L bottle","price":1.97,"aisle":null,"oos":false,"upc":"012000002335"},{"id":"sprite-cranberry-2l","cat":"drinks","name":"Sprite Winter Spiced Cranberry Soda","size":"2 L bottle","price":1.97,"aisle":null,"oos":false,"upc":"049000081152"},{"id":"sprite-zero-2l","cat":"drinks","name":"Sprite Zero Sugar Lemon-Lime Soda","size":"2 L bottle","price":1.97,"aisle":null,"oos":false,"upc":"049000050172"},{"id":"fanta-strawberry-2l","cat":"drinks","name":"Fanta Strawberry Soda","size":"2 L bottle","price":1.72,"aisle":null,"oos":false,"upc":"049000050271"},{"id":"fanta-pineapple-2l","cat":"drinks","name":"Fanta Pineapple Soda","size":"2 L bottle","price":1.72,"aisle":null,"oos":false,"upc":"049000050264"},{"id":"coke-cherry-20","cat":"drinks","name":"Coca-Cola Cherry Soda","size":"20 fl oz bottle","price":2.48,"aisle":null,"oos":false,"upc":"049000018011"},{"id":"coke-12oz-can","cat":"drinks","name":"Coca-Cola Soda","size":"12 fl oz can","price":1.22,"aisle":null,"oos":false,"upc":"049000006346"},{"id":"dietpepsi-12","cat":"drinks","name":"Diet Pepsi Cola Soda","size":"12 x 12 oz cans","price":7.77,"aisle":null,"oos":false,"upc":"012000161070"},{"id":"pepsi-zero-12","cat":"drinks","name":"Pepsi Zero Sugar Soda","size":"12 x 12 oz cans","price":7.77,"aisle":null,"oos":false,"upc":"012000018794"},{"id":"gv-dr-thunder-2l","cat":"drinks","name":"Great Value Dr Thunder Soda","size":"2 L bottle","price":1,"aisle":null,"oos":false,"upc":"078742429540"},{"id":"schweppes-cran-rasp-2l","cat":"drinks","name":"Schweppes Cranberry Raspberry Ginger Ale","size":"2 L bottle","price":1.97,"aisle":null,"oos":false,"upc":"078000394160"},{"id":"sundrop-2l","cat":"drinks","name":"Sun Drop Citrus Soda","size":"2 L bottle","price":1.97,"aisle":null,"oos":false,"upc":"078000230468"},{"id":"aquafina-32","cat":"drinks","name":"Aquafina Purified Drinking Water","size":"32 x 16.9 oz bottles","price":7.47,"aisle":null,"oos":false,"upc":"012000013119"},{"id":"gv-spring-water","cat":"drinks","name":"Great Value Spring Water","size":"24 x 16.9 oz bottles","price":3.97,"aisle":null,"oos":false,"upc":null},{"id":"gatorade-blue-28","cat":"drinks","name":"Gatorade Thirst Quencher, Cool Blue","size":"28 fl oz bottle","price":1.97,"aisle":null,"oos":false,"upc":"052000135176"},{"id":"gatorade-punch-20","cat":"drinks","name":"Gatorade Thirst Quencher, Fruit Punch","size":"20 fl oz bottle","price":1.97,"aisle":null,"oos":true,"upc":"052000328660"},{"id":"gatorade-zero-12","cat":"drinks","name":"Gatorade Zero Cool Blue","size":"12 x 12 fl oz bottles","price":8.97,"aisle":null,"oos":true,"upc":"052000047103"},{"id":"powerade-punch","cat":"drinks","name":"POWERADE Fruit Punch","size":"28 fl oz bottle","price":1.48,"aisle":null,"oos":false,"upc":"049000079388"},{"id":"powerade-lemon-lime","cat":"drinks","name":"POWERADE Lemon Lime","size":"28 fl oz bottle","price":1.48,"aisle":null,"oos":false,"upc":"049000079371"},{"id":"powerade-zero-berry","cat":"drinks","name":"POWERADE Zero Mixed Berry","size":"28 fl oz bottle","price":1.48,"aisle":null,"oos":false,"upc":"049000079326"},{"id":"bodyarmor-berry-punch","cat":"drinks","name":"BODYARMOR Lyte Berry Punch","size":"16 fl oz bottle","price":1.37,"aisle":null,"oos":false,"upc":"858176002904"},{"id":"bodyarmor-peach-single","cat":"drinks","name":"BODYARMOR Lyte Peach Mango","size":"16 fl oz bottle","price":1.37,"aisle":null,"oos":false,"upc":"858176002270"},{"id":"bodyarmor-12pack","cat":"drinks","name":"BODYARMOR Sports Drink","size":"12 x 12 fl oz bottles","price":8.48,"aisle":null,"oos":false,"upc":null},{"id":"vitaminwater-xxx","cat":"drinks","name":"vitaminwater XXX Acai-Blueberry-Pomegranate","size":"20 fl oz bottle","price":1.88,"aisle":null,"oos":false,"upc":"786162120328"},{"id":"monster-blue-hawaiian","cat":"drinks","name":"Monster Energy Ultra Blue Hawaiian","size":"16 fl oz can","price":2.88,"aisle":null,"oos":false,"upc":"070847898245"},{"id":"monster-strawberry-dreams","cat":"drinks","name":"Monster Energy Ultra Strawberry Dreams","size":"16 fl oz can","price":2.88,"aisle":null,"oos":false,"upc":"070847891857"},{"id":"monster-wild-passion","cat":"drinks","name":"Monster Energy Ultra Wild Passion","size":"16 fl oz can","price":2.88,"aisle":null,"oos":false,"upc":"070847899488"},{"id":"monster-punk-punch","cat":"drinks","name":"Monster Energy Ultra Punk Punch","size":"16 fl oz can","price":2.88,"aisle":null,"oos":false,"upc":"070847899617"},{"id":"monster-4pack","cat":"drinks","name":"Monster Energy Drink","size":"4 x 16 fl oz cans","price":7.97,"aisle":null,"oos":false,"upc":"070847811176"},{"id":"redbull-sugarfree","cat":"drinks","name":"Red Bull Sugarfree Energy Drink","size":"8.4 fl oz can","price":2.64,"aisle":null,"oos":false,"upc":"611269101713"},{"id":"redbull-watermelon","cat":"drinks","name":"Red Bull Red Edition Watermelon Energy Drink","size":"8.4 fl oz can","price":2.64,"aisle":null,"oos":false,"upc":"611269331240"},{"id":"redbull-12oz","cat":"drinks","name":"Red Bull Energy Drink","size":"12 fl oz can","price":3.14,"aisle":null,"oos":false,"upc":"611269818994"},{"id":"celsius-peach","cat":"drinks","name":"CELSIUS Sparkling Peach Vibe Energy Drink","size":"12 fl oz can","price":2.47,"aisle":null,"oos":false,"upc":"889392010190"},{"id":"celsius-watermelon","cat":"drinks","name":"CELSIUS Sparkling Watermelon Energy Drink","size":"12 fl oz can","price":2.47,"aisle":null,"oos":false,"upc":"889392003628"},{"id":"celsius-4pack","cat":"drinks","name":"CELSIUS Sparkling Orange Energy Drink","size":"4 x 12 fl oz cans","price":9.47,"aisle":null,"oos":false,"upc":"889392000412"}]
 var BUILD_VERSION = "browser v1 · Dec 2, 2026";
@@ -767,7 +773,8 @@ var nav = {
   route: null, routeSteps: [], routeFetchedAt: 0, routeFetching: false,
   trailCut: 0, lastChimeFor: {}, lastVoiceFor: {},
   stopSigns: [], curveWarned: false, stopWarned: false, stoppedAt: 0,
-  locTimer: null, gpsWatch: null, raf: null, tiles: {}
+  locTimer: null, gpsWatch: null, raf: null, tiles: {},
+  tz: null, _rafPending: false, dotEl: null, arrowEl: null, pinEl: null, routePath: null
 };
 function lonLatToTile(lng, lat, z){
   var n = Math.pow(2, z);
@@ -781,85 +788,132 @@ function tileToLonLat(x, y, z){
   var lat = Math.atan(Math.sinh(Math.PI * (1 - 2*y/n))) * 180 / Math.PI;
   return { lat: lat, lng: lng };
 }
+/* True Mercator tile-pixel space (256px tiles). z may be fractional (continuous display zoom). */
+function worldX(lng, z){ return (lng + 180) / 360 * 256 * Math.pow(2, z); }
+function worldY(lat, z){
+  var s = Math.sin(lat * Math.PI / 180);
+  return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 256 * Math.pow(2, z);
+}
+/* Tile-space position (NO rotation — the tile layer itself rotates). */
+function projectTile(lat, lng, z, boxW, boxH){
+  return { x: boxW/2 + (worldX(lng, z) - worldX(nav.center.lng, z)),
+           y: boxH/2 + (worldY(lat, z) - worldY(nav.center.lat, z)) };
+}
+/* Point projection WITH rotation (route + pins, separate layers). */
 function project(lat, lng, z, boxW, boxH){
-  // world px at zoom z (256px tiles), relative to center, rotated by nav.rot
-  var scale = Math.pow(2, z) * 256 / 360;
-  var x = (lng - nav.center.lng) * scale * Math.cos(nav.center.lat*Math.PI/180);
-  var y = -(lat - nav.center.lat) * scale;
-  var r = nav.rot * Math.PI/180;
-  var rx = x*Math.cos(r) - y*Math.sin(r), ry = x*Math.sin(r) + y*Math.cos(r);
-  return { x: boxW/2 + rx, y: boxH/2 + ry };
+  var p = projectTile(lat, lng, z, boxW, boxH);
+  var r = nav.rot * Math.PI / 180, x = p.x - boxW/2, y = p.y - boxH/2;
+  return { x: boxW/2 + x*Math.cos(r) - y*Math.sin(r),
+           y: boxH/2 + x*Math.sin(r) + y*Math.cos(r) };
+}
+/* Coalesce all render triggers into one requestAnimationFrame slot. */
+function scheduleRender(){
+  if(nav._rafPending) return;
+  nav._rafPending = true;
+  requestAnimationFrame(function(){ nav._rafPending = false; renderTiles(); });
 }
 function renderTiles(){
   var box = $("navBox"); if(!box) return;
   var w = box.clientWidth, h = box.clientHeight;
+  if(!w || !h) return;
   var layer = $("tileLayer");
-  var z = Math.floor(nav.zoom);
-  var c = lonLatToTile(nav.center.lng, nav.center.lat, z);
-  var spanX = Math.ceil(w / 512) + 2, spanY = Math.ceil(h / 512) + 2; // 2-tile overscan (v44)
+  /* Sticky tile level (v43): step up at +0.35, down only at -0.85 — zoom never jumps. */
+  if(nav.tz == null) nav.tz = Math.floor(nav.zoom);
+  while(nav.zoom >= nav.tz + 0.35) nav.tz++;
+  while(nav.zoom <= nav.tz - 0.85) nav.tz--;
+  var tz = nav.tz;
+  var tilePx = 256 * Math.pow(2, nav.zoom - tz); // continuous display scale; @2x tiles are 256 CSS px
+  /* Rotate the WHOLE tile layer around the box centre (tiles stay unrotated squares). */
+  layer.style.transform = "rotate(" + nav.rot + "deg)";
+  layer.style.transformOrigin = "50% 50%";
+  /* Cover the rotated viewport: span from the box diagonal, 2-tile overscan. */
+  var diag = Math.sqrt(w*w + h*h);
   var seen = {};
-  for(var dx=-spanX; dx<=spanX; dx++){
-    for(var dy=-spanY; dy<=spanY; dy++){
-      var tx = c.x+dx, ty = c.y+dy;
-      var key = z + "/" + tx + "/" + ty;
-      seen[key] = true;
-      if(nav.tiles[key]) continue;
-      var tl = tileToLonLat(tx, ty, z);
-      var p = project(tl.lat, tl.lng, z, w, h);
-      var img = document.createElement("img");
-      img.src = TILE_BASE_URL + z + "/" + tx + "/" + ty + "@2x?access_token=" + encodeURIComponent(MAPBOX_TOKEN);
-      img.style.width = "512px"; img.style.height = "512px";
-      img.style.left = p.x + "px"; img.style.top = p.y + "px";
-      img.dataset.tile = key;
-      layer.appendChild(img);
-      nav.tiles[key] = img;
+  function paintLevel(level, sizePx, zIndex){
+    var lvN = Math.pow(2, level);
+    var span = Math.ceil(diag/2 / sizePx) + 2;
+    var cc = lonLatToTile(nav.center.lng, nav.center.lat, level);
+    for(var dx=-span; dx<=span; dx++){
+      for(var dy=-span; dy<=span; dy++){
+        var tx = cc.x+dx, ty = cc.y+dy;
+        if(ty < 0 || ty >= lvN) continue; // no tiles beyond the poles
+        var wtx = ((tx % lvN) + lvN) % lvN; // wrap longitude
+        var key = level + "/" + wtx + "/" + ty;
+        seen[key] = true;
+        var img = nav.tiles[key];
+        if(!img){
+          img = document.createElement("img");
+          img.src = TILE_BASE_URL + level + "/" + wtx + "/" + ty + "@2x?access_token=" + encodeURIComponent(MAPBOX_TOKEN);
+          img.dataset.tile = key;
+          if(zIndex != null) img.style.zIndex = zIndex;
+          layer.appendChild(img);
+          nav.tiles[key] = img;
+        }
+        var tl = tileToLonLat(wtx, ty, level);
+        var p = projectTile(tl.lat, tl.lng, nav.zoom, w, h);
+        img.style.width = sizePx + "px"; img.style.height = sizePx + "px";
+        img.style.left = p.x + "px"; img.style.top = p.y + "px";
+      }
     }
   }
+  /* Coarse underlay (tz-2) first, underneath — pinch-out never flashes black. */
+  if(tz >= 2) paintLevel(tz - 2, tilePx * 4, -1);
+  paintLevel(tz, tilePx, null);
+  /* Prune tiles no longer visible; cache cap 240 (underlay goes first). */
   Object.keys(nav.tiles).forEach(function(k){ if(!seen[k]){ nav.tiles[k].remove(); delete nav.tiles[k]; } });
-  // reposition tiles after pan/rotate/zoom
-  layer.querySelectorAll("img").forEach(function(img){
-    var parts = img.dataset.tile.split("/");
-    var tl = tileToLonLat(+parts[1], +parts[2], +parts[0]);
-    var p = project(tl.lat, tl.lng, +parts[0], w, h);
-    img.style.left = p.x + "px"; img.style.top = p.y + "px";
-  });
+  while(Object.keys(nav.tiles).length > 240){
+    var keys = Object.keys(nav.tiles);
+    var drop = null;
+    for(var i=0; i<keys.length; i++){ if(+keys[i].split("/")[0] !== tz){ drop = keys[i]; break; } }
+    if(!drop) drop = keys[0];
+    nav.tiles[drop].remove(); delete nav.tiles[drop];
+  }
   renderRouteOverlay();
   renderPins();
 }
 function renderRouteOverlay(){
   var svg = $("routeLayer"); if(!svg) return;
+  if(!nav.routePath){
+    nav.routePath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    nav.routePath.setAttribute("fill", "none");
+    nav.routePath.setAttribute("stroke", "#3b82f6");
+    nav.routePath.setAttribute("stroke-width", "5");
+    nav.routePath.setAttribute("stroke-linecap", "round");
+    nav.routePath.setAttribute("stroke-linejoin", "round");
+    svg.appendChild(nav.routePath);
+  }
   var box = $("navBox"); var w = box.clientWidth, h = box.clientHeight;
   var pts = nav.route ? nav.route.slice(nav.trailCut) : [];
-  if(pts.length < 2){ svg.innerHTML = ""; return; }
+  if(pts.length < 2){ nav.routePath.setAttribute("d", ""); return; }
   var d = pts.map(function(pt, i){
-    var p = project(pt[1], pt[0], Math.floor(nav.zoom), w, h);
+    var p = project(pt[1], pt[0], nav.zoom, w, h);
     return (i===0 ? "M" : "L") + p.x.toFixed(1) + " " + p.y.toFixed(1);
   }).join(" ");
-  svg.innerHTML = '<path d="' + d + '" fill="none" stroke="#3b82f6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>';
+  nav.routePath.setAttribute("d", d);
 }
 function renderPins(){
   var layer = $("pinLayer"); if(!layer) return;
   var box = $("navBox"); var w = box.clientWidth, h = box.clientHeight;
-  layer.innerHTML = "";
+  /* Persistent elements — created once, moved, never recreated (no flicker/doubling). */
+  if(!nav.pinEl){ nav.pinEl = document.createElement("div"); nav.pinEl.className = "greenPin"; layer.appendChild(nav.pinEl); }
+  if(!nav.arrowEl){ nav.arrowEl = document.createElement("div"); nav.arrowEl.className = "dotArrow"; layer.appendChild(nav.arrowEl); }
+  if(!nav.dotEl){ nav.dotEl = document.createElement("div"); nav.dotEl.className = "dot"; layer.appendChild(nav.dotEl); }
   if(nav.dest){
-    var p = project(nav.dest.lat, nav.dest.lng, Math.floor(nav.zoom), w, h);
-    var pin = document.createElement("div");
-    pin.className = "greenPin"; pin.style.left = p.x + "px"; pin.style.top = p.y + "px";
-    layer.appendChild(pin);
-  }
+    var p = project(nav.dest.lat, nav.dest.lng, nav.zoom, w, h);
+    nav.pinEl.style.display = "block";
+    nav.pinEl.style.left = p.x + "px"; nav.pinEl.style.top = p.y + "px";
+  } else nav.pinEl.style.display = "none";
   if(nav.gps){
-    var g = project(nav.gps.lat, nav.gps.lng, Math.floor(nav.zoom), w, h);
+    var g = project(nav.gps.lat, nav.gps.lng, nav.zoom, w, h);
     if(nav.gpsHeading != null){
-      var ar = document.createElement("div");
-      ar.className = "dotArrow"; ar.style.left = g.x + "px"; ar.style.top = g.y + "px";
-      ar.style.transform = "rotate(" + (nav.gpsHeading - nav.rot) + "deg)";
-      ar.style.transformOrigin = "50% 100%";
-      layer.appendChild(ar);
-    }
-    var dot = document.createElement("div");
-    dot.className = "dot"; dot.style.left = g.x + "px"; dot.style.top = g.y + "px";
-    layer.appendChild(dot);
-  }
+      nav.arrowEl.style.display = "block";
+      nav.arrowEl.style.left = g.x + "px"; nav.arrowEl.style.top = g.y + "px";
+      nav.arrowEl.style.transform = "rotate(" + (nav.gpsHeading - nav.rot) + "deg)";
+      nav.arrowEl.style.transformOrigin = "50% 100%";
+    } else nav.arrowEl.style.display = "none";
+    nav.dotEl.style.display = "block";
+    nav.dotEl.style.left = g.x + "px"; nav.dotEl.style.top = g.y + "px";
+  } else { nav.arrowEl.style.display = "none"; nav.dotEl.style.display = "none"; }
 }
 function fetchRoute(from, to, cb){
   if(nav.routeFetching) return;
@@ -878,7 +932,7 @@ function fetchRoute(from, to, cb){
     var mins = Math.round(rt.duration/60);
     if(note) note.textContent = nav.leg === 1 ? ("To Walmart — about " + mins + " min drive.") : ("To customer — about " + mins + " min away.");
     loadStopSigns();
-    renderTiles();
+    scheduleRender();
     if(cb) cb();
   }).catch(function(){
     nav.routeFetching = false;
@@ -899,7 +953,7 @@ function startNavigator(orderId){
   var o = state.orders[orderId]; if(!o) return;
   nav.active = true; nav.orderId = orderId; nav.leg = 1;
   nav.dest = { lat: WALMART.lat, lng: WALMART.lng }; nav.destKey = "walmart";
-  nav.center = { lat: WALMART.lat, lng: WALMART.lng }; nav.zoom = 17; nav.follow = true;
+  nav.center = { lat: WALMART.lat, lng: WALMART.lng }; nav.zoom = 17; nav.tz = null; nav.follow = true;
   $("navStatus").textContent = "Navigating to Walmart #2580 for order " + orderId + ".";
   show($("arrivedBtn"), true); show($("paidBtn"), false);
   if(!nav.gpsWatch){
@@ -910,7 +964,7 @@ function startNavigator(orderId){
   }
   if(nav.gps) fetchRoute(nav.gps, nav.dest);
   else fetchRoute({ lat: WALMART.lat, lng: WALMART.lng }, nav.dest);
-  renderTiles();
+  scheduleRender();
 }
 function flipLeg(){
   var o = state.orders[nav.orderId]; if(!o) return;
@@ -926,7 +980,7 @@ function flipLeg(){
       show($("arrivedBtn"), false); show($("paidBtn"), true);
       $("navStatus").textContent = "On the way to the customer for order " + nav.orderId + ".";
       if(nav.gps) fetchRoute(nav.gps, nav.dest);
-      renderTiles();
+      scheduleRender();
     });
   }
 }
@@ -991,7 +1045,7 @@ function onGps(pos){
   }
   updateDirections(p);
   checkSpeedWarnings(p);
-  renderTiles();
+  scheduleRender();
 }
 function updateDirections(p){
   if(!nav.routeSteps.length) return;
@@ -1123,18 +1177,20 @@ function shareLocation(){
     if(ks.length === 1){
       var dx = e.clientX - lastX, dy = e.clientY - lastY; lastX = e.clientX; lastY = e.clientY;
       nav.follow = false;
-      var scale = Math.pow(2, nav.zoom) * 256 / 360 * Math.cos(nav.center.lat*Math.PI/180);
+      /* Mercator-consistent pan: px per degree lng = 256*2^z/360; per degree lat = that / cos(lat). */
+      var scaleLng = Math.pow(2, nav.zoom) * 256 / 360;
+      var scaleLat = scaleLng / Math.cos(nav.center.lat*Math.PI/180);
       var r = nav.rot * Math.PI/180;
       var wx = dx*Math.cos(r) + dy*Math.sin(r), wy = -dx*Math.sin(r) + dy*Math.cos(r);
-      nav.center.lng -= wx / scale; nav.center.lat += wy / (Math.pow(2, nav.zoom) * 256 / 360);
-      renderTiles();
+      nav.center.lng -= wx / scaleLng; nav.center.lat += wy / scaleLat;
+      scheduleRender();
     } else if(ks.length === 2){
       var a = pointers[ks[0]], b = pointers[ks[1]];
       var d = Math.hypot(b.x-a.x, b.y-a.y);
       var ang = Math.atan2(b.y-a.y, b.x-a.x);
       nav.zoom = Math.max(2, Math.min(18.5, startZoom + Math.log2(d/startDist)));
       nav.rot = startRot + (ang - startAngle) * 180/Math.PI;
-      renderTiles();
+      scheduleRender();
     }
   }
   function onUp(e){ delete pointers[e.pointerId]; }
@@ -1482,14 +1538,17 @@ function renderMenu(){
       var aisle = ed.aisle!==undefined ? ed.aisle : it.aisle;
       var oos = ed.oos!=null ? ed.oos : it.oos;
       html += '<div class="menuRow" data-menu-row="' + esc(it.id) + '" style="content-visibility:auto">'
-        + (it.photo ? '<img class="thumb" src="' + PHOTO_BASE + esc(it.photo) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' : '<span class="thumb"></span>')
+        + '<div class="menuTop">'
+        + (it.photo ? '<img class="thumb" src="' + PHOTO_BASE + esc(it.photo) + '" alt="" loading="lazy" onerror="this.onerror=null;this.src=PHOTO_PLACEHOLDER">' : '<span class="thumb"></span>')
         + '<div class="info"><b>' + esc(it.name) + '</b><span class="muted small">' + esc(it.size||"") + (it.needsPhoto ? ' · needs a real photo' : '') + (it.upc ? ' · UPC ' + esc(it.upc) : ' · no barcode') + '</span></div>'
+        + '</div>'
+        + '<div class="menuCtl">'
         + '<input type="number" min="0" step="0.01" value="' + price + '" data-m-price="' + esc(it.id) + '" style="width:84px" aria-label="Price">'
         + '<input type="number" min="1" value="' + (aisle!=null?aisle:"") + '" placeholder="Aisle" data-m-aisle="' + esc(it.id) + '" style="width:64px" aria-label="Aisle">'
         + '<button class="secondary small" data-m-oos="' + esc(it.id) + '">' + (oos ? "Out of stock" : "In stock") + '</button>'
         + '<button class="secondary small" data-m-save="' + esc(it.id) + '">Save</button>'
         + '<button class="secondary small" data-m-teach="' + esc(it.id) + '">Link barcode</button>'
-        + '</div>';
+        + '</div></div>';
     });
     html += '</div>';
   });
@@ -1798,12 +1857,12 @@ function init(){
   $("recenterBtn").onclick = function(){
     nav.follow = true;
     if(nav.gps){ nav.center = { lat: nav.gps.lat, lng: nav.gps.lng }; }
-    renderTiles();
+    scheduleRender();
   };
   $("compassToggle").onclick = function(){
     settings.compass = !settings.compass; saveSettings();
     applyNavToggles();
-    if(settings.compass) enableCompass(); else nav.rot = 0, renderTiles();
+    if(settings.compass) enableCompass(); else nav.rot = 0, scheduleRender();
   };
   $("voiceToggle").onclick = function(){
     settings.voice = !settings.voice; saveSettings();
@@ -1835,7 +1894,7 @@ function init(){
     $("toTop").style.display = window.scrollY > 400 ? "block" : "none";
   });
   $("toTop").onclick = function(){ window.scrollTo({ top: 0, behavior: "smooth" }); };
-  window.addEventListener("resize", function(){ if(nav.active) renderTiles(); });
+  window.addEventListener("resize", function(){ if(nav.active) scheduleRender(); });
   renderMenu(); renderTax(); renderExpenses();
 }
 function applyNavToggles(){
@@ -1860,7 +1919,16 @@ function onHeading(e){
   else if(e.alpha != null) h = (360 - e.alpha) % 360;
   if(h == null) return;
   nav.compassHeading = h;
-  if(settings.compass && nav.active){ nav.rot = h; nav.gpsHeading = h; renderTiles(); }
+  if(!settings.compass || !nav.active) return;
+  /* Freeze rotation while parked — only trust the compass when actually moving.
+     A null speed is treated as parked (v43). gpsHeading comes from GPS course only. */
+  var speed = (nav.gps && nav.gps.speed != null) ? nav.gps.speed : null;
+  if(speed == null || speed < 1.34) return; // ~3 mph
+  /* 3° deadband + 0.22 low-pass ease while moving — no spinning while parked. */
+  var diff = ((h - nav.rot + 540) % 360) - 180;
+  if(Math.abs(diff) < 3) return;
+  nav.rot = (nav.rot + diff * 0.22 + 360) % 360;
+  scheduleRender();
 }
 function renderAll(){ renderStatus(); renderOrders(); renderMenu(); renderTax(); renderExpenses(); renderBlacklist(); }
 document.addEventListener("DOMContentLoaded", init);
