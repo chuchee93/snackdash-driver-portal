@@ -98,6 +98,9 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 .dot{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#3b82f6;border:3px solid #fff;box-shadow:0 0 0 3px rgba(59,130,246,.35)}
 .dotArrow{position:absolute;width:0;height:0;margin:-22px 0 0 -8px;border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:16px solid #3b82f6}
 .greenPin{position:absolute;width:26px;height:26px;margin:-26px 0 0 -13px;background:#22c55e;border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.greenPin.moving{outline:3px dashed #fff;outline-offset:2px;box-shadow:0 0 0 4px rgba(34,197,94,.45),0 0 18px 8px rgba(34,197,94,.75)}
+#pinMenu{position:absolute;z-index:30;background:#1f1f1f;border:1px solid #666;border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:6px;box-shadow:0 4px 16px rgba(0,0,0,.6)}
+#pinMenu button{padding:8px 12px;min-height:36px;font-size:14px}
 #scannerBox{width:100%;min-height:260px;background:#000;border-radius:12px;overflow:hidden}
 #scannerBox video{width:100%!important}
 /* ---- Live chat (per order, after acceptance) ---- */
@@ -205,6 +208,7 @@ footer{margin-top:28px;color:#999;font-size:12px;text-align:center}
         <div id="tileLayer"></div>
         <svg id="routeLayer" width="100%" height="100%"></svg>
         <div id="pinLayer"></div>
+        <div id="pinMenu" class="hidden"></div>
         <div id="dirBanner" class="hidden"></div>
         <div id="speedBadge"><div class="num" id="speedNum">--</div><div class="lbl" id="speedLbl">SPEED LIMIT</div></div>
         <div id="navToggles">
@@ -813,7 +817,14 @@ var nav = {
   trailCut: 0, lastChimeFor: {}, lastVoiceFor: {},
   stopSigns: [], curveWarned: false, stopWarned: false, stoppedAt: 0,
   locTimer: null, gpsWatch: null, raf: null, tiles: {},
-  tz: null, _rafPending: false, dotEl: null, arrowEl: null, pinEl: null, routePath: null
+  tz: null, _rafPending: false, dotEl: null, arrowEl: null, pinEl: null, routePath: null,
+  /* Draggable delivery pin (nick, Dec 2 2026): tap pin -> "Move pin" option ->
+     drag -> tap pin again -> "Place" locks it PERMANENTLY for that address.
+     pinState: "unlocked" (tap offers Move pin) | "moving" (dragging allowed,
+     tap offers Place/Cancel) | "locked" (tap does nothing, no further edits).
+     An override loaded from /snackdash-pin-overrides starts locked. */
+  pinState: "unlocked", pinDragged: false, destBeforeMove: null,
+  houseOutline: null, houseOutlineEl: null, footprintFor: null, footprintFetching: false
 };
 function lonLatToTile(lng, lat, z){
   var n = Math.pow(2, z);
@@ -912,6 +923,7 @@ function renderTiles(){
     nav.tiles[drop].remove(); delete nav.tiles[drop];
   }
   renderRouteOverlay();
+  renderHouseOutline();
   renderPins();
 }
 function renderRouteOverlay(){
@@ -998,6 +1010,210 @@ function geocodeAddress(addr, cb){
     cb({ lat: f.center[1], lng: f.center[0] });
   }).catch(function(){ cb(null); });
 }
+/* ---------- draggable delivery pin + house outline (nick, Dec 2 2026) ----------
+   Flow: tap the pin -> option "Move pin" -> drag it -> tap the pin again ->
+   options again -> "Place" LOCKS it permanently for that address. After the
+   lock, tapping the pin shows NO options and it can never be moved again.
+   The locked position is what future orders to that address use. */
+/* Inverse of project(): navBox screen px -> lat/lng. */
+function unproject(x, y, z, boxW, boxH){
+  var r = nav.rot * Math.PI / 180;
+  var dx = x - boxW/2, dy = y - boxH/2;
+  var ux = dx*Math.cos(r) + dy*Math.sin(r);
+  var uy = -dx*Math.sin(r) + dy*Math.cos(r);
+  var n = 256 * Math.pow(2, z);
+  var wx = ux + worldX(nav.center.lng, z);
+  var wy = uy + worldY(nav.center.lat, z);
+  var lng = wx / n * 360 - 180;
+  var lat = Math.atan(Math.sinh(Math.PI * (1 - 2*wy/n))) * 180 / Math.PI;
+  return { lat: lat, lng: lng };
+}
+function pointInPolygon(lng, lat, ring){
+  var inside = false;
+  for(var i=0, j=ring.length-1; i<ring.length; j=i++){
+    var xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+    if(((yi > lat) !== (yj > lat)) && (lng < (xj - xi) * (lat - yi) / (yj - yi) + xi)) inside = !inside;
+  }
+  return inside;
+}
+function pinScreenPos(){
+  if(!nav.dest) return null;
+  var box = $("navBox"); if(!box) return null;
+  var p = project(nav.dest.lat, nav.dest.lng, nav.zoom, box.clientWidth, box.clientHeight);
+  return { x: p.x, y: p.y };
+}
+/* Pin overrides: /snackdash-pin-overrides/{sha256(streetPart(addr))} ->
+   {lat, lng, addr, updatedAt}. Driver-only under rules v7. The key is a
+   hash (same streetPart + sha256hex the blacklist uses); the raw street
+   part rides in the value for the driver's own reference — the node is
+   driver-only, customers never read it. */
+function loadPinOverride(addr, cb){
+  sha256hex(streetPart(addr)).then(function(h){
+    ref("snackdash-pin-overrides/" + h).once("value").then(function(s){
+      var v = s.val();
+      if(v && isFinite(+v.lat) && isFinite(+v.lng)) cb({ lat: +v.lat, lng: +v.lng });
+      else cb(null);
+    }).catch(function(){ cb(null); });
+  }).catch(function(){ cb(null); });
+}
+function savePinOverride(addr, lat, lng){
+  /* Writes the override node AND the live order's pinOverride, so the
+     customer map uses the corrected pin on this order too. */
+  return sha256hex(streetPart(addr)).then(function(h){
+    var rec = { lat: lat, lng: lng, addr: streetPart(addr), updatedAt: Date.now() };
+    var jobs = [ ref("snackdash-pin-overrides/" + h).set(rec) ];
+    if(nav.orderId) jobs.push(updateOrder(nav.orderId, { pinOverride: { lat: lat, lng: lng, updatedAt: rec.updatedAt } }));
+    return Promise.all(jobs);
+  });
+}
+/* Building footprint from OSM (approved host overpass-api.de ONLY).
+   Glows ONLY the footprint the pin actually touches — hit-test first.
+   Pin on the road or on no footprint = NOTHING glows, no fallback ring. */
+function fetchHouseOutline(lat, lng, saveToOrder, cb){
+  var key = lat.toFixed(5) + "," + lng.toFixed(5);
+  if(nav.footprintFor === key){ if(cb) cb(nav.houseOutline); return; }
+  nav.footprintFor = key;
+  if(nav.footprintFetching){ if(cb) cb(nav.houseOutline); return; }
+  nav.footprintFetching = true;
+  var q = '[out:json][timeout:15];way["building"](around:40,' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');out geom;';
+  fetch("https://overpass-api.de/api/interpreter?data=" + encodeURIComponent(q))
+    .then(function(r){ return r.json(); }).then(function(j){
+      nav.footprintFetching = false;
+      var ring = null;
+      var els = (j.elements||[]);
+      for(var i=0;i<els.length;i++){
+        var g = els[i].geometry || [];
+        if(g.length < 4) continue;
+        var pts = g.map(function(n){ return [n.lon, n.lat]; });
+        if(pointInPolygon(lng, lat, pts)){ ring = pts; break; }
+      }
+      nav.houseOutline = ring;
+      if(saveToOrder && nav.orderId) updateOrder(nav.orderId, { pinFootprint: ring }).catch(function(){});
+      if(cb) cb(ring);
+      scheduleRender();
+    }).catch(function(){
+      nav.footprintFetching = false; nav.houseOutline = null;
+      if(saveToOrder && nav.orderId) updateOrder(nav.orderId, { pinFootprint: null }).catch(function(){});
+      if(cb) cb(null);
+      scheduleRender();
+    });
+}
+function renderHouseOutline(){
+  var svg = $("routeLayer"); if(!svg) return;
+  if(!nav.houseOutlineEl){
+    nav.houseOutlineEl = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+    nav.houseOutlineEl.setAttribute("fill", "rgba(255,45,45,0.10)");
+    nav.houseOutlineEl.setAttribute("stroke", "#ff2d2d");
+    nav.houseOutlineEl.setAttribute("stroke-width", "4");
+    nav.houseOutlineEl.setAttribute("stroke-linejoin", "round");
+    nav.houseOutlineEl.setAttribute("stroke-linecap", "round");
+    nav.houseOutlineEl.style.filter = "drop-shadow(0 0 6px rgba(255,45,45,0.95)) drop-shadow(0 0 16px rgba(255,45,45,0.55))";
+    svg.appendChild(nav.houseOutlineEl);
+  }
+  var box = $("navBox"); if(!box) return;
+  var w = box.clientWidth, h = box.clientHeight;
+  if(!nav.houseOutline || nav.houseOutline.length < 3 || nav.leg !== 2){
+    nav.houseOutlineEl.setAttribute("points", ""); return;
+  }
+  var pts = nav.houseOutline.map(function(c){
+    var p = project(c[1], c[0], nav.zoom, w, h);
+    return p.x.toFixed(1) + "," + p.y.toFixed(1);
+  }).join(" ");
+  nav.houseOutlineEl.setAttribute("points", pts);
+}
+/* Shared leg-2 destination setup. source "override" = a stored (LOCKED) pin
+   from a previous order to this address; "geocode" = fresh lookup, unlocked. */
+function applyLeg2Dest(geo, source){
+  var o = state.orders[nav.orderId]; if(!o) return;
+  nav.leg = 2; nav.dest = geo;
+  nav.destKey = "customer:" + (o.custAddr||"") + (source === "override" ? ":override" : "");
+  nav.pinState = (source === "override") ? "locked" : "unlocked";
+  nav.pinDragged = false; nav.destBeforeMove = null; nav.houseOutline = null; nav.footprintFor = null;
+  hidePinMenu();
+  if(nav.pinEl) nav.pinEl.classList.remove("moving");
+  nav.trailCut = 0;
+  show($("arrivedBtn"), false); show($("paidBtn"), true);
+  $("navStatus").textContent = "On the way to the customer for order " + nav.orderId + "." + (source === "override" ? " Pin is locked where you placed it last time." : "");
+  if(source === "override") updateOrder(nav.orderId, { pinOverride: { lat: geo.lat, lng: geo.lng, updatedAt: Date.now() } }).catch(function(){});
+  if(nav.gps) fetchRoute(nav.gps, nav.dest);
+  fetchHouseOutline(geo.lat, geo.lng, true);
+  scheduleRender();
+}
+/* ---- pin menu: tap the pin -> options; tap again while moving -> Place ---- */
+function hidePinMenu(){
+  var m = $("pinMenu"); if(m){ m.classList.add("hidden"); m.innerHTML = ""; }
+}
+function handlePinTap(){
+  if(nav.leg !== 2 || !nav.dest) return;
+  if(nav.pinState === "locked") return; // locked: tap does nothing, no options
+  showPinMenu();
+}
+function showPinMenu(){
+  var m = $("pinMenu"); if(!m || !nav.dest || nav.leg !== 2) return;
+  if(nav.pinState === "locked") return; // locked pins show NO options, ever
+  var pos = pinScreenPos(); if(!pos) return;
+  m.innerHTML = "";
+  if(nav.pinState === "unlocked"){
+    var b1 = document.createElement("button"); b1.type = "button"; b1.textContent = "Move pin";
+    b1.onclick = function(){ hidePinMenu(); enterMoveMode(); };
+    m.appendChild(b1);
+  } else if(nav.pinState === "moving"){
+    var b2 = document.createElement("button"); b2.type = "button"; b2.textContent = "Place";
+    b2.onclick = function(){ hidePinMenu(); placePin(); };
+    var b3 = document.createElement("button"); b3.type = "button"; b3.className = "secondary"; b3.textContent = "Cancel";
+    b3.onclick = function(){ hidePinMenu(); cancelMove(); };
+    m.appendChild(b2); m.appendChild(b3);
+  }
+  m.classList.remove("hidden");
+  /* Position just above the pin, clamped inside the map box. */
+  var box = $("navBox");
+  var mw = m.offsetWidth, mh = m.offsetHeight;
+  var left = Math.max(8, Math.min(pos.x - mw/2, box.clientWidth - mw - 8));
+  var top = pos.y - mh - 14; if(top < 8) top = Math.min(pos.y + 30, box.clientHeight - mh - 8);
+  m.style.left = left + "px"; m.style.top = top + "px";
+}
+function enterMoveMode(){
+  if(nav.leg !== 2 || !nav.dest || nav.pinState !== "unlocked") return;
+  nav.pinState = "moving";
+  nav.destBeforeMove = { lat: nav.dest.lat, lng: nav.dest.lng };
+  nav.pinDragged = false;
+  nav.follow = false; // stay on the pin while moving it — GPS won't yank the map away
+  if(nav.pinEl) nav.pinEl.classList.add("moving");
+  /* Center the pin and zoom in enough to place it precisely. */
+  nav.center = { lat: nav.dest.lat, lng: nav.dest.lng };
+  if(nav.zoom < 17.5) nav.zoom = 17.5;
+  $("navEta").textContent = "Drag the green pin to the house, then tap the pin again and choose Place.";
+  scheduleRender();
+}
+function placePin(){
+  /* FINAL placement — LOCKS the pin permanently for this address. After
+     this, tapping the pin shows nothing and it can never be moved again. */
+  if(nav.leg !== 2 || !nav.dest || nav.pinState !== "moving") return;
+  var o = state.orders[nav.orderId]; if(!o) return;
+  var lat = nav.dest.lat, lng = nav.dest.lng;
+  nav.pinState = "locked";
+  if(nav.pinEl) nav.pinEl.classList.remove("moving");
+  savePinOverride(o.custAddr||"", lat, lng).then(function(){
+    $("navEta").textContent = "Pin locked for this address — future orders use this spot.";
+  }).catch(function(){
+    $("navEta").textContent = "Pin saved on the map but the lock did not save — tap the pin and Place again.";
+    nav.pinState = "moving"; // stay editable so he can retry the lock
+    if(nav.pinEl) nav.pinEl.classList.add("moving");
+  });
+  fetchHouseOutline(lat, lng, true);
+  if(nav.gps) fetchRoute(nav.gps, nav.dest);
+  scheduleRender();
+}
+function cancelMove(){
+  if(nav.pinState !== "moving") return;
+  if(nav.destBeforeMove) nav.dest = { lat: nav.destBeforeMove.lat, lng: nav.destBeforeMove.lng };
+  nav.pinState = "unlocked"; nav.destBeforeMove = null; nav.pinDragged = false;
+  if(nav.pinEl) nav.pinEl.classList.remove("moving");
+  $("navEta").textContent = "";
+  fetchHouseOutline(nav.dest.lat, nav.dest.lng, false);
+  if(nav.gps) fetchRoute(nav.gps, nav.dest);
+  scheduleRender();
+}
 function startIdleMap(){
   /* Always-on dot (nick, Dec 2 2026): the map shows the driver's dot even with
      no active delivery. The GPS watch starts when the portal opens, not only
@@ -1016,6 +1232,8 @@ function startNavigator(orderId){
   var o = state.orders[orderId]; if(!o) return;
   nav.active = true; nav.orderId = orderId; nav.leg = 1;
   nav.dest = { lat: WALMART.lat, lng: WALMART.lng }; nav.destKey = "walmart";
+  nav.pinState = "unlocked"; nav.pinDragged = false; nav.destBeforeMove = null; nav.houseOutline = null; nav.footprintFor = null;
+  hidePinMenu();
   nav.center = { lat: WALMART.lat, lng: WALMART.lng }; nav.zoom = 17; nav.tz = null; nav.follow = true;
   $("navStatus").textContent = "Navigating to Walmart #2580 for order " + orderId + ".";
   show($("arrivedBtn"), true); show($("paidBtn"), false);
@@ -1032,31 +1250,38 @@ function startNavigator(orderId){
 function flipLeg(){
   var o = state.orders[nav.orderId]; if(!o) return;
   if(nav.leg === 1){
-    // leg 2 = customer address; geocode guard: no pin/route if the house can't be found
-    geocodeAddress(o.custAddr||"", function(geo){
-      if(!geo){
-        $("navEta").textContent = "Customer address could not be matched to an exact house — no route drawn. Check the address on the order card.";
-        return;
-      }
-      nav.leg = 2; nav.dest = geo; nav.destKey = "customer:" + (o.custAddr||"");
-      nav.trailCut = 0;
-      show($("arrivedBtn"), false); show($("paidBtn"), true);
-      $("navStatus").textContent = "On the way to the customer for order " + nav.orderId + ".";
-      if(nav.gps) fetchRoute(nav.gps, nav.dest);
-      scheduleRender();
+    // leg 2 = customer address; a stored (locked) pin for this address wins
+    // over geocoding — it is what Nick placed last time. Otherwise the
+    // geocode guard: no pin/route if the house can't be found.
+    loadPinOverride(o.custAddr||"", function(ov){
+      if(ov){ applyLeg2Dest(ov, "override"); return; }
+      geocodeAddress(o.custAddr||"", function(geo){
+        if(!geo){
+          $("navEta").textContent = "Customer address could not be matched to an exact house — no route drawn. Check the address on the order card.";
+          return;
+        }
+        applyLeg2Dest(geo, "geocode");
+      });
     });
   }
 }
 function updateNavigatorForOrders(){
   var a = activeOrder();
   if(a && a.paymentConfirmed){
-    if(!nav.active || nav.orderId !== a.orderId) startNavigator(a.orderId);
-    var o = state.orders[a.orderId];
+    // Real orders carry no orderId field — the Firebase key is _id.
+    // (Bare a.orderId was undefined, so startNavigator() early-returned
+    // and the navigator never activated from a real order.)
+    var aid = a.orderId || a._id;
+    if(!nav.active || nav.orderId !== aid) startNavigator(aid);
+    var o = state.orders[aid];
     if(o && o.deliveryStep === "arrived_at_store" && nav.leg === 1) flipLeg();
     if(o && o.deliveryStep === "paid" && nav.leg === 2){ $("navStatus").textContent = "Paid — on the way to the customer."; }
   } else if(nav.active && !a){
     nav.active = false; nav.orderId = null;
     nav.dest = null; nav.route = null; nav.routeSteps = []; nav.trailCut = 0;
+    nav.pinState = "unlocked"; nav.pinDragged = false; nav.destBeforeMove = null; nav.houseOutline = null; nav.footprintFor = null;
+    hidePinMenu();
+    if(nav.pinEl) nav.pinEl.classList.remove("moving");
     nav.follow = true; // back to default-on-dot
     show($("arrivedBtn"), false); show($("paidBtn"), false);
     $("navStatus").textContent = "No active delivery — map follows your location.";
@@ -1235,12 +1460,22 @@ function shareLocation(){
   var box = $("navBox"); if(!box) return;
   var pointers = {};
   var startDist = 0, startAngle = 0, startZoom = 0, startRot = 0, lastX = 0, lastY = 0;
-  function onDown(e){ if(e.target && e.target.closest && e.target.closest("button")) return; /* buttons inside the map (Recenter, Compass, Voice) must keep their clicks — pointer capture would retarget the click to the map box instead */ box.setPointerCapture(e.pointerId); pointers[e.pointerId] = { x: e.clientX, y: e.clientY }; if(Object.keys(pointers).length === 1){ lastX = e.clientX; lastY = e.clientY; } if(Object.keys(pointers).length === 2){ var ks = Object.keys(pointers); var a = pointers[ks[0]], b = pointers[ks[1]]; startDist = Math.hypot(b.x-a.x, b.y-a.y); startAngle = Math.atan2(b.y-a.y, b.x-a.x); startZoom = nav.zoom; startRot = nav.rot; } }
+  var tapStart = null, pinDragging = false; // pin tap detection + pin drag state
+  function onDown(e){ if(e.target && e.target.closest && e.target.closest("button")) return; /* buttons inside the map (Recenter, Compass, Voice) must keep their clicks — pointer capture would retarget the click to the map box instead */ box.setPointerCapture(e.pointerId); pointers[e.pointerId] = { x: e.clientX, y: e.clientY }; if(Object.keys(pointers).length === 1){ lastX = e.clientX; lastY = e.clientY; tapStart = { x: e.clientX, y: e.clientY, t: Date.now(), pid: e.pointerId }; /* Moving state: a press near the pin starts a pin drag, not a pan. */ if(nav.pinState === "moving" && nav.leg === 2 && nav.dest){ var pp = pinScreenPos(); var r = box.getBoundingClientRect(); if(pp && Math.hypot(e.clientX - r.left - pp.x, e.clientY - r.top - pp.y) < 45){ pinDragging = true; } } } if(Object.keys(pointers).length === 2){ pinDragging = false; var ks = Object.keys(pointers); var a = pointers[ks[0]], b = pointers[ks[1]]; startDist = Math.hypot(b.x-a.x, b.y-a.y); startAngle = Math.atan2(b.y-a.y, b.x-a.x); startZoom = nav.zoom; startRot = nav.rot; } }
   function onMove(e){
     if(!pointers[e.pointerId]) return;
     pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
     var ks = Object.keys(pointers);
     if(ks.length === 1){
+      /* Moving state + pin drag: the pointer moves the PIN, not the map.
+         Anywhere else, a normal pan (follow stays paused). */
+      if(pinDragging && nav.pinState === "moving" && nav.dest){
+        var r2 = box.getBoundingClientRect();
+        nav.dest = unproject(e.clientX - r2.left, e.clientY - r2.top, nav.zoom, box.clientWidth, box.clientHeight);
+        nav.pinDragged = true; nav.houseOutline = null; // outline re-fetches on drop
+        scheduleRender();
+        return;
+      }
       var dx = e.clientX - lastX, dy = e.clientY - lastY; lastX = e.clientX; lastY = e.clientY;
       nav.follow = false;
       /* Mercator-consistent pan: px per degree lng = 256*2^z/360; per degree lat = that / cos(lat). */
@@ -1261,7 +1496,29 @@ function shareLocation(){
     }
   }
   function onUp(e){
+    var wasPinDrag = pinDragging; pinDragging = false;
+    /* Tap detection: single pointer, barely moved, quick — a tap ON the pin
+       opens its options; a tap anywhere else closes the pin menu. */
+    if(tapStart && tapStart.pid === e.pointerId){
+      var moved = Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y);
+      var dt = Date.now() - tapStart.t;
+      if(moved < 12 && dt < 600 && Object.keys(pointers).length <= 1){
+        var pp2 = pinScreenPos(); var r3 = box.getBoundingClientRect();
+        if(nav.leg === 2 && nav.dest && pp2 && Math.hypot(e.clientX - r3.left - pp2.x, e.clientY - r3.top - pp2.y) < 35){
+          handlePinTap();
+        } else {
+          hidePinMenu();
+        }
+      }
+      tapStart = null;
+    }
     delete pointers[e.pointerId];
+    if(wasPinDrag && nav.pinDragged && nav.dest){
+      /* Dropped the pin: re-route + preview the house glow at the new spot.
+         Nothing is saved yet — Place is the final lock. */
+      if(nav.gps) fetchRoute(nav.gps, nav.dest);
+      fetchHouseOutline(nav.dest.lat, nav.dest.lng, false);
+    }
     /* Finger lift during a pinch: re-anchor the drag to the remaining
        finger. Without this, lastX/lastY still hold the pre-pinch position
        and the first move after the lift pans by that stale distance - the
