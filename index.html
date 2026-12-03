@@ -925,6 +925,14 @@ var nav = {
      on the current leg's route, counting down as he drives. Also runs on
      the home trip (miles to home). Hidden when nothing is navigating. */
   milesShown: null, milesRouteKey: null, milesSnap: false,
+  /* Blue turn banner (nick, Dec 3 2026): per-route cache so the banner shows
+     along-route distance to the NEXT turn, never distance back to the route
+     start. _bannerSteps = [{routeIdx, cumDist}] per route step, _bannerCum =
+     cumulative along-route distance to each route point, _bannerRouteGen
+     bumps on every fresh route (a reroute may snap the banner once).
+     _bannerDist/_bannerStepIdx/_bannerGen = monotonicity clamp state. */
+  _bannerSteps: null, _bannerCum: null, _bannerRouteGen: 0,
+  _bannerDist: null, _bannerStepIdx: -1, _bannerGen: 0,
   /* Navigate home (nick, Dec 3 2026): home = his phone's GPS saved when he
      taps "Set home" at home. Local only — never in repo code or Firebase. */
   home: null, homeActive: false,
@@ -1111,6 +1119,17 @@ function fetchRoute(from, to, cb){
     nav.routeSteps = rt.legs[0].steps || [];
     nav.maxspeeds = (rt.legs[0].annotation && rt.legs[0].annotation.maxspeed) || null;
     nav.trailCut = 0; nav.routeFetchedAt = Date.now();
+    /* Turn banner cache (nick, Dec 3 2026): per-route maneuver positions so
+       the blue banner shows along-route distance to the NEXT turn. For each
+       step, the nearest route-point index to its maneuver (scanning forward
+       — steps are ordered along the route) and the cumulative along-route
+       distance from the origin to that point. Rebuilt on every fresh route;
+       the generation counter lets the banner clamp tell a reroute snap
+       apart from GPS wobble. */
+    var bc = buildBannerCache(nav.route, nav.routeSteps);
+    nav._bannerSteps = bc.steps; nav._bannerCum = bc.cum;
+    nav._bannerRouteGen = (nav._bannerRouteGen||0) + 1;
+    nav._bannerDist = null; nav._bannerStepIdx = -1; nav._bannerGen = nav._bannerRouteGen;
     /* Miles countdown: this fresh route is the new truth — the readout snaps
        to its remaining distance on the next GPS fix (a reroute or a leg
        change is a real change, not jitter). The route key ties the route to
@@ -1130,6 +1149,35 @@ function fetchRoute(from, to, cb){
     if(note) note.textContent = "Route fetch failed — retrying…";
     setTimeout(function(){ fetchRoute(from, to, cb); }, 5000); // route fetches always land + retry (v47)
   });
+}
+/* ---------- blue turn banner cache (nick, Dec 3 2026) ----------
+   For each route step: the nearest route-point index to its maneuver
+   (scanning forward from the previous step's index — steps are ordered
+   along the route) and the cumulative along-route distance from the
+   origin to that point. Lets updateDirections measure the road ahead to
+   the next turn instead of a straight line back to the route start. */
+function buildBannerCache(route, steps){
+  var cum = [0];
+  for(var i=1;i<route.length;i++){
+    cum.push(cum[i-1] + distM({ lat: route[i-1][1], lng: route[i-1][0] }, { lat: route[i][1], lng: route[i][0] }));
+  }
+  var out = [], from = 0;
+  for(var s=0;s<(steps||[]).length;s++){
+    var m = steps[s].maneuver && steps[s].maneuver.location; // [lng,lat]
+    if(!m){ out.push({ routeIdx: route.length-1, cumDist: cum[route.length-1] }); continue; }
+    var best = from, bd = Infinity;
+    for(var j=from;j<route.length;j++){
+      var d = distM({ lat: m[1], lng: m[0] }, { lat: route[j][1], lng: route[j][0] });
+      if(d < bd){ bd = d; best = j; }
+    }
+    out.push({ routeIdx: best, cumDist: cum[best] });
+    from = best;
+  }
+  return { steps: out, cum: cum };
+}
+function resetBannerCache(){
+  nav._bannerSteps = null; nav._bannerCum = null;
+  nav._bannerDist = null; nav._bannerStepIdx = -1;
 }
 /* ---------- live miles countdown — current leg only (nick, Dec 3 2026) ----------
    Leg 1 shows the miles left to Walmart; leg 2 shows the miles left to the
@@ -1241,6 +1289,7 @@ function endHomeMode(note){
   if(!nav.homeActive) return;
   nav.homeActive = false;
   nav.dest = null; nav.destKey = null; nav.route = null; nav.routeSteps = []; nav.trailCut = 0;
+  resetBannerCache(); // turn banner cache belongs to the route — never linger
   nav.maxspeeds = null;
   nav.lastChimeFor = {}; nav.lastVoiceFor = {};
   show($("speedBadge"), false);
@@ -1549,6 +1598,7 @@ function clearNavigatorUI(){
   $("speedNum").textContent = "--"; $("speedLbl").textContent = "SPEED LIMIT";
   $("navEta").textContent = "";
   resetMilesCountdown(); // the miles readout belongs to a delivery — never linger
+  resetBannerCache(); // turn banner cache belongs to the route — never linger
   nav.postedLimit = null; nav.maxspeeds = null;
   nav.stopSigns = []; nav.stopWarned = false; nav.curveWarned = false; nav.stoppedAt = 0;
   nav.lastChimeFor = {}; nav.lastVoiceFor = {};
@@ -1567,6 +1617,7 @@ function updateNavigatorForOrders(){
   } else if(nav.active && !a){
     nav.active = false; nav.orderId = null;
     nav.dest = null; nav.route = null; nav.routeSteps = []; nav.trailCut = 0;
+    resetBannerCache(); // turn banner cache belongs to the route — never linger
     nav.pinState = "unlocked"; nav.pinDragged = false; nav.destBeforeMove = null; nav.houseOutline = null; nav.footprintFor = null;
     hidePinMenu();
     if(nav.pinEl) nav.pinEl.classList.remove("moving");
@@ -1641,14 +1692,51 @@ function updateDirections(p){
   // showing a stale instruction from a deleted/completed/declined order.
   // (Home trips navigate too — same banner, same turn-by-turn guidance.)
   if((!nav.active && !nav.homeActive) || !nav.routeSteps.length){ show(banner, false); return; }
-  // find the next step whose maneuver point is ahead
-  var step = null;
-  for(var i=0;i<nav.routeSteps.length;i++){
-    var m = nav.routeSteps[i].maneuver.location; // [lng,lat]
-    var d = distM(p, { lat: m[1], lng: m[0] });
-    if(d > 8){ step = nav.routeSteps[i]; step._dist = d; break; }
+  if(!nav.route || nav.route.length < 2){ show(banner, false); return; }
+  // Per-route turn cache (built in fetchRoute; rebuilt lazily if a teardown
+  // cleared it without a fresh fetch). Maneuver route index + cumulative
+  // along-route distance per step, so the banner measures the road ahead.
+  if(!nav._bannerSteps || nav._bannerSteps.length !== nav.routeSteps.length || !nav._bannerCum){
+    var bc = buildBannerCache(nav.route, nav.routeSteps);
+    nav._bannerSteps = bc.steps; nav._bannerCum = bc.cum;
+    nav._bannerRouteGen = (nav._bannerRouteGen||0) + 1;
+    nav._bannerDist = null; nav._bannerStepIdx = -1; nav._bannerGen = nav._bannerRouteGen;
+  }
+  // Driver's progress: nearest route point, searching forward from trailCut
+  // (same approach as routeRemainingMi — progress only ever moves forward).
+  var prog = -1, bd = Infinity;
+  for(var i=nav.trailCut; i<nav.route.length; i++){
+    var d = distM(p, { lat: nav.route[i][1], lng: nav.route[i][0] });
+    if(d < bd){ bd = d; prog = i; }
+  }
+  if(prog < 0){ show(banner, false); return; }
+  var toProg = distM(p, { lat: nav.route[prog][1], lng: nav.route[prog][0] });
+  // First maneuver ahead of the driver's progress with more than 8 m of
+  // road left before it. A maneuver at or behind the driver's progress
+  // index is already passed and is skipped — without this, an off-route
+  // detour could resurrect a passed turn (its remaining distance looks
+  // small-positive from the nearest route point ahead). The old code broke
+  // on the FIRST maneuver more than 8 m away, which was the route origin
+  // behind him, so the banner showed distance back to the start, growing
+  // as he drove.
+  var step = null, rem = 0, si = -1;
+  for(var s=0; s<nav.routeSteps.length; s++){
+    var bs = nav._bannerSteps[s]; if(!bs) continue;
+    if(bs.routeIdx <= prog) continue; // maneuver at/behind progress — passed
+    var r = (bs.cumDist - nav._bannerCum[prog]) + toProg;
+    if(r > 8){ step = nav.routeSteps[s]; rem = r; si = s; break; }
   }
   if(!step){ show(banner, false); return; }
+  // Monotonicity clamp: for the same step on the same route, the banner
+  // never shows a larger distance than last time — GPS wobble must never
+  // raise the countdown. A new step or a new route generation resets it
+  // (a reroute may snap once to the new route's distance).
+  var gen = nav._bannerRouteGen || 0;
+  if(nav._bannerStepIdx === si && nav._bannerGen === gen && nav._bannerDist != null && rem > nav._bannerDist){
+    rem = nav._bannerDist;
+  }
+  nav._bannerStepIdx = si; nav._bannerGen = gen; nav._bannerDist = rem;
+  step._dist = rem;
   show(banner, true);
   var distTxt = step._dist > 1609 ? (step._dist/1609).toFixed(1) + " mi" : Math.round(step._dist*3.28084) + " ft";
   banner.textContent = (step.maneuver.instruction||"Continue") + " · " + distTxt;
