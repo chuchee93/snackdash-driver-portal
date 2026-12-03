@@ -296,7 +296,7 @@ footer{margin-top:28px;color:#999;font-size:12px;text-align:center}
       <p class="small">Location sharing: while you're on a delivery, your location is shared with that customer every 5 seconds so they can watch you on the way.</p>
       <button id="shareToggleBtn" style="width:100%;font-size:16px;padding:14px 16px">📍 Sharing location — tap to STOP sharing</button>
       <p id="shareMsg" class="ok"></p>
-      <p class="small">Purge removes customer <b>names + street addresses only</b> from orders older than 30 days. Money, miles, items, dates, order IDs and delivery photos are kept.</p>
+      <p class="small">Purge removes customer <b>names + street addresses only</b> from completed orders in history and from declined orders older than 30 days. Money, miles, items, dates, order IDs and delivery photos are kept.</p>
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
@@ -2408,13 +2408,32 @@ function addBlacklist(){
 }
 
 /* ---------- purge (>30 days, names + addresses only) ---------- */
+function orderTime(o){
+  // createdAt may be ms since epoch or an ISO string; fall back to date.
+  var t = o.createdAt;
+  if(typeof t === "string"){ t = Date.parse(t); }
+  if(!isFinite(+t) || !t) t = o.date;
+  if(typeof t === "string"){ t = Date.parse(t); }
+  return isFinite(+t) ? +t : 0;
+}
 function purgeOld(){
-  if(!confirm("Purge customer names + addresses from history older than 30 days? Money, miles, items, dates, order IDs and delivery photos are kept.")) return;
+  if(!confirm("Purge customer names + addresses from history and declined orders older than 30 days? Money, miles, items, dates, order IDs and delivery photos are kept.")) return;
   var cutoff = Date.now() - 30*24*60*60*1000;
   var jobs = [];
   historyList().forEach(function(h){
     if((h.date||0) < cutoff && (h.custName || h.custAddr)){
       jobs.push(ref("snackdash-history/" + h._id).update({ custName: "", custPhone: "", custAddr: "" }));
+    }
+  });
+  // Declined orders never enter history, so purge them here too: same
+  // 30-day rule (by createdAt, falling back to date), same wipe — name,
+  // phone and address only. The order stays in the Declined tab with its
+  // items, totals, miles, date and pin intact.
+  orderList().forEach(function(o){
+    if(o.status !== "declined") return;
+    var ts = orderTime(o);
+    if(ts && ts < cutoff && (o.custName || o.custPhone || o.custAddr)){
+      jobs.push(orderRef(o._id).update({ custName: "", custPhone: "", custAddr: "" }));
     }
   });
   Promise.all(jobs).then(function(){ $("purgeMsg").textContent = "Purged " + jobs.length + " record(s)."; })
