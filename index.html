@@ -59,8 +59,9 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 .pinDots span.on{background:#ffd23f}
 .pinpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:300px;margin:0 auto}
 .pinpad button{background:#2e2e2e;color:#fff;font-size:22px;border-radius:12px;min-height:56px}
-#topbar{position:sticky;top:0;z-index:50;background:#1b1b1b;padding:10px 0 8px;border-bottom:1px solid #333}
+#topbar{position:sticky;top:0;z-index:50;background:#1b1b1b;padding:10px 0 8px;border-bottom:1px solid #333;padding-top:calc(10px + env(safe-area-inset-top))}
 #topbar .row{flex-wrap:nowrap}
+#topbar .row button{flex:0 0 auto}
 .statusPill{font-size:15px;font-weight:800;padding:8px 12px;border-radius:999px;text-align:center}
 .statusPill.available{background:#14532d;color:#bbf7d0}
 .statusPill.on_delivery{background:#713f12;color:#fde68a}
@@ -181,7 +182,7 @@ footer{margin-top:28px;color:#999;font-size:12px;text-align:center}
 
     <h2>Navigator</h2>
     <div id="navSection" class="card">
-      <p class="muted small" id="navStatus">No active delivery. The map starts when an order is accepted and payment is confirmed.</p>
+      <p class="muted small" id="navStatus">No active delivery — map follows your location.</p>
       <div id="navBox">
         <div id="tileLayer"></div>
         <svg id="routeLayer" width="100%" height="100%"></svg>
@@ -446,6 +447,7 @@ function enterPortal(){
   show($("loginScreen"), false); show($("portal"), true);
   if(authUser){ $("driverEmailLine").textContent = authUser.email||""; $("acctEmail").textContent = authUser.email||""; }
   startListeners();
+  startIdleMap();
   renderAll();
   updateFaceIdStatus();
 }
@@ -949,6 +951,20 @@ function geocodeAddress(addr, cb){
     cb({ lat: f.center[1], lng: f.center[0] });
   }).catch(function(){ cb(null); });
 }
+function startIdleMap(){
+  /* Always-on dot (nick, Dec 2 2026): the map shows the driver's dot even with
+     no active delivery. The GPS watch starts when the portal opens, not only
+     on an accepted order. Follow is the DEFAULT — free pan/zoom pauses it,
+     Recenter resumes it. The map is never locked to the dot. */
+  if(!nav.gpsWatch && navigator.geolocation){
+    nav.gpsWatch = navigator.geolocation.watchPosition(onGps, function(){}, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
+  }
+  if(!nav.active){
+    nav.follow = true;
+    $("navStatus").textContent = "No active delivery — map follows your location.";
+  }
+  scheduleRender(); // paint tiles around the default center (Walmart) until the first GPS fix centers on the dot
+}
 function startNavigator(orderId){
   var o = state.orders[orderId]; if(!o) return;
   nav.active = true; nav.orderId = orderId; nav.leg = 1;
@@ -993,8 +1009,11 @@ function updateNavigatorForOrders(){
     if(o && o.deliveryStep === "paid" && nav.leg === 2){ $("navStatus").textContent = "Paid — on the way to the customer."; }
   } else if(nav.active && !a){
     nav.active = false; nav.orderId = null;
+    nav.dest = null; nav.route = null; nav.routeSteps = []; nav.trailCut = 0;
+    nav.follow = true; // back to default-on-dot
     show($("arrivedBtn"), false); show($("paidBtn"), false);
-    $("navStatus").textContent = "No active delivery. The map starts when an order is accepted and payment is confirmed.";
+    $("navStatus").textContent = "No active delivery — map follows your location.";
+    scheduleRender();
   }
 }
 function distM(a, b){
@@ -1013,7 +1032,7 @@ function onGps(pos){
   }
   nav.gps = p;
   if(p.heading != null && !isNaN(p.heading)) nav.gpsHeading = p.heading;
-  if(nav.follow && nav.active){ nav.center = { lat: p.lat, lng: p.lng }; }
+  if(nav.follow){ nav.center = { lat: p.lat, lng: p.lng }; }
   // first GPS fix after a no-GPS start: re-fetch the real route from here
   if(nav.active && nav.dest && (!nav.route || nav.route.length < 2) && !nav.routeFetching) fetchRoute(p, nav.dest);
   // trail trimming: drop route points behind the dot (line can't disappear until within 60 m of the stop)
@@ -1169,7 +1188,7 @@ function shareLocation(){
   var box = $("navBox"); if(!box) return;
   var pointers = {};
   var startDist = 0, startAngle = 0, startZoom = 0, startRot = 0, lastX = 0, lastY = 0;
-  function onDown(e){ box.setPointerCapture(e.pointerId); pointers[e.pointerId] = { x: e.clientX, y: e.clientY }; if(Object.keys(pointers).length === 1){ lastX = e.clientX; lastY = e.clientY; } if(Object.keys(pointers).length === 2){ var ks = Object.keys(pointers); var a = pointers[ks[0]], b = pointers[ks[1]]; startDist = Math.hypot(b.x-a.x, b.y-a.y); startAngle = Math.atan2(b.y-a.y, b.x-a.x); startZoom = nav.zoom; startRot = nav.rot; } }
+  function onDown(e){ if(e.target && e.target.closest && e.target.closest("button")) return; /* buttons inside the map (Recenter, Compass, Voice) must keep their clicks — pointer capture would retarget the click to the map box instead */ box.setPointerCapture(e.pointerId); pointers[e.pointerId] = { x: e.clientX, y: e.clientY }; if(Object.keys(pointers).length === 1){ lastX = e.clientX; lastY = e.clientY; } if(Object.keys(pointers).length === 2){ var ks = Object.keys(pointers); var a = pointers[ks[0]], b = pointers[ks[1]]; startDist = Math.hypot(b.x-a.x, b.y-a.y); startAngle = Math.atan2(b.y-a.y, b.x-a.x); startZoom = nav.zoom; startRot = nav.rot; } }
   function onMove(e){
     if(!pointers[e.pointerId]) return;
     pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
@@ -1188,6 +1207,7 @@ function shareLocation(){
       var a = pointers[ks[0]], b = pointers[ks[1]];
       var d = Math.hypot(b.x-a.x, b.y-a.y);
       var ang = Math.atan2(b.y-a.y, b.x-a.x);
+      nav.follow = false; // free pinch-zoom pauses follow — Recenter resumes it
       nav.zoom = Math.max(2, Math.min(18.5, startZoom + Math.log2(d/startDist)));
       nav.rot = startRot + (ang - startAngle) * 180/Math.PI;
       scheduleRender();
@@ -1894,7 +1914,7 @@ function init(){
     $("toTop").style.display = window.scrollY > 400 ? "block" : "none";
   });
   $("toTop").onclick = function(){ window.scrollTo({ top: 0, behavior: "smooth" }); };
-  window.addEventListener("resize", function(){ if(nav.active) scheduleRender(); });
+  window.addEventListener("resize", function(){ scheduleRender(); });
   renderMenu(); renderTax(); renderExpenses();
 }
 function applyNavToggles(){
@@ -1919,7 +1939,7 @@ function onHeading(e){
   else if(e.alpha != null) h = (360 - e.alpha) % 360;
   if(h == null) return;
   nav.compassHeading = h;
-  if(!settings.compass || !nav.active) return;
+  if(!settings.compass) return;
   /* Freeze rotation while parked — only trust the compass when actually moving.
      A null speed is treated as parked (v43). gpsHeading comes from GPS course only. */
   var speed = (nav.gps && nav.gps.speed != null) ? nav.gps.speed : null;
