@@ -796,6 +796,12 @@ function bindOrderButtons(){
 /* ---------- complete order: NOT optimistic — history + photo must save first ---------- */
 var pendingPhoto = {}; // orderId -> {dataUrl, gps, at, saved}
 var photoFailed = {}; // orderId -> true if a photo save was attempted and failed
+// Nick's rule: any order labeled as a test never enters completed orders
+// or tax history. Matches "test" as a whole word, case-insensitive —
+// "test", "Test Order", "my test" — but NOT "Testa" or "Contest".
+function isTestOrder(o){
+  return /\btest\b/i.test(String((o && o.custName) || "").trim());
+}
 function completeOrder(id){
   var o = state.orders[id] || {};
   var t = itemTotals(o);
@@ -809,7 +815,7 @@ function completeOrder(id){
     // record is written, and the order is removed from the live list
     // instead of sitting there with status completed. Real orders take
     // the normal path below, unchanged.
-    if(String(o.custName||"").trim().toLowerCase() === "test order"){
+    if(isTestOrder(o)){
       orderRef(id).remove().then(function(){
         return ref("snackdash-state").update({ status: "available", availability: true });
       }).then(function(){
