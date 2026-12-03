@@ -91,6 +91,8 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 #speedBadge .num{font-size:24px;font-weight:800;line-height:1}
 #speedBadge .lbl{font-size:10px;color:#ccc}
 #speedBadge.amber{background:#713f12;border-color:#f59e0b}
+#speedBadge.red{background:#991b1b;border-color:#ef4444}
+#speedBadge.stop{background:#dc2626;border-color:#000;box-shadow:inset 0 0 0 2px #000}
 #dirBanner{position:absolute;top:10px;left:10px;right:96px;z-index:30;background:#1d4ed8;color:#fff;border-radius:10px;padding:9px 12px;font-weight:700;font-size:15px}
 #navToggles{position:absolute;left:10px;bottom:10px;z-index:30;display:flex;gap:6px}
 #navToggles button{padding:8px 10px;min-height:36px;font-size:13px;background:rgba(46,46,46,.92);color:#fff;border:1px solid #666}
@@ -1250,12 +1252,14 @@ function startIdleMap(){
   if(!nav.active){
     nav.follow = true;
     $("navStatus").textContent = "No active delivery — map follows your location.";
+    show($("speedBadge"), false); // idle map shows no speed badge (cleared with the delivery)
   }
   scheduleRender(); // paint tiles around the default center (Walmart) until the first GPS fix centers on the dot
 }
 function startNavigator(orderId){
   var o = state.orders[orderId]; if(!o) return;
   nav.active = true; nav.orderId = orderId; nav.leg = 1;
+  show($("speedBadge"), true); // navigation is live again — the badge belongs to a delivery, never to the idle map
   nav.dest = { lat: WALMART.lat, lng: WALMART.lng }; nav.destKey = "walmart";
   nav.pinState = "unlocked"; nav.pinDragged = false; nav.destBeforeMove = null; nav.houseOutline = null; nav.footprintFor = null;
   hidePinMenu();
@@ -1290,6 +1294,21 @@ function flipLeg(){
     });
   }
 }
+function clearNavigatorUI(){
+  /* Full navigation teardown (nick, Dec 2 2026): when there is no active
+     delivery — order deleted, completed, or declined — NOTHING navigation
+     may linger. The turn-by-turn banner, the speed badge, and the ETA line
+     all clear; only the idle map (dot + tiles, Compass/Voice/Recenter,
+     "No active delivery" note) remains. Stale route-derived state is reset
+     too, so the next delivery never inherits a limit, a warning, or a chime. */
+  var banner = $("dirBanner"); show(banner, false); banner.textContent = "";
+  var badge = $("speedBadge"); show(badge, false); badge.classList.remove("amber"); badge.classList.remove("red"); badge.classList.remove("stop");
+  $("speedNum").textContent = "--"; $("speedLbl").textContent = "SPEED LIMIT";
+  $("navEta").textContent = "";
+  nav.postedLimit = null; nav.maxspeeds = null;
+  nav.stopSigns = []; nav.stopWarned = false; nav.curveWarned = false; nav.stoppedAt = 0;
+  nav.lastChimeFor = {}; nav.lastVoiceFor = {};
+}
 function updateNavigatorForOrders(){
   var a = activeOrder();
   if(a && a.paymentConfirmed){
@@ -1310,6 +1329,7 @@ function updateNavigatorForOrders(){
     nav.follow = true; // back to default-on-dot
     show($("arrivedBtn"), false); show($("paidBtn"), false);
     $("navStatus").textContent = "No active delivery — map follows your location.";
+    clearNavigatorUI(); // banner, speed badge, ETA line — nothing navigation may linger
     scheduleRender();
   }
 }
@@ -1364,8 +1384,10 @@ function onGps(pos){
   scheduleRender();
 }
 function updateDirections(p){
-  if(!nav.routeSteps.length) return;
   var banner = $("dirBanner");
+  // No active navigation or no steps: the banner must be gone, never left
+  // showing a stale instruction from a deleted/completed/declined order.
+  if(!nav.active || !nav.routeSteps.length){ show(banner, false); return; }
   // find the next step whose maneuver point is ahead
   var step = null;
   for(var i=0;i<nav.routeSteps.length;i++){
@@ -1449,17 +1471,21 @@ function checkSpeedWarnings(p){
   if(stopAhead && !nav.stopWarned){ nav.stopWarned = true; playUrgentChime(); speak("Stop sign ahead"); }
   if(nav.stopWarned){
     if(speed < 0.5){ if(!nav.stoppedAt) nav.stoppedAt = Date.now(); if(Date.now()-nav.stoppedAt > 1500){ nav.stopWarned = false; nav.stoppedAt = 0; } }
-    badge.classList.add("amber"); num.textContent = "STOP"; lbl.textContent = "STOP SIGN AHEAD";
-    return;
+    if(nav.stopWarned){
+      // Still approaching / not yet fully stopped: the stop warning stays.
+      badge.classList.add("stop"); badge.classList.remove("amber"); badge.classList.remove("red"); num.textContent = "🛑"; lbl.textContent = "Stop ahead";
+      return;
+    }
+    // Complete stop recognized on this fix — fall through to the posted-limit badge below.
   }
   var curve = curveEstimateAhead(p);
   if(curve && curve.distFt < 2000 && !nav.curveWarned){ nav.curveWarned = true; playUrgentChime(); speak("Sharp curve ahead, about " + curve.est + " miles per hour"); }
   if(curve && curve.distFt < 2000){
-    badge.classList.add("amber"); num.textContent = curve.est; lbl.textContent = "CURVE EST.";
+    badge.classList.add("amber"); badge.classList.remove("red"); badge.classList.remove("stop"); num.textContent = curve.est; lbl.textContent = "⚠️ CURVE EST.";
     return;
   }
   if(!curve) nav.curveWarned = false;
-  badge.classList.remove("amber");
+  badge.classList.remove("amber"); badge.classList.remove("stop");
   // posted limit from the Directions maxspeed annotation near the current position (approximate segment mapping)
   if(nav.maxspeeds && nav.maxspeeds.length && nav.route && nav.route.length){
     var best2 = -1, bd2 = Infinity;
@@ -1475,6 +1501,11 @@ function checkSpeedWarnings(p){
     }
   }
   num.textContent = nav.postedLimit || "--"; lbl.textContent = "SPEED LIMIT";
+  // Red when speeding (nick, Dec 2 2026): 6+ mph over the posted limit.
+  // 5 or fewer over stays normal — limit 35, speed 40 normal, 41 red.
+  // Uses the navigator's existing GPS speed reading (p.speed, m/s -> mph).
+  if(p.speed != null && nav.postedLimit && speed >= nav.postedLimit + 6) badge.classList.add("red");
+  else badge.classList.remove("red");
 }
 function shareLocation(){
   if(!nav.active || !nav.orderId || !nav.gps) return;
