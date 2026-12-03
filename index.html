@@ -1110,7 +1110,7 @@ function fetchRoute(from, to, cb){
   nav.routeFetching = true;
   var note = $("navEta"); if(note) note.textContent = "Getting your next route…";
   var url = "https://api.mapbox.com/directions/v5/mapbox/driving/" + from.lng + "," + from.lat + ";" + to.lng + "," + to.lat
-    + "?geometries=geojson&overview=full&steps=true&annotations=maxspeed&access_token=" + encodeURIComponent(MAPBOX_TOKEN);
+    + "?geometries=geojson&overview=full&steps=true&annotations=maxspeed&voice_instructions=true&access_token=" + encodeURIComponent(MAPBOX_TOKEN);
   fetch(url).then(function(r){ return r.json(); }).then(function(j){
     nav.routeFetching = false;
     if(!j.routes || !j.routes.length){ if(note) note.textContent = "No route found — check the address."; return; }
@@ -1130,6 +1130,7 @@ function fetchRoute(from, to, cb){
     nav._bannerSteps = bc.steps; nav._bannerCum = bc.cum;
     nav._bannerRouteGen = (nav._bannerRouteGen||0) + 1;
     nav._bannerDist = null; nav._bannerStepIdx = -1; nav._bannerGen = nav._bannerRouteGen;
+    nav.lastVoiceFor = {}; nav.lastChimeFor = {}; // fresh route: re-announce its turns (a reroute must not inherit stale fired keys)
     /* Miles countdown: this fresh route is the new truth — the readout snaps
        to its remaining distance on the next GPS fix (a reroute or a leg
        change is a real change, not jitter). The route key ties the route to
@@ -1740,10 +1741,27 @@ function updateDirections(p){
   show(banner, true);
   var distTxt = step._dist > 1609 ? (step._dist/1609).toFixed(1) + " mi" : Math.round(step._dist*3.28084) + " ft";
   banner.textContent = (step.maneuver.instruction||"Continue") + " · " + distTxt;
-  var key = step.maneuver.instruction + "|" + Math.round(step._dist/100);
-  if(step._dist < 804 && !nav.lastChimeFor["turn500"]){ /* 0.5 mi chime */ }
-  if(step._dist < 804 && !nav.lastChimeFor[step.maneuver.instruction]){ nav.lastChimeFor[step.maneuver.instruction]=1; playTurnChime(); speak(step.maneuver.instruction); }
-  if(step._dist < 152 && !nav.lastChimeFor[step.maneuver.instruction+"500"]){ nav.lastChimeFor[step.maneuver.instruction+"500"]=1; playTurnChime(); speak(step.maneuver.instruction); }
+  // Mapbox-timed turn announcements (nick, Dec 3 2026): the voice
+  // instructions on step si-1 describe si's maneuver. Fire each once when
+  // the remaining along-route distance drops to its distanceAlongGeometry.
+  var vis = (si > 0 && nav.routeSteps[si - 1] && nav.routeSteps[si - 1].voiceInstructions) || [];
+  vis = vis.filter(function(v){ return v && typeof v.distanceAlongGeometry === "number"; })
+           .sort(function(a, b){ return b.distanceAlongGeometry - a.distanceAlongGeometry; });
+  if(vis.length){
+    for(var vi = 0; vi < vis.length; vi++){
+      var vkey = si + ":" + vis[vi].distanceAlongGeometry;
+      if(step._dist <= vis[vi].distanceAlongGeometry && !nav.lastVoiceFor[vkey]){
+        nav.lastVoiceFor[vkey] = 1;
+        playTurnChime();
+        speak(step.maneuver.instruction); // text stays the banner's text — never vi.announcement
+      }
+    }
+  } else {
+    // Fallback: no voiceInstructions for this step (API quirk / old cached
+    // route) — the old fixed thresholds, unchanged, so nothing ever goes silent.
+    if(step._dist < 804 && !nav.lastChimeFor[step.maneuver.instruction]){ nav.lastChimeFor[step.maneuver.instruction]=1; playTurnChime(); speak(step.maneuver.instruction); }
+    if(step._dist < 152 && !nav.lastChimeFor[step.maneuver.instruction+"500"]){ nav.lastChimeFor[step.maneuver.instruction+"500"]=1; playTurnChime(); speak(step.maneuver.instruction); }
+  }
 }
 /* ---------- chimes + voice ---------- */
 var audioCtx = null;
