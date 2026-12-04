@@ -134,15 +134,21 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 /* ---- Apple Maps-style side buttons (nick, Dec 3 2026) ---- */
 #navSideBtns{position:absolute;right:10px;top:50%;transform:translateY(-50%);z-index:30;display:flex;flex-direction:column;gap:10px}
 #navSideBtns button{width:44px;height:44px;border-radius:50%;background:rgba(20,20,20,.92);color:#fff;border:1px solid #555;font-size:20px;padding:0;display:flex;align-items:center;justify-content:center}
-/* ---- Compass + Recenter as round map buttons (nick, Dec 3 2026) ----
-   Same 44px dark circles as the side stack. Compass lives in the top-left
-   corner; while the turn-by-turn banner is up it slides below the banner
-   (set inline by updateMapBtnPositions, so any banner height clears).
-   Recenter lives bottom-right; while the route-options sheet is up it
-   rides above the sheet on the left, clear of the side stack. The yellow
-   pills below the map are gone. */
-#compassMapBtn{position:absolute;left:10px;top:10px;z-index:30;width:44px;height:44px;border-radius:50%;background:rgba(20,20,20,.92);color:#fff;border:1px solid #555;font-size:20px;padding:0;display:flex;align-items:center;justify-content:center;transition:top .18s ease}
-#compassMapBtn .cArrow{display:block;line-height:1;transform-origin:50% 50%}
+/* ---- Compass DIAL + Recenter as round map buttons (nick, Dec 3 2026) ----
+   Recenter is a 44px dark circle like the side stack, bottom-right; while
+   the route-options sheet is up it rides above the sheet on the left,
+   clear of the side stack. The compass is a bigger (~88px) DIAL, top-left,
+   so its letters read: N in red, E/S/W in white, no degree numbers. The
+   dial ring turns live with heading (the letter at the top is the
+   direction faced, like the iPhone Compass app); tap still toggles the
+   compass on/off, and while the turn-by-turn banner is up the dial slides
+   below the banner (set inline by updateMapBtnPositions, so any banner
+   height clears). The yellow pills below the map are gone. */
+#compassMapBtn{position:absolute;left:10px;top:10px;z-index:30;width:88px;height:88px;border-radius:50%;background:rgba(20,20,20,.92);color:#fff;border:1px solid #555;padding:0;display:flex;align-items:center;justify-content:center;transition:top .18s ease}
+#compassMapBtn .cDial{position:absolute;inset:0;transform-origin:50% 50%}
+#compassMapBtn .cTick{position:absolute;left:50%;top:50%;width:2px;height:6px;margin:-3px 0 0 -1px;background:#999;transform:rotate(var(--a)) translateY(-38px)}
+#compassMapBtn .cLetter{position:absolute;left:50%;top:50%;font-weight:800;font-size:18px;line-height:1;color:#fff;transform:translate(-50%,-50%) rotate(var(--a)) translateY(-29px)}
+#compassMapBtn .cLetter.cN{color:#ff453a}
 #compassMapBtn.off{opacity:.55}
 #compassMapBtn.stale{border-style:dashed}
 #recenterMapBtn{position:absolute;right:10px;bottom:10px;z-index:30;width:44px;height:44px;border-radius:50%;background:rgba(20,20,20,.92);color:#fff;border:1px solid #555;font-size:20px;padding:0;display:flex;align-items:center;justify-content:center;transition:bottom .18s ease}
@@ -301,7 +307,7 @@ footer{margin-top:28px;color:#999;font-size:12px;text-align:center}
           <button id="reportBtn" type="button" title="Report an Incident">!</button>
           <button id="fsBtn" type="button" title="Full screen">&#x26f6;</button>
         </div>
-        <button id="compassMapBtn" type="button" title="Compass: off"><span class="cArrow" id="compassMapArrow">&#x2191;</span></button>
+        <button id="compassMapBtn" type="button" title="Compass: off"><span class="cDial" id="compassMapDial"><span class="cTick" style="--a:0deg"></span><span class="cTick" style="--a:30deg"></span><span class="cTick" style="--a:60deg"></span><span class="cTick" style="--a:90deg"></span><span class="cTick" style="--a:120deg"></span><span class="cTick" style="--a:150deg"></span><span class="cTick" style="--a:180deg"></span><span class="cTick" style="--a:210deg"></span><span class="cTick" style="--a:240deg"></span><span class="cTick" style="--a:270deg"></span><span class="cTick" style="--a:300deg"></span><span class="cTick" style="--a:330deg"></span><span class="cLetter cN" style="--a:0deg">N</span><span class="cLetter" style="--a:90deg">E</span><span class="cLetter" style="--a:180deg">S</span><span class="cLetter" style="--a:270deg">W</span></span></button>
         <button id="recenterMapBtn" type="button" title="Recenter">&#x2316;</button>
         <button id="navFsHandle" type="button" title="Exit full screen" aria-label="Exit full screen"></button>
         <div id="roadNamePill" class="hidden"></div>
@@ -1141,9 +1147,10 @@ function renderTiles(){
   /* Rotate the WHOLE tile layer around the box centre (tiles stay unrotated squares). */
   layer.style.transform = "rotate(" + nav.rot + "deg)";
   layer.style.transformOrigin = "50% 50%";
-  /* Compass button arrow turns with the map (heading-up): north on screen
-     is rotated clockwise by nav.rot, so the arrow rotates by the same. */
-  var ca = $("compassMapArrow");
+  /* Compass DIAL turns with the map (heading-up): north on screen is
+     rotated clockwise by nav.rot, so the dial ring rotates by the same and
+     the letter at the top is the direction faced. */
+  var ca = $("compassMapDial");
   if(ca) ca.style.transform = "rotate(" + (settings.compass ? nav.rot : 0) + "deg)";
   /* Cover the rotated viewport: span from the box diagonal, 2-tile overscan. */
   var diag = Math.sqrt(w*w + h*h);
@@ -4624,7 +4631,7 @@ function applyNavToggles(){
   cb.title = "Compass: " + state + " — tap to turn " + (settings.compass ? "off" : "on");
   cb.classList.toggle("off", !settings.compass);
   cb.classList.toggle("stale", !!(settings.compass && nav.compassStale));
-  var ca = $("compassMapArrow");
+  var ca = $("compassMapDial");
   if(ca) ca.style.transform = "rotate(" + (settings.compass ? nav.rot : 0) + "deg)";
   /* The Voice pill is gone (nick, Dec 3 2026) — the Voice Controls sheet
      (Muted / Alerts Only / Unmuted) is now the only way voice is set, so
@@ -4683,14 +4690,20 @@ function enableCompass(){
     attachCompassListener();
   }
 }
+var MAGNETIC_DECLINATION = -9.6; // deg, Clinton NC: magnetic north sits 9.6 deg WEST of true north here
 function headingFromOrientation(e){
-  /* Preferred: iOS gives true heading directly. Fallback: reconstruct it
-     from the rotation matrix. The naive (360 - alpha) is only right when the
+  /* webkitCompassHeading is MAGNETIC (Apple's WebKit reference), and the
+     alpha/beta/gamma reconstruction is magnetic-referenced too. The iPhone
+     Compass app reads TRUE north, so the portal corrects magnetic to true:
+     true = magnetic + declination (declination signed, west negative).
+     Clinton NC (35.0N, 78.35W): -9.6 deg (IGRF-14, Dec 2026 — Fayetteville
+     NC 9.18W at 78.88W, DC 10.75W at 76.9W). GPS course is already true
+     and is NOT corrected. The naive (360 - alpha) is only right when the
      phone is flat or perfectly upright with no roll — tilted in the hand it
      can be tens of degrees off (a 30 deg roll reads ~30 deg wrong). Facing
      is the horizontal projection of -deviceZ (the screen faces the user);
      near-flat, the top edge (+Y) is the facing direction instead. */
-  if(e.webkitCompassHeading != null) return e.webkitCompassHeading;
+  if(e.webkitCompassHeading != null) return (e.webkitCompassHeading + MAGNETIC_DECLINATION + 360) % 360;
   if(e.alpha == null) return null;
   var a = e.alpha * Math.PI/180, b = (e.beta||0) * Math.PI/180, g = (e.gamma||0) * Math.PI/180;
   var ca = Math.cos(a), sa = Math.sin(a), sb = Math.sin(b), cb = Math.cos(b), sg = Math.sin(g), cg = Math.cos(g);
@@ -4704,7 +4717,7 @@ function headingFromOrientation(e){
     nx = ca*cb;
   }
   if(Math.abs(ex) < 1e-9 && Math.abs(nx) < 1e-9) return null;
-  return (Math.atan2(ex, nx) * 180/Math.PI + 360) % 360;
+  return (Math.atan2(ex, nx) * 180/Math.PI + MAGNETIC_DECLINATION + 360) % 360;
 }
 function onHeading(e){
   var h = headingFromOrientation(e);
