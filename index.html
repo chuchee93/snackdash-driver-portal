@@ -533,6 +533,28 @@ var TILE_BASE_URL = MAPBOX_PROXY_URL + "/tiles/";
 var PHOTO_BASE = "https://chuchee93.github.io/snackdash-customer-portal/photos/";
 var PHOTO_PLACEHOLDER = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"><rect width="400" height="300" fill="#e8e4da"/><text x="200" y="140" font-family="sans-serif" font-size="22" fill="#8a8378" text-anchor="middle">Photo coming soon</text><text x="200" y="172" font-family="sans-serif" font-size="15" fill="#a39c8e" text-anchor="middle">New item — photo needed</text></svg>');
 var WALMART = { lat: 34.9883263, lng: -78.3520072, name: "Walmart #2580" };
+/* Pickup stores (nick, Dec 4 2026): every store an order can come from.
+   The order record carries o.store (walmart/mcdonalds/wendys/tacobell/
+   wafflehouse/hotspot — same keys as the customer portal's STORES).
+   Navigation leg 1 and the accept-time re-measure resolve the pickup from
+   the order, so a McDonald's order navigates to McDonald's, not Walmart.
+   Orders placed before multi-store carry no store — they fall back to Walmart. */
+var PICKUP_STORES = {
+  walmart:{name:"Walmart Supercenter #2580", short:"Walmart", lat:34.9883263, lng:-78.3520072},
+  mcdonalds:{name:"McDonald's — 418 Southeast Blvd", short:"McDonald's", lat:34.998259, lng:-78.309804},
+  wendys:{name:"Wendy's — 106 Southeast Blvd", short:"Wendy's", lat:35.0052, lng:-78.31221},
+  tacobell:{name:"Taco Bell — 1410 Sunset Ave", short:"Taco Bell", lat:34.991986, lng:-78.351795},
+  wafflehouse:{name:"Waffle House — 1308 Sunset Ave", short:"Waffle House", lat:34.99199, lng:-78.34847},
+  hotspot:{name:"Han-Dee Hugo's — 926 Sunset Ave", short:"Han-Dee Hugo's", lat:34.994686, lng:-78.339083}
+};
+function pickupStoreFor(o){
+  var k = (o && o.store) || "walmart";
+  return PICKUP_STORES[k] || PICKUP_STORES.walmart;
+}
+function pickupKeyFor(o){
+  var k = (o && o.store) || "walmart";
+  return PICKUP_STORES[k] ? k : "walmart";
+}
 /* Fast food chains (nick, Dec 4 2026): the full 222-item catalog lives in
    PRODUCTS above (McDonald's 80, Wendy's 38, Taco Bell 39, Waffle House 65).
    Fast-food photos are real official URLs on the item (img); only the 3
@@ -966,7 +988,7 @@ function bindOrderButtons(){
       if(act === "accept"){
         // Accept-time pin re-measure (nick, Dec 3 2026): the pin IS the
         // delivery point. If a corrected pin is stored for this address,
-        // re-measure Walmart -> corrected pin and make that the fee in the
+        // re-measure pickup store -> corrected pin and make that the fee in the
         // SAME write that marks the order accepted — so the fee is final
         // before the customer can pay. Silent: no override, or any failure
         // (no route, over 30 mi), leaves the fee exactly as it arrived,
@@ -980,7 +1002,7 @@ function bindOrderButtons(){
         };
         var applyOverride = function(ov){
           if(!ov){ finishAccept(); return; }
-          measureDrivingMiles(WALMART, ov).then(function(miles){
+          measureDrivingMiles(pickupStoreFor(o), ov).then(function(miles){
             if(miles == null){ finishAccept(); return; }
             var miles1 = Math.round(miles*10)/10;
             var fee = feeForMiles(miles1);
@@ -2580,11 +2602,16 @@ function startNavigator(orderId){
   if(nav.homeActive) endHomeMode();
   resetMilesCountdown(); // fresh delivery, fresh countdown
   show($("speedBadge"), true); // navigation is live again — the badge belongs to a delivery, never to the idle map
-  nav.dest = { lat: WALMART.lat, lng: WALMART.lng }; nav.destKey = "walmart";
+  /* Pickup pin (nick, Dec 4 2026): leg 1 goes to the order's own store —
+     McDonald's, Wendy's, Taco Bell, Waffle House, Han-Dee Hugo's, or Walmart —
+     never Walmart by default. The pin, the route, the miles countdown and the
+     status line all follow nav.dest, so they follow the store too. */
+  var pickup = pickupStoreFor(o); var pickupKey = pickupKeyFor(o);
+  nav.dest = { lat: pickup.lat, lng: pickup.lng }; nav.destKey = pickupKey;
   nav.pinState = "unlocked"; nav.pinDragged = false; nav.destBeforeMove = null; nav.houseOutline = null; nav.footprintFor = null;
   hidePinMenu();
-  nav.center = { lat: WALMART.lat, lng: WALMART.lng }; nav.zoom = DEFAULT_ZOOM; nav.tz = null; nav.follow = true;
-  $("navStatus").textContent = "Navigating to Walmart #2580 for order " + orderId + ".";
+  nav.center = { lat: pickup.lat, lng: pickup.lng }; nav.zoom = DEFAULT_ZOOM; nav.tz = null; nav.follow = true;
+  $("navStatus").textContent = "Navigating to " + pickup.name + " for order " + orderId + ".";
   show($("arrivedBtn"), true); show($("paidBtn"), false);
   if(!nav.gpsWatch){
     nav.gpsWatch = navigator.geolocation.watchPosition(onGps, function(){}, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
@@ -2593,7 +2620,7 @@ function startNavigator(orderId){
     nav.locTimer = setInterval(shareLocation, 5000); // 5 s location sharing (targeted write only)
   }
   if(nav.gps) fetchRoute(nav.gps, nav.dest);
-  else fetchRoute({ lat: WALMART.lat, lng: WALMART.lng }, nav.dest);
+  else fetchRoute({ lat: pickup.lat, lng: pickup.lng }, nav.dest);
   updateWakeLock(); // delivery navigation is live — hold the screen awake
   scheduleRender();
 }
