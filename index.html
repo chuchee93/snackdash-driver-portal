@@ -169,6 +169,29 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 #chatToast{position:absolute;left:10px;right:64px;bottom:124px;z-index:40;display:block;width:auto;min-height:0;background:rgba(20,20,20,.94);color:#fff;border:1px solid #3b82f6;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:400;text-align:left;cursor:pointer}
 #chatToast .ctName{display:block;font-weight:800}
 #chatToast .ctText{display:block;color:#ddd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ---- New-order popup (nick, Dec 4 2026) ----
+   A LARGE panel over the map (modeled on the chat toast, but a panel,
+   not a toast): name / address / pickup fixed at the top, a scrollable
+   order summary, green Accept + red Decline. Max 40% of the map view —
+   never half. Top layer (z-index 95) over every other navigator UI
+   (turn banner, ETA pill, badges, compass dial, side buttons, route
+   sheet, chat toast). Same placement in the normal map view and in
+   full screen — it is a child of #navBox, so it positions against the
+   map in both. */
+#newOrderPopup{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:10px;right:10px;z-index:95;max-height:40%;display:flex;flex-direction:column;background:rgba(20,20,20,.97);color:#fff;border:1px solid #888;border-radius:14px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.6)}
+#newOrderPopup .nop-head{padding:10px 12px 8px;border-bottom:1px solid #444;flex-shrink:0}
+#newOrderPopup .nop-title{font-weight:800;font-size:17px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+#newOrderPopup .nop-timer{background:#facc15;color:#111;border-radius:999px;padding:2px 10px;font-size:15px;font-weight:800;flex-shrink:0}
+#newOrderPopup .nop-cust{font-weight:700;margin-top:4px}
+#newOrderPopup .nop-addr,#newOrderPopup .nop-pickup{color:#ddd;font-size:14px;margin-top:2px}
+#newOrderPopup .nop-summary{overflow-y:auto;touch-action:pan-y;padding:8px 12px;font-size:14px;flex:1 1 auto;min-height:0}
+#newOrderPopup .nop-summary .cart-line{display:flex;justify-content:space-between;gap:8px;padding:3px 0}
+#newOrderPopup .nop-summary .line-detail{display:block;color:#bbb;font-size:12px}
+#newOrderPopup .nop-summary .totals div{display:flex;justify-content:space-between;padding:2px 0}
+#newOrderPopup .nop-summary .grand{font-weight:800}
+#newOrderPopup .nop-btns{display:flex;gap:10px;padding:10px 12px;border-top:1px solid #444;flex-shrink:0}
+#newOrderPopup .nop-accept{flex:1;background:#16a34a;color:#fff;font-weight:800;font-size:17px;padding:12px 0;border:0;border-radius:10px;cursor:pointer}
+#newOrderPopup .nop-decline{flex:1;background:#dc2626;color:#fff;font-weight:800;font-size:17px;padding:12px 0;border:0;border-radius:10px;cursor:pointer}
 /* ---- Apple Maps-style side buttons (nick, Dec 3 2026) ---- */
 #navSideBtns{position:absolute;right:10px;top:50%;transform:translateY(-50%);z-index:30;display:flex;flex-direction:column;gap:10px}
 #navSideBtns button{width:44px;height:44px;border-radius:50%;background:rgba(20,20,20,.92);color:#fff;border:1px solid #555;font-size:20px;padding:0;display:flex;align-items:center;justify-content:center}
@@ -351,6 +374,19 @@ footer{margin-top:28px;color:#999;font-size:12px;text-align:center}
         <div id="roadNamePill" class="hidden"></div>
         <div id="routeOptions" class="hidden"></div>
         <button id="chatToast" type="button" class="hidden" title="Open chat"></button>
+        <div id="newOrderPopup" class="hidden">
+          <div class="nop-head">
+            <div class="nop-title"><span>🔔 New order</span><span class="nop-timer" id="nopTimer">35s</span></div>
+            <div class="nop-cust" id="nopCust"></div>
+            <div class="nop-addr" id="nopAddr"></div>
+            <div class="nop-pickup" id="nopPickup"></div>
+          </div>
+          <div class="nop-summary" id="nopSummary"></div>
+          <div class="nop-btns">
+            <button id="nopAccept" type="button" class="nop-accept">Accept</button>
+            <button id="nopDecline" type="button" class="nop-decline">Decline</button>
+          </div>
+        </div>
         <div id="navScrim" class="hidden"></div>
         <div id="navSheet" class="hidden"></div>
       </div>
@@ -772,7 +808,7 @@ var listenersStarted = false;
 function ref(path){ return db.ref(path); }
 function startListeners(){
   if(listenersStarted) return; listenersStarted = true;
-  ref("snackdash-state").on("value", function(s){ var v = s.val()||{}; state.status = v.status||"offline"; state.availability = !!v.availability; state.orders = v.orders||{}; renderStatus(); renderOrders(); updateNavigatorForOrders(); });
+  ref("snackdash-state").on("value", function(s){ var v = s.val()||{}; state.status = v.status||"offline"; state.availability = !!v.availability; state.orders = v.orders||{}; renderStatus(); renderOrders(); updateNavigatorForOrders(); newOrderCheck(); });
   ref("snackdash-history").on("value", function(s){ taxHistory = s.val()||{}; renderTax(); });
   ref("snackdash-expenses").on("value", function(s){ expenses = s.val()||{}; renderExpenses(); renderTax(); });
   ref("snackdash-menu").on("value", function(s){ menuOverrides = s.val()||{}; renderMenu(); });
@@ -990,6 +1026,56 @@ function orderCard(o, isAccepted, compact){
   h += '</div>';
   return h;
 }
+/* Accept / decline as reusable actions (nick, Dec 4 2026): the order
+   cards AND the new-order popup both call these, so the pin re-measure,
+   the on_delivery flip and the decline write stay identical in both
+   places. A decline with a reason is the auto-decline path only — the
+   reason ("driving" | "busy") rides on the order record so the customer
+   portal can show the matching wording. A manual decline writes no
+   reason and the customer sees the standard notice. */
+function acceptOrderById(id){
+  var o = state.orders[id] || {};
+  // Accept-time pin re-measure (nick, Dec 3 2026): the pin IS the
+  // delivery point. If a corrected pin is stored for this address,
+  // re-measure pickup store -> corrected pin and make that the fee in the
+  // SAME write that marks the order accepted — so the fee is final
+  // before the customer can pay. Silent: no override, or any failure
+  // (no route, over 30 mi), leaves the fee exactly as it arrived,
+  // and accept never blocks or prompts.
+  o.status = "accepted"; renderOrders();
+  var acceptUpdate = { status: "accepted" };
+  var finishAccept = function(){
+    updateOrder(id, acceptUpdate).then(function(){
+      return ref("snackdash-state").update({ status: "on_delivery", availability: false });
+    }).catch(function(e){ alert("Accept failed: " + e.message); });
+  };
+  var applyOverride = function(ov){
+    if(!ov){ finishAccept(); return; }
+    measureDrivingMiles(pickupStoreFor(o), ov).then(function(miles){
+      if(miles == null){ finishAccept(); return; }
+      var miles1 = Math.round(miles*10)/10;
+      var fee = feeForMiles(miles1);
+      if(fee == null){ finishAccept(); return; } // over 30 mi: leave the arrived fee alone
+      var t = itemTotals(o);
+      acceptUpdate.distanceMiles = miles1;
+      acceptUpdate.fee = fee;
+      acceptUpdate.feeType = "auto";
+      acceptUpdate.total = Math.round((t.subtotal + fee + t.tip)*100)/100;
+      finishAccept();
+    });
+  };
+  var pinned = (o.pinOverride && isFinite(+o.pinOverride.lat) && isFinite(+o.pinOverride.lng))
+    ? { lat: +o.pinOverride.lat, lng: +o.pinOverride.lng } : null;
+  if(pinned) applyOverride(pinned);
+  else loadPinOverride(o.custAddr||"", applyOverride);
+}
+function declineOrderById(id, reason){
+  var o = state.orders[id] || {};
+  o.status = "declined"; renderOrders();
+  var patch = { status: "declined" };
+  if(reason) patch.declineReason = reason;
+  updateOrder(id, patch).catch(function(e){ alert("Decline failed: " + e.message); });
+}
 function bindOrderButtons(){
   document.querySelectorAll("#ordersList [data-act]").forEach(function(btn){
     btn.onclick = function(){
@@ -998,42 +1084,9 @@ function bindOrderButtons(){
       var act = btn.getAttribute("data-act");
       var o = state.orders[id] || {};
       if(act === "accept"){
-        // Accept-time pin re-measure (nick, Dec 3 2026): the pin IS the
-        // delivery point. If a corrected pin is stored for this address,
-        // re-measure pickup store -> corrected pin and make that the fee in the
-        // SAME write that marks the order accepted — so the fee is final
-        // before the customer can pay. Silent: no override, or any failure
-        // (no route, over 30 mi), leaves the fee exactly as it arrived,
-        // and accept never blocks or prompts.
-        o.status = "accepted"; renderOrders();
-        var acceptUpdate = { status: "accepted" };
-        var finishAccept = function(){
-          updateOrder(id, acceptUpdate).then(function(){
-            return ref("snackdash-state").update({ status: "on_delivery", availability: false });
-          }).catch(function(e){ alert("Accept failed: " + e.message); });
-        };
-        var applyOverride = function(ov){
-          if(!ov){ finishAccept(); return; }
-          measureDrivingMiles(pickupStoreFor(o), ov).then(function(miles){
-            if(miles == null){ finishAccept(); return; }
-            var miles1 = Math.round(miles*10)/10;
-            var fee = feeForMiles(miles1);
-            if(fee == null){ finishAccept(); return; } // over 30 mi: leave the arrived fee alone
-            var t = itemTotals(o);
-            acceptUpdate.distanceMiles = miles1;
-            acceptUpdate.fee = fee;
-            acceptUpdate.feeType = "auto";
-            acceptUpdate.total = Math.round((t.subtotal + fee + t.tip)*100)/100;
-            finishAccept();
-          });
-        };
-        var pinned = (o.pinOverride && isFinite(+o.pinOverride.lat) && isFinite(+o.pinOverride.lng))
-          ? { lat: +o.pinOverride.lat, lng: +o.pinOverride.lng } : null;
-        if(pinned) applyOverride(pinned);
-        else loadPinOverride(o.custAddr||"", applyOverride);
+        acceptOrderById(id);
       } else if(act === "decline"){
-        o.status = "declined"; renderOrders();
-        updateOrder(id, { status: "declined" }).catch(function(e){ alert("Decline failed: " + e.message); });
+        declineOrderById(id);
       } else if(act === "delete"){
         if(!confirm("Delete order " + id + " permanently? This never touches tax history.")) return;
         orderRef(id).remove().catch(function(e){ alert("Delete failed: " + e.message); });
@@ -3470,6 +3523,9 @@ function addSwipeUp(el, fn){
   var fh = $("navFsHandle");
   if(fh) fh.addEventListener("click", function(){ setNavFullscreen(false); });
   var ct = $("chatToast"); if(ct) ct.addEventListener("click", function(){ openOrderChat(_chatToastOrderId); });
+  var na = $("nopAccept"); if(na) na.addEventListener("click", function(){ newOrderAccept(); });
+  var nd = $("nopDecline"); if(nd) nd.addEventListener("click", function(){ newOrderDecline(); });
+  var np = $("newOrderPopup"); if(np) np.addEventListener("pointerdown", function(e){ e.stopPropagation(); });
   var vb = $("voiceSheetBtn"); if(vb) vb.addEventListener("click", function(){ openNavSheet("voice"); });
   var rb = $("reportBtn"); if(rb) rb.addEventListener("click", function(){ openNavSheet("report"); });
   var banner = $("dirBanner");
@@ -5034,6 +5090,187 @@ function openOrderChat(orderId){
     box.scrollIntoView({ behavior: "smooth", block: "center" });
     var inp = document.querySelector('[data-chat-input="' + orderId + '"]');
     if(inp) setTimeout(function(){ try{ inp.focus({ preventScroll: true }); }catch(e){} }, 450);
+  }
+}
+/* ---------- new-order popup (nick, Dec 4 2026) ----------
+   When a new order lands while the driver is in the navigator — full
+   screen or the normal map view — a LARGE panel pops up over the map
+   (modeled on the chat-message toast, but a real panel, not a toast):
+   customer name, address and pickup location fixed at the top, a
+   scrollable order summary, green Accept and red Decline. It stays at
+   most 35 seconds; on timeout it auto-declines, and the customer gets a
+   reason — "the driver is actively driving, please wait" if the dot is
+   moving, "driver is busy, please try again in a few minutes" if not.
+   A short chirp repeats until Accept / Decline / timeout; the voice
+   says "New order" ONCE (never repeats), queued behind any navigation
+   speech so it never cuts a turn or a warning off. */
+var NEW_ORDER_TIMEOUT_MS = 35000;
+var NEW_ORDER_CHIRP_MS = 2500; // repeat interval — builder pick
+var _newOrderQueue = [];
+var _newOrderCurrent = null;
+var _newOrderTimer = null;
+var _newOrderDeadline = 0;
+var _newOrderChirpTimer = null;
+var _newOrderVoicePending = false;
+var _newOrderVoiceCheck = null;
+var _newOrderVoiceSpoken = false;
+var _newOrderStartPos = null;
+var _seenPendingIds = null; // null until the first state load primes it
+function newOrderSummaryHtml(o){
+  var rows = (o.items||[]).map(function(it){
+    var line = (+it.price||0) * (+it.qty||1);
+    return '<div class="cart-line"><div><b>' + esc(it.name) + '</b>' + (it.detail ? '<span class="line-detail">' + esc(it.detail) + '</span>' : '') + '</div><div>' + (+it.qty||1) + ' × ' + money(line) + '</div></div>';
+  }).join("");
+  var t = itemTotals(o);
+  rows += '<div class="totals"><div><span>Items subtotal</span><span>' + money(t.subtotal) + '</span></div>'
+    + '<div><span>Service fee / Delivery</span><span>' + money(t.fee) + '</span></div>'
+    + '<div><span>Tip</span><span>' + money(t.tip) + '</span></div>'
+    + '<div class="grand"><span>Total</span><span>' + money(t.total) + '</span></div></div>';
+  return rows;
+}
+function showNewOrderPopup(id){
+  var o = state.orders[id];
+  if(!o || o.status !== "pending"){ nextNewOrderPopup(); return; }
+  var el = $("newOrderPopup"); if(!el) return;
+  _newOrderCurrent = id;
+  var p = pickupStoreFor(o);
+  $("nopCust").textContent = o.custName || "Customer";
+  $("nopAddr").textContent = o.custAddr || "";
+  $("nopPickup").textContent = "Pickup: " + (p ? p.name : "Walmart Supercenter #2580");
+  $("nopSummary").innerHTML = newOrderSummaryHtml(o);
+  _newOrderDeadline = Date.now() + NEW_ORDER_TIMEOUT_MS;
+  var tm = $("nopTimer"); if(tm) tm.textContent = "35s";
+  show(el, true);
+  _newOrderStartPos = (nav.gps ? { lat: nav.gps.lat, lng: nav.gps.lng } : null);
+  _newOrderVoiceSpoken = false;
+  if(_newOrderTimer) clearInterval(_newOrderTimer);
+  _newOrderTimer = setInterval(newOrderTick, 1000);
+  startNewOrderChirp();
+  announceNewOrder();
+}
+function newOrderTick(){
+  if(!_newOrderCurrent) return;
+  var left = Math.ceil((_newOrderDeadline - Date.now()) / 1000);
+  if(left <= 0){ newOrderTimeout(); return; }
+  var t = $("nopTimer"); if(t) t.textContent = left + "s";
+}
+function hideNewOrderPopup(){
+  var el = $("newOrderPopup"); if(el) show(el, false);
+  if(_newOrderTimer){ clearInterval(_newOrderTimer); _newOrderTimer = null; }
+  stopNewOrderChirp();
+  _newOrderVoicePending = false;
+  if(_newOrderVoiceCheck){ clearInterval(_newOrderVoiceCheck); _newOrderVoiceCheck = null; }
+  _newOrderCurrent = null;
+}
+function nextNewOrderPopup(){
+  hideNewOrderPopup();
+  while(_newOrderQueue.length){
+    var id = _newOrderQueue.shift();
+    var o = state.orders[id];
+    if(o && o.status === "pending"){ showNewOrderPopup(id); return; }
+  }
+}
+function newOrderAccept(){
+  var id = _newOrderCurrent; hideNewOrderPopup();
+  if(id) acceptOrderById(id);
+  /* The next queued order gets its own fresh 35 seconds right away —
+     no waiting on the state round-trip (the later state event is a
+     no-op for the queue: the order is already on screen). */
+  nextNewOrderPopup();
+}
+function newOrderDecline(){
+  var id = _newOrderCurrent; hideNewOrderPopup();
+  if(id) declineOrderById(id);
+  nextNewOrderPopup();
+}
+function newOrderTimeout(){
+  var id = _newOrderCurrent; hideNewOrderPopup();
+  if(!id) return;
+  /* Movement-dependent reason (nick, Dec 4 2026): the dot actively
+     moving — current speed over ~4.5 mph, or the dot moved more than
+     20 m since the popup appeared — means "actively driving"; otherwise
+     "busy". The customer portal shows the matching wording. */
+  var moving = false;
+  if(nav.gps && nav.gps.speed != null && nav.gps.speed > 2) moving = true;
+  if(!moving && _newOrderStartPos && nav.gps && distM(nav.gps, _newOrderStartPos) > 20) moving = true;
+  declineOrderById(id, moving ? "driving" : "busy");
+  nextNewOrderPopup();
+}
+function playNewOrderChirp(){
+  if(!settings.voice || voiceMode() === "muted") return;
+  var g = voiceGainMult();
+  beep(1320, .1, "triangle", .2*g, 0);
+}
+function startNewOrderChirp(){
+  stopNewOrderChirp();
+  playNewOrderChirp();
+  _newOrderChirpTimer = setInterval(playNewOrderChirp, NEW_ORDER_CHIRP_MS);
+}
+function stopNewOrderChirp(){
+  if(_newOrderChirpTimer){ clearInterval(_newOrderChirpTimer); _newOrderChirpTimer = null; }
+}
+function announceNewOrder(){
+  /* Spoken ONCE when the popup appears, never repeated (the chirp is the
+     persistent part). Follows Voice Controls: Unmuted + Alerts Only speak,
+     Muted silent. If the navigator is mid-speech (a turn, a stop-ahead, a
+     curve, arrival — anything), navigation wins: the announcement queues
+     behind the current utterance and plays right after it finishes, never
+     cutting it off. */
+  if(!settings.voice || voiceMode() === "muted" || !("speechSynthesis" in window)) return;
+  if(_newOrderVoiceSpoken) return;
+  try{
+    var ss = window.speechSynthesis;
+    if(ss.speaking){
+      _newOrderVoicePending = true;
+      if(_newOrderVoiceCheck) clearInterval(_newOrderVoiceCheck);
+      _newOrderVoiceCheck = setInterval(function(){
+        if(!_newOrderVoicePending){ clearInterval(_newOrderVoiceCheck); _newOrderVoiceCheck = null; return; }
+        try{
+          if(!window.speechSynthesis.speaking){
+            clearInterval(_newOrderVoiceCheck); _newOrderVoiceCheck = null;
+            _newOrderVoicePending = false;
+            if(!_newOrderVoiceSpoken){ _newOrderVoiceSpoken = true; speakNow("New order"); }
+          }
+        }catch(e){}
+      }, 400);
+      return;
+    }
+    _newOrderVoiceSpoken = true;
+    speakNow("New order");
+  }catch(e){}
+}
+function newOrderCheck(){
+  /* New-order detection: diff pending order IDs on every state event.
+     First load primes the set — backlog orders never pop up. Later, a
+     pending ID never seen before pops up (or queues behind the one on
+     screen). An order handled elsewhere (card tap) closes its popup. */
+  var pending = [];
+  Object.keys(state.orders || {}).forEach(function(id){
+    var o = state.orders[id];
+    if(o && o.status === "pending") pending.push(id);
+  });
+  if(_seenPendingIds === null){
+    _seenPendingIds = {};
+    pending.forEach(function(id){ _seenPendingIds[id] = true; });
+    return;
+  }
+  pending.forEach(function(id){
+    if(!_seenPendingIds[id]){
+      _seenPendingIds[id] = true;
+      if(_newOrderCurrent === id) return;
+      if(!_newOrderCurrent) showNewOrderPopup(id);
+      else if(_newOrderQueue.indexOf(id) === -1) _newOrderQueue.push(id);
+    }
+  });
+  Object.keys(_seenPendingIds).forEach(function(id){
+    var o = state.orders[id];
+    if(!o || o.status !== "pending") delete _seenPendingIds[id];
+  });
+  if(_newOrderCurrent){
+    var cur = state.orders[_newOrderCurrent];
+    if(!cur || cur.status !== "pending") nextNewOrderPopup();
+  } else if(_newOrderQueue.length){
+    nextNewOrderPopup();
   }
 }
 function subscribeChat(id){
