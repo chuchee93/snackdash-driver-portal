@@ -86,7 +86,8 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 #tileLayer img{position:absolute;image-rendering:auto;pointer-events:none}
 #routeLayer{position:absolute;inset:0;overflow:visible;z-index:10;pointer-events:none}
 #pinLayer{position:absolute;inset:0;overflow:visible;z-index:20;pointer-events:none}
-#recenterBtn{position:absolute;right:10px;bottom:10px;z-index:30}
+#navTogglesRow{display:flex;gap:6px;margin-top:8px}
+#navTogglesRow #recenterBtn{flex:1 1 0;min-width:0}
 #speedBadge{position:absolute;top:10px;right:10px;z-index:30;background:rgba(20,20,20,.88);border:1px solid #666;border-radius:10px;min-width:74px;text-align:center;padding:6px 8px}
 #speedBadge .num{font-size:24px;font-weight:800;line-height:1}
 #speedBadge .lbl{font-size:10px;color:#ccc}
@@ -113,6 +114,25 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 #etaPillBtn .etaCol:last-child{padding-right:2px}
 #etaPillBtn .etaNum{font-size:17px;font-weight:800;line-height:1.1}
 #etaPillBtn .etaLbl{font-size:10px;color:#bbb}
+/* ---- Route options (overview alternates, nick Dec 3 2026) ---- */
+#routeOptions{position:absolute;left:10px;right:10px;bottom:10px;z-index:35;background:rgba(20,20,20,.94);border:1px solid #555;border-radius:14px;padding:8px 10px}
+#routeOptions .optHead{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:15px;padding:2px 2px 6px}
+#routeOptions .optHead button{background:none;border:none;color:#3b82f6;font-size:15px;padding:4px 8px;min-height:0}
+#routeOptions .optRow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#2c2c2e;border:1px solid #444;border-radius:10px;padding:10px 12px;margin-top:6px;color:#fff;font-size:15px;font-weight:700}
+#routeOptions .optRow.sel{border-color:#3b82f6;background:#1d2f4d}
+#routeOptions .optDot{width:10px;height:10px;border-radius:50%;flex:0 0 auto}
+#routeOptions .optTag{margin-left:auto;font-size:12px;color:#93c5fd;flex:0 0 auto}
+/* ---- Full-screen navigator (nick, Dec 3 2026) ---- */
+#navSection.navFullscreen{position:fixed;inset:0;z-index:100;margin:0;border:0;border-radius:0;padding:0;background:#1b1b1b;overflow:hidden}
+#navSection.navFullscreen #navStatus{display:none}
+#navSection.navFullscreen #navBox{height:100vh;height:100dvh;min-height:0;border:0;border-radius:0}
+#navSection.navFullscreen #navBox ~ *{display:none}
+#navFsHandle{display:none;position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:45;width:40px;height:5px;min-height:0;padding:0;border:0;border-radius:999px;background:#888;cursor:pointer}
+#navSection.navFullscreen #navFsHandle{display:block}
+/* ---- Chat message toast (nick, Dec 3 2026) ---- */
+#chatToast{position:absolute;left:10px;right:64px;bottom:124px;z-index:40;display:block;width:auto;min-height:0;background:rgba(20,20,20,.94);color:#fff;border:1px solid #3b82f6;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:400;text-align:left;cursor:pointer}
+#chatToast .ctName{display:block;font-weight:800}
+#chatToast .ctText{display:block;color:#ddd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* ---- Apple Maps-style side buttons (nick, Dec 3 2026) ---- */
 #navSideBtns{position:absolute;right:10px;top:50%;transform:translateY(-50%);z-index:30;display:flex;flex-direction:column;gap:10px}
 #navSideBtns button{width:44px;height:44px;border-radius:50%;background:rgba(20,20,20,.92);color:#fff;border:1px solid #555;font-size:20px;padding:0;display:flex;align-items:center;justify-content:center}
@@ -139,8 +159,8 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 #navSheet .turnRow .tDist{font-weight:800;flex:0 0 64px}
 #navSheet .turnRow .tStreet{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #navSheet input[type=text]{width:100%;background:#2c2c2e;color:#fff;border:1px solid #555;border-radius:10px;padding:11px 12px;font-size:16px}
-#navToggles{position:absolute;left:10px;bottom:10px;z-index:30;display:flex;gap:6px}
-#navToggles button{padding:8px 10px;min-height:36px;font-size:13px;background:rgba(46,46,46,.92);color:#fff;border:1px solid #666}
+#navToggles{display:flex;gap:6px;flex:2 1 0;min-width:0}
+#navToggles button{flex:1 1 0;min-width:0;padding:8px 10px;min-height:36px;font-size:13px;background:rgba(46,46,46,.92);color:#fff;border:1px solid #666}
 #navToggles button.on{background:#ffd23f;color:#111;border-color:#ffd23f}
 /* ---- Offline map (nick, Dec 3 2026: pack + cache-as-you-drive) ---- */
 #offlineMapBarWrap{height:10px;background:#2e2e2e;border:1px solid #444;border-radius:999px;overflow:hidden;margin:6px 0}
@@ -272,13 +292,18 @@ footer{margin-top:28px;color:#999;font-size:12px;text-align:center}
           <button id="overviewBtn" type="button" title="Route overview">&#x21bb;</button>
           <button id="voiceSheetBtn" type="button" title="Voice Controls">&#x1f50a;</button>
           <button id="reportBtn" type="button" title="Report an Incident">!</button>
+          <button id="fsBtn" type="button" title="Full screen">&#x26f6;</button>
         </div>
+        <button id="navFsHandle" type="button" title="Exit full screen" aria-label="Exit full screen"></button>
         <div id="roadNamePill" class="hidden"></div>
+        <div id="routeOptions" class="hidden"></div>
+        <button id="chatToast" type="button" class="hidden" title="Open chat"></button>
         <div id="navScrim" class="hidden"></div>
         <div id="navSheet" class="hidden"></div>
+      </div>
+      <div id="navTogglesRow">
         <div id="navToggles">
           <button id="compassToggle" type="button">Compass: off</button>
-          <button id="voiceToggle" type="button">Voice: on</button>
         </div>
         <button id="recenterBtn" class="small" type="button">Recenter</button>
       </div>
@@ -997,6 +1022,11 @@ var nav = {
   follow: true, gps: null, gpsHeading: null, compassHeading: null,
   compassListening: false, compassLive: false, compassBlocked: false, compassStale: false,
   route: null, routeSteps: [], routeFetchedAt: 0, routeFetching: false,
+  /* Route options (nick, Dec 3 2026): Mapbox alternatives in overview.
+     routeOptions = all routes from the last fetch (up to 3, fastest first);
+     selectedRouteIdx = which one navigation follows; overview = the
+     options card is open; altPaths = the grey alternate lines on the map. */
+  routeOptions: null, selectedRouteIdx: 0, overview: false, altPaths: null,
   trailCut: 0, lastChimeFor: {}, lastVoiceFor: {},
   /* Live miles countdown (nick, Dec 3 2026 — current leg only): miles left
      on the current leg's route, counting down as he drives. Also runs on
@@ -1166,6 +1196,7 @@ var OFFLINE = {
   packZ: 16, packX0: 18407, packX1: 18601, packY0: 25864, packY1: 26057,
   packTotal: 37830,
   running: false, cancelFlag: false, packDownloaded: 0, packBytes: 0,
+  packComplete: false, resumeForce: false, // packComplete: the whole pack is saved (button becomes "Update map"); resumeForce: a paused update resumes as a fresh pass
   driveCapBytes: 500 * 1024 * 1024,
   driveBytes: 0, sweepTimer: null, meanTileBytes: 9200
 };
@@ -1313,8 +1344,15 @@ function offlineUpdateProgress(done, total, bytes){
 /* Pack download. ranges: [{z,x0,x1,y0,y1}] — default is the full 30-mile
    square at z16. Skips tiles already saved, so pause/close + resume works.
    8 concurrent fetches; progress saved to the meta store every 500 tiles. */
-async function offlineStartPack(customRanges){
+/* Update map (nick, Dec 3 2026): force=true re-downloads the pack FRESH —
+   every tile in the range is re-fetched, ignoring the already-saved skip,
+   so road changes come in. The progress display, Pause button, storage
+   check and resume behavior are the same as a normal download; a paused
+   update resumes as a fresh pass (tiles already refreshed in that pass
+   are fetched again — correct, just a little extra work). */
+async function offlineStartPack(customRanges, force){
   if(OFFLINE.running) return false;
+  force = !!force;
   var ranges = customRanges || [{ z: OFFLINE.packZ, x0: OFFLINE.packX0, x1: OFFLINE.packX1, y0: OFFLINE.packY0, y1: OFFLINE.packY1 }];
   var total = 0;
   ranges.forEach(function(r){ total += (r.x1 - r.x0 + 1) * (r.y1 - r.y0 + 1); });
@@ -1325,21 +1363,24 @@ async function offlineStartPack(customRanges){
   ranges.forEach(function(r){
     for(var x = r.x0; x <= r.x1; x++) for(var y = r.y0; y <= r.y1; y++){
       var k = r.z + "/" + x + "/" + y;
-      if(!have[k]) missing.push(k);
+      if(force || !have[k]) missing.push(k); // an update re-fetches every tile, saved or not
     }
   });
   if(!missing.length){
     offlineSetStatus("Offline map saved — all " + total.toLocaleString() + " tiles are on this phone.",
       "Works with no signal inside the 30-mile square around Walmart.");
-    var b = $("offlineMapBtn"); if(b) b.textContent = "Offline map saved ✓";
+    var b = $("offlineMapBtn"); if(b) b.textContent = "Update map";
     var w = $("offlineMapBarWrap"); if(w) w.classList.add("hidden");
+    OFFLINE.packComplete = true;
     return true;
   }
-  /* Storage check first. */
+  /* Storage check first. An update overwrites tiles that are already
+     stored, so it needs no new space — need is 0 and the check passes;
+     a fresh download needs room for the tiles it is about to add. */
   try{
     var est = await navigator.storage.estimate();
     if(est && est.quota){
-      var need = missing.length * OFFLINE.meanTileBytes;
+      var need = force ? 0 : missing.length * OFFLINE.meanTileBytes;
       if(need > Math.max(0, (est.quota - (est.usage || 0)) * 0.95)){
         offlineSetStatus("Not enough space for the offline map — it needs about " + offlineFmtMB(need) + " more. Free up storage and try again.",
           "Storage available: " + offlineFmtMB(Math.max(0, est.quota - (est.usage || 0))) + ".");
@@ -1348,6 +1389,8 @@ async function offlineStartPack(customRanges){
     }
   }catch(e){}
   OFFLINE.running = true; OFFLINE.cancelFlag = false;
+  OFFLINE.resumeForce = force; OFFLINE.packComplete = false; // the pack is being refreshed — complete again only when it finishes
+  if(force) baseBytes = 0; // the progress MB counts the fresh download, not the pack it replaces
   var pauseBtn = $("offlineMapPauseBtn"); if(pauseBtn) pauseBtn.classList.remove("hidden");
   var done = 0, bytes = baseBytes, idx = 0, sumBytes = 0, sumN = 0;
   offlineUpdateProgress(total - missing.length, total, baseBytes);
@@ -1365,7 +1408,7 @@ async function offlineStartPack(customRanges){
         done++; bytes += blob.size; sumBytes += blob.size; sumN++;
         if(sumN) OFFLINE.meanTileBytes = Math.round(sumBytes / sumN);
         if(done % 25 === 0) offlineUpdateProgress(total - missing.length + done, total, bytes);
-        if(done % 500 === 0) offlineMetaPut({ k: "pack", downloaded: total - missing.length + done, total: total, bytes: bytes, updatedAt: Date.now() });
+        if(done % 500 === 0) offlineMetaPut({ k: "pack", downloaded: total - missing.length + done, total: total, bytes: bytes, force: force, updatedAt: Date.now() });
       }catch(e){ /* leave it for resume */ }
     }
   }
@@ -1379,14 +1422,15 @@ async function offlineStartPack(customRanges){
     offlineSetStatus("Download paused — " + saved.toLocaleString() + " / " + total.toLocaleString() + " tiles saved. Tap Resume to continue.",
       offlineFmtMB(bytes) + " saved so far.");
     var rb = $("offlineMapBtn"); if(rb) rb.textContent = "Resume download";
-    offlineMetaPut({ k: "pack", downloaded: saved, total: total, bytes: bytes, updatedAt: Date.now() });
+    offlineMetaPut({ k: "pack", downloaded: saved, total: total, bytes: bytes, force: force, updatedAt: Date.now() });
     return false;
   }
   offlineSetStatus("Offline map saved — " + total.toLocaleString() + " tiles (" + offlineFmtMB(bytes) + ") are on this phone. Works with no signal inside the 30-mile square around Walmart.",
     "Tiles you drive past are also saved automatically, so regular routes work offline too.");
-  var cb = $("offlineMapBtn"); if(cb) cb.textContent = "Offline map saved ✓";
+  var cb = $("offlineMapBtn"); if(cb) cb.textContent = "Update map";
   var bw = $("offlineMapBarWrap"); if(bw) bw.classList.add("hidden");
-  offlineMetaPut({ k: "pack", downloaded: total, total: total, bytes: bytes, done: true, updatedAt: Date.now() });
+  OFFLINE.packComplete = true; OFFLINE.resumeForce = false;
+  offlineMetaPut({ k: "pack", downloaded: total, total: total, bytes: bytes, force: force, done: true, updatedAt: Date.now() });
   return true;
 }
 /* Sweep the drive cache when it passes the cap: oldest non-pack tiles go. */
@@ -1417,11 +1461,15 @@ async function offlineRefreshStatus(){
   });
   OFFLINE.driveBytes = driveB;
   if(OFFLINE.running) return;
+  /* Restore the resume mode after a reload: a paused update resumes as a
+     fresh pass (its meta carries force:true and no done flag). */
+  try{ var _meta = await offlineMetaGet("pack"); OFFLINE.resumeForce = !!(_meta && _meta.force && !_meta.done); }catch(e){ OFFLINE.resumeForce = false; }
+  OFFLINE.packComplete = (packN >= OFFLINE.packTotal);
   var btn = $("offlineMapBtn");
   if(packN >= OFFLINE.packTotal){
     offlineSetStatus("Offline map saved — " + packN.toLocaleString() + " tiles (" + offlineFmtMB(packB) + ") are on this phone. Works with no signal inside the 30-mile square around Walmart.",
       "Drive cache: " + driveN.toLocaleString() + " tiles · " + offlineFmtMB(driveB) + ".");
-    if(btn) btn.textContent = "Offline map saved ✓";
+    if(btn) btn.textContent = "Update map";
   } else if(packN > 0){
     offlineSetStatus("Offline map: " + packN.toLocaleString() + " / " + OFFLINE.packTotal.toLocaleString() + " tiles saved. Tap Download to resume.",
       "Drive cache: " + driveN.toLocaleString() + " tiles · " + offlineFmtMB(driveB) + ".");
@@ -1436,7 +1484,7 @@ async function offlineRefreshStatus(){
 function offlineInit(){
   offlineOpenDB().then(function(){ offlineRefreshStatus(); }).catch(function(){});
   var btn = $("offlineMapBtn");
-  if(btn) btn.onclick = function(){ if(!OFFLINE.running) offlineStartPack(); };
+  if(btn) btn.onclick = function(){ if(!OFFLINE.running) offlineStartPack(null, OFFLINE.packComplete || OFFLINE.resumeForce); }; // a complete pack updates fresh; a paused update resumes fresh; anything else skips saved tiles
   var pb = $("offlineMapPauseBtn");
   if(pb) pb.onclick = function(){ OFFLINE.cancelFlag = true; };
   window.addEventListener("online", function(){ offlineRefreshStatus(); });
@@ -1469,6 +1517,37 @@ function renderRouteOverlay(){
     return (i===0 ? "M" : "L") + p.x.toFixed(1) + " " + p.y.toFixed(1);
   }).join(" ");
   nav.routePath.setAttribute("d", d);
+  /* Alternate routes (nick, Dec 3 2026): in overview mode the non-selected
+     options draw grey underneath the selected blue route; otherwise hidden. */
+  if(!nav.altPaths) nav.altPaths = [];
+  var showAlts = nav.overview && nav.routeOptions && nav.routeOptions.length > 1;
+  var altIdx = 0;
+  if(showAlts){
+    nav.routeOptions.forEach(function(rt, i){
+      if(i === nav.selectedRouteIdx) return;
+      var coords = rt.geometry && rt.geometry.coordinates;
+      if(!coords || coords.length < 2) return;
+      var path = nav.altPaths[altIdx];
+      if(!path){
+        path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("fill", "none");
+        path.setAttribute("stroke", "#9ca3af");
+        path.setAttribute("stroke-width", "4");
+        path.setAttribute("stroke-linecap", "round");
+        path.setAttribute("stroke-linejoin", "round");
+        path.setAttribute("opacity", "0.9");
+        svg.insertBefore(path, nav.routePath);
+        nav.altPaths[altIdx] = path;
+      }
+      var d2 = coords.map(function(pt, j){
+        var pp = project(pt[1], pt[0], nav.zoom, w, h);
+        return (j===0 ? "M" : "L") + pp.x.toFixed(1) + " " + pp.y.toFixed(1);
+      }).join(" ");
+      path.setAttribute("d", d2);
+      altIdx++;
+    });
+  }
+  for(var k = altIdx; k < nav.altPaths.length; k++){ nav.altPaths[k].setAttribute("d", ""); }
 }
 function renderPins(){
   var layer = $("pinLayer"); if(!layer) return;
@@ -1517,6 +1596,45 @@ function renderPins(){
   nav._incLayer.innerHTML = incHtml;
   roadPillUpdate();
 }
+/* Apply one fetched route object as the route navigation follows (nick,
+   Dec 3 2026 — route options). The banner cache, miles countdown,
+   voice/chime state, and stop-sign load all derive from it, so switching
+   to an alternate route re-runs the exact same setup as a fresh fetch. */
+function applyRouteObject(rt){
+  nav.route = rt.geometry.coordinates; // [lng,lat]
+  nav.routeSteps = [];
+  (rt.legs || []).forEach(function(leg){ (leg.steps || []).forEach(function(s){ nav.routeSteps.push(s); }); });
+  var speeds = [];
+  (rt.legs || []).forEach(function(leg){ if(leg.annotation && leg.annotation.maxspeed) speeds = speeds.concat(leg.annotation.maxspeed); });
+  nav.maxspeeds = speeds.length ? speeds : null;
+  nav.routeDurationSec = rt.duration;
+  nav.trailCut = 0; nav.routeFetchedAt = Date.now();
+  /* Turn banner cache (nick, Dec 3 2026): per-route maneuver positions so
+     the blue banner shows along-route distance to the NEXT turn. For each
+     step, the nearest route-point index to its maneuver (scanning forward
+     — steps are ordered along the route) and the cumulative along-route
+     distance from the origin to that point. Rebuilt on every fresh route;
+     the generation counter lets the banner clamp tell a reroute snap
+     apart from GPS wobble. */
+  var bc = buildBannerCache(nav.route, nav.routeSteps);
+  nav._bannerSteps = bc.steps; nav._bannerCum = bc.cum;
+  nav.routeTotalMi = bc.cum.length ? bc.cum[bc.cum.length - 1] / 1609.344 : null;
+  nav._bannerRouteGen = (nav._bannerRouteGen||0) + 1;
+  nav._bannerDist = null; nav._bannerStepIdx = -1; nav._bannerGen = nav._bannerRouteGen; nav._bannerFloor = null;
+  nav.lastVoiceFor = {}; nav.lastChimeFor = {}; // fresh route: re-announce its turns (a reroute must not inherit stale fired keys)
+  nav.stopWarnedKeys = {}; nav.stopWarned = false; nav.stopWarnedSign = null; // fresh route: re-announce its stop signs too
+  /* Miles countdown: this fresh route is the new truth — the readout snaps
+     to its remaining distance on the next GPS fix (a reroute or a leg
+     change is a real change, not jitter). The route key ties the route to
+     the leg/home trip it was fetched for, so the readout holds its last
+     value while the next leg's route is still fetching instead of
+     dipping to ~0 on the stale route. */
+  nav.milesRouteKey = (nav.homeActive ? "home" : "leg" + nav.leg) + ":" + (nav.destKey||"");
+  nav.milesSnap = true;
+  loadStopSigns();
+  scheduleRender();
+  if(nav.gps) updateMilesCountdown(nav.gps); // show the leg/home total at once, even parked
+}
 function fetchRoute(from, to, cb){
   if(nav.routeFetching) return;
   nav.routeFetching = true;
@@ -1526,46 +1644,22 @@ function fetchRoute(from, to, cb){
   var coords = from.lng + "," + from.lat + ";" + to.lng + "," + to.lat;
   if(nav.waypoint) coords = from.lng + "," + from.lat + ";" + nav.waypoint.lng + "," + nav.waypoint.lat + ";" + to.lng + "," + to.lat;
   var url = "https://api.mapbox.com/directions/v5/mapbox/driving/" + coords
-    + "?geometries=geojson&overview=full&steps=true&annotations=maxspeed&access_token=" + encodeURIComponent(MAPBOX_TOKEN);
+    + "?geometries=geojson&overview=full&steps=true&annotations=maxspeed&alternatives=true&access_token=" + encodeURIComponent(MAPBOX_TOKEN);
   fetch(url).then(function(r){ return r.json(); }).then(function(j){
     nav.routeFetching = false;
     if(!j.routes || !j.routes.length){ if(note) note.textContent = "No route found — check the address."; return; }
-    var rt = j.routes[0];
-    nav.route = rt.geometry.coordinates; // [lng,lat]
-    nav.routeSteps = [];
-    (rt.legs || []).forEach(function(leg){ (leg.steps || []).forEach(function(s){ nav.routeSteps.push(s); }); });
-    var speeds = [];
-    (rt.legs || []).forEach(function(leg){ if(leg.annotation && leg.annotation.maxspeed) speeds = speeds.concat(leg.annotation.maxspeed); });
-    nav.maxspeeds = speeds.length ? speeds : null;
-    nav.routeDurationSec = rt.duration;
-    nav.trailCut = 0; nav.routeFetchedAt = Date.now();
-    /* Turn banner cache (nick, Dec 3 2026): per-route maneuver positions so
-       the blue banner shows along-route distance to the NEXT turn. For each
-       step, the nearest route-point index to its maneuver (scanning forward
-       — steps are ordered along the route) and the cumulative along-route
-       distance from the origin to that point. Rebuilt on every fresh route;
-       the generation counter lets the banner clamp tell a reroute snap
-       apart from GPS wobble. */
-    var bc = buildBannerCache(nav.route, nav.routeSteps);
-    nav._bannerSteps = bc.steps; nav._bannerCum = bc.cum;
-    nav.routeTotalMi = bc.cum.length ? bc.cum[bc.cum.length - 1] / 1609.344 : null;
-    nav._bannerRouteGen = (nav._bannerRouteGen||0) + 1;
-    nav._bannerDist = null; nav._bannerStepIdx = -1; nav._bannerGen = nav._bannerRouteGen; nav._bannerFloor = null;
-    nav.lastVoiceFor = {}; nav.lastChimeFor = {}; // fresh route: re-announce its turns (a reroute must not inherit stale fired keys)
-    nav.stopWarnedKeys = {}; nav.stopWarned = false; nav.stopWarnedSign = null; // fresh route: re-announce its stop signs too
-    /* Miles countdown: this fresh route is the new truth — the readout snaps
-       to its remaining distance on the next GPS fix (a reroute or a leg
-       change is a real change, not jitter). The route key ties the route to
-       the leg/home trip it was fetched for, so the readout holds its last
-       value while the next leg's route is still fetching instead of
-       dipping to ~0 on the stale route. */
-    nav.milesRouteKey = (nav.homeActive ? "home" : "leg" + nav.leg) + ":" + (nav.destKey||"");
-    nav.milesSnap = true;
+    /* Route options (nick, Dec 3 2026): keep every returned route (up to 3)
+       so the overview can offer alternates. A reroute keeps the chosen
+       option when it is still there; a new leg or trip starts over on the
+       fastest route. */
+    nav.routeOptions = (j.routes || []).slice(0, 3);
+    var rkey = (nav.homeActive ? "home" : "leg" + nav.leg) + ":" + (nav.destKey||"");
+    if(rkey !== nav.milesRouteKey) nav.selectedRouteIdx = 0;
+    if(nav.selectedRouteIdx == null || nav.selectedRouteIdx >= nav.routeOptions.length) nav.selectedRouteIdx = 0;
+    var rt = nav.routeOptions[nav.selectedRouteIdx];
+    applyRouteObject(rt);
     var mins = Math.round(rt.duration/60);
     if(note) note.textContent = nav.homeActive ? ("To home — about " + mins + " min drive.") : nav.leg === 1 ? ("To Walmart — about " + mins + " min drive.") : ("To customer — about " + mins + " min away.");
-    loadStopSigns();
-    scheduleRender();
-    if(nav.gps) updateMilesCountdown(nav.gps); // show the leg/home total at once, even parked
     if(cb) cb();
   }).catch(function(){
     nav.routeFetching = false;
@@ -1722,6 +1816,7 @@ function endHomeMode(note){
   nav.waypoint = null;
   resetBannerCache(); // turn banner cache belongs to the route — never linger
   nav.maxspeeds = null;
+  nav.overview = false; nav.routeOptions = null; nav.selectedRouteIdx = 0; hideRouteOptionsPanel(); // route options belong to a navigation session — never linger
   nav.lastChimeFor = {}; nav.lastVoiceFor = {};
   nav.stopWarnedKeys = {}; nav.stopWarned = false; nav.stopWarnedSign = null;
   show($("speedBadge"), false);
@@ -2028,8 +2123,8 @@ function clearNavigatorUI(){
   /* Full navigation teardown (nick, Dec 2 2026): when there is no active
      delivery — order deleted, completed, or declined — NOTHING navigation
      may linger. The turn-by-turn banner, the speed badge, and the ETA line
-     all clear; only the idle map (dot + tiles, Compass/Voice/Recenter,
-     "No active delivery" note) remains. Stale route-derived state is reset
+     all clear; only the idle map (dot + tiles, "No active delivery" note)
+     remains — Compass/Recenter sit below the map. Stale route-derived state is reset
      too, so the next delivery never inherits a limit, a warning, or a chime. */
   var banner = $("dirBanner"); show(banner, false); banner.textContent = "";
   var badge = $("speedBadge"); show(badge, false); badge.classList.remove("amber"); badge.classList.remove("red"); badge.classList.remove("stop");
@@ -2044,6 +2139,7 @@ function clearNavigatorUI(){
   nav.postedLimit = null; nav.maxspeeds = null;
   nav.stopSigns = []; nav.stopWarned = false; nav.curveWarned = false; nav.stoppedAt = 0;
   nav.speedChimeDone = false;
+  nav.overview = false; nav.routeOptions = null; nav.selectedRouteIdx = 0; hideRouteOptionsPanel(); // route options belong to a navigation session — never linger
   nav.stopWarnedKeys = {}; nav.stopWarnedSign = null;
   hideStopMarkPrompt(); // the prompt belongs to a navigation session — never linger
   nav.lastChimeFor = {}; nav.lastVoiceFor = {};
@@ -2281,6 +2377,7 @@ function etaSummary(){
 }
 function updateEtaPill(){
   var pill = $("etaPill"); if(!pill) return false;
+  if(nav.overview){ show(pill, false); return false; } // the route options card owns the bottom of the map in overview
   var eta = etaSummary();
   if(!eta){ show(pill, false); return false; }
   $("etaArrive").textContent = eta.arrive;
@@ -2356,6 +2453,7 @@ function openNavSheet(kind){
 }
 function closeNavSheet(){
   navSheetKind = null;
+  _clearReportsArmedAt = 0; // a half-armed Clear-all never survives the sheet closing
   show($("navScrim"), false);
   var s = $("navSheet"); show(s, false); if(s) s.innerHTML = "";
 }
@@ -2429,7 +2527,9 @@ function sheetReportHTML(){
   }).join("");
   return '<div class="sheetTitle"><span>Report an Incident</span><button type="button" id="sheetClose">Done</button></div>'
     + '<p class="muted small">Drops a marker where you are now. Your reports stay on your map — the shared live incident feed is a separate item and is not live yet.</p>'
-    + rows + '<p class="muted small" id="sheetReportMsg"></p>';
+    + rows
+    + '<button type="button" class="sheetRow danger" id="sheetClearReports">Clear all reports</button>'
+    + '<p class="muted small" id="sheetReportMsg"></p>';
 }
 function loadLocalIncidents(){
   try{ var a = JSON.parse(localStorage.getItem("snackdash-incident-reports") || "[]"); return Array.isArray(a) ? a : []; }catch(e){ return []; }
@@ -2443,11 +2543,34 @@ function reportIncident(type){
   nav.incidents = nav.incidents || [];
   nav.incidents.push(rec);
   saveLocalIncidents(nav.incidents);
-  /* Shared store (marked-stops-style, driver-only): the rules for this node
-     are NOT published yet, so the write is expected to be denied until then
-     — the marker still works from this phone. */
+  /* Shared store (driver-only, rules v9 live Dec 3 2026): the write lands
+     in /snackdash-incident-reports — the marker works from this phone
+     either way. */
   try{ ref("snackdash-incident-reports").push().set(rec).catch(function(){}); }catch(e){}
   var m2 = $("sheetReportMsg"); if(m2) m2.textContent = type + " reported at your location.";
+  scheduleRender();
+}
+/* Clear all reports (nick, Dec 3 2026): two-tap confirm — the first tap
+   arms the button ("Tap again to clear all"), the second clears every
+   report he placed: off the map, off this phone, and out of the shared
+   store. Arming resets after ~5 s or when the sheet closes. */
+var _clearReportsArmedAt = 0;
+function clearAllReports(){
+  var btn = $("sheetClearReports"), msg = $("sheetReportMsg");
+  var now = Date.now();
+  if(!_clearReportsArmedAt || now - _clearReportsArmedAt > 5000){
+    _clearReportsArmedAt = now;
+    if(btn) btn.textContent = "Tap again to clear all";
+    if(msg) msg.textContent = "This removes every report you placed — from the map, this phone, and the shared store.";
+    return;
+  }
+  _clearReportsArmedAt = 0;
+  nav.incidents = [];
+  saveLocalIncidents([]);
+  /* Driver-only node (rules v9): one remove() wipes his own entries. */
+  try{ ref("snackdash-incident-reports").remove().catch(function(){}); }catch(e){}
+  if(btn) btn.textContent = "Clear all reports";
+  if(msg) msg.textContent = "All reports cleared.";
   scheduleRender();
 }
 function sheetDestHTML(){
@@ -2526,6 +2649,8 @@ function wireSheet(kind, body){
     for(var k = 0; k < reps.length; k++){
       reps[k].onclick = function(){ reportIncident(this.getAttribute("data-incident")); };
     }
+    var clr = body.querySelector("#sheetClearReports");
+    if(clr) clr.onclick = function(){ clearAllReports(); };
   }
   if(kind === "dest"){
     var nr = body.querySelector("#sheetAddNoteRow");
@@ -2562,11 +2687,13 @@ function endNavigation(){
   $("navStatus").textContent = "Route ended — map follows your location. The order is still open on its card.";
   scheduleRender();
 }
-/* Route overview: fit the whole route in the map box, north-up. */
-function fitRouteOverview(){
-  if(!nav.route || nav.route.length < 2) return;
+/* Route overview: fit the whole route in the map box, north-up. With
+   geometries given, fits all of them (the route options in overview). */
+function fitRouteOverview(geoms){
+  var all = geoms || (nav.route ? [nav.route] : []);
+  if(!all.length || !all[0] || all[0].length < 2) return;
   var minLat = 90, maxLat = -90, minLng = 180, maxLng = -180;
-  nav.route.forEach(function(c){ if(c[1] < minLat) minLat = c[1]; if(c[1] > maxLat) maxLat = c[1]; if(c[0] < minLng) minLng = c[0]; if(c[0] > maxLng) maxLng = c[0]; });
+  all.forEach(function(g){ g.forEach(function(c){ if(c[1] < minLat) minLat = c[1]; if(c[1] > maxLat) maxLat = c[1]; if(c[0] < minLng) minLng = c[0]; if(c[0] > maxLng) maxLng = c[0]; }); });
   var box = $("navBox"); if(!box) return;
   var w = box.clientWidth, h = box.clientHeight;
   var spanX = Math.abs(worldX(maxLng, 0) - worldX(minLng, 0));
@@ -2576,6 +2703,115 @@ function fitRouteOverview(){
   nav.center = { lat: (minLat + maxLat) / 2, lng: (minLng + maxLng) / 2 };
   nav.rot = 0; nav.follow = false;
   scheduleRender();
+}
+/* Route options in overview (nick, Dec 3 2026): tapping the ↻ button
+   offers up to 2 alternates next to the current route (up to 3 options),
+   each with its time + distance. Tapping a row or a grey line selects
+   that route — the pill, voice, miles countdown, and stop-sign warnings
+   all follow it (selectRouteOption re-applies the route like a fresh
+   fetch). Tapping the selected route, Done, or Recenter returns to the
+   follow view. No alternates from Mapbox = the overview behaves exactly
+   as before: one route, no list. */
+function routeOptionLabel(rt){
+  var mins = Math.round(rt.duration / 60);
+  var mi = (rt.distance / 1609.344).toFixed(1);
+  return mins + " min · " + mi + " mi";
+}
+function showRouteOptionsPanel(){
+  var p = $("routeOptions"); if(!p) return;
+  if(!nav.overview || !nav.routeOptions || nav.routeOptions.length < 2){ show(p, false); return; }
+  var fastest = 0;
+  nav.routeOptions.forEach(function(r, i){ if(r.duration < nav.routeOptions[fastest].duration) fastest = i; });
+  var html = '<div class="optHead"><span>Route options</span><button type="button" id="routeOptDone">Done</button></div>';
+  nav.routeOptions.forEach(function(r, i){
+    var tag = (i === nav.selectedRouteIdx) ? "Selected" : (i === fastest ? "Fastest" : "");
+    html += '<button type="button" class="optRow' + (i === nav.selectedRouteIdx ? " sel" : "") + '" data-routeopt="' + i + '"><span class="optDot" style="background:' + (i === nav.selectedRouteIdx ? "#3b82f6" : "#9ca3af") + '"></span><span>Route ' + (i+1) + ' · ' + routeOptionLabel(r) + '</span>' + (tag ? '<span class="optTag">' + tag + '</span>' : '') + '</button>';
+  });
+  p.innerHTML = html;
+  show(p, true);
+  var done = $("routeOptDone"); if(done) done.onclick = function(){ exitRouteOverview(); };
+  var rows = p.querySelectorAll("[data-routeopt]");
+  for(var i=0;i<rows.length;i++){ rows[i].onclick = function(){
+    var idx = +this.getAttribute("data-routeopt");
+    if(idx === nav.selectedRouteIdx) exitRouteOverview(); // tapping the current route returns to the follow view
+    else selectRouteOption(idx);
+  }; }
+}
+function hideRouteOptionsPanel(){ var p = $("routeOptions"); if(p){ show(p, false); p.innerHTML = ""; } }
+function selectRouteOption(idx){
+  if(!nav.routeOptions || idx == null || idx < 0 || idx >= nav.routeOptions.length) return;
+  nav.selectedRouteIdx = idx;
+  applyRouteObject(nav.routeOptions[idx]);
+  showRouteOptionsPanel();
+  if(nav.gps) updateDirections(nav.gps); // banner + voice follow the new route at once, even parked
+}
+function enterRouteOverview(){
+  if(!nav.route || nav.route.length < 2) return;
+  if(!nav.routeOptions || !nav.routeOptions.length){
+    /* Route predates the alternatives fetch — refetch this leg, then open
+       the overview from the callback. */
+    if(nav.gps && nav.dest && !nav.routeFetching) fetchRoute(nav.gps, nav.dest, function(){ enterRouteOverview(); });
+    return;
+  }
+  nav.overview = true;
+  fitRouteOverview(nav.routeOptions.map(function(r){ return r.geometry.coordinates; }));
+  showRouteOptionsPanel();
+  updateEtaPill(); // the route options card owns the bottom of the map in overview
+  scheduleRender();
+}
+/* Full-screen navigator (nick, Dec 3 2026): pure in-page CSS/JS — the
+   browser fullscreen API is blocked in the webview, so the navigator
+   section itself goes fixed full-viewport and covers the rest of the
+   portal. Swipe down on the map, tap the grabber handle, or tap the
+   expand button again to return to the normal view. */
+var _fsSwipeStart = null;
+function setNavFullscreen(on){
+  var sec = $("navSection"); if(!sec) return;
+  sec.classList.toggle("navFullscreen", !!on);
+  document.body.style.overflow = on ? "hidden" : "";
+  var b = $("fsBtn");
+  if(b){ b.innerHTML = on ? "&#x2715;" : "&#x26f6;"; b.title = on ? "Exit full screen" : "Full screen"; }
+  scheduleRender(); // the map was laid out at card size — re-render at viewport size
+}
+function exitRouteOverview(){
+  if(!nav.overview) return;
+  nav.overview = false;
+  hideRouteOptionsPanel();
+  nav.follow = true;
+  if(nav.gps) nav.center = { lat: nav.gps.lat, lng: nav.gps.lng };
+  if(settings.compass && nav.compassHeading != null) nav.rot = (360 - nav.compassHeading) % 360;
+  scheduleRender();
+  if(nav.gps) updateMilesCountdown(nav.gps); // ETA pill back on after hiding it for the overview
+}
+/* Nearest route option to a tap on the map (screen px). The selected
+   route is drawn from trailCut onward, the alternates whole — tap
+   detection uses each option's full geometry. */
+function nearestRouteOptionAt(x, y){
+  if(!nav.routeOptions || nav.routeOptions.length < 2) return -1;
+  var box = $("navBox"); if(!box) return -1;
+  var w = box.clientWidth, h = box.clientHeight;
+  var best = -1, bd = 30; // within 30 px of a line counts as tapping it
+  nav.routeOptions.forEach(function(rt, idx){
+    var coords = rt.geometry && rt.geometry.coordinates;
+    if(!coords || coords.length < 2) return;
+    var prev = null;
+    for(var i=0;i<coords.length;i++){
+      var p = project(coords[i][1], coords[i][0], nav.zoom, w, h);
+      if(prev){
+        var d = distToSegment(x, y, prev.x, prev.y, p.x, p.y);
+        if(d < bd){ bd = d; best = idx; }
+      }
+      prev = p;
+    }
+  });
+  return best;
+}
+function distToSegment(px, py, x1, y1, x2, y2){
+  var dx = x2 - x1, dy = y2 - y1;
+  var len2 = dx*dx + dy*dy;
+  var t = len2 ? Math.max(0, Math.min(1, ((px - x1)*dx + (py - y1)*dy) / len2)) : 0;
+  var cx = x1 + t*dx, cy = y1 + t*dy;
+  return Math.hypot(px - cx, py - cy);
 }
 function addSwipeUp(el, fn){
   if(!el) return;
@@ -2588,7 +2824,28 @@ function addSwipeUp(el, fn){
    pan handler. */
 (function(){
   var eb = $("etaPillBtn"); if(eb) eb.addEventListener("click", function(){ openNavSheet("route"); });
-  var ob = $("overviewBtn"); if(ob) ob.addEventListener("click", function(){ fitRouteOverview(); });
+  var ob = $("overviewBtn"); if(ob) ob.addEventListener("click", function(){ if(nav.overview) exitRouteOverview(); else enterRouteOverview(); });
+  var fb = $("fsBtn"); if(fb) fb.addEventListener("click", function(){ setNavFullscreen(!document.getElementById("navSection").classList.contains("navFullscreen")); });
+  var fh = $("navFsHandle"); if(fh) fh.addEventListener("click", function(){ setNavFullscreen(false); });
+  var ct = $("chatToast"); if(ct) ct.addEventListener("click", function(){ openOrderChat(_chatToastOrderId); });
+  var nb = $("navBox");
+  if(nb){
+    /* Swipe down to exit full-screen: a quick mostly-vertical downward
+       flick anywhere on the map (not starting on a button or a sheet). A
+       slow pan still pans the map — only the flick exits. */
+    nb.addEventListener("pointerdown", function(e){
+      if(!document.getElementById("navSection").classList.contains("navFullscreen")) return;
+      if(e.target && e.target.closest && e.target.closest("button")) return;
+      _fsSwipeStart = { x: e.clientX, y: e.clientY, t: Date.now() };
+    });
+    nb.addEventListener("pointerup", function(e){
+      if(!_fsSwipeStart) return;
+      var s = _fsSwipeStart; _fsSwipeStart = null;
+      var dy = e.clientY - s.y, dx = e.clientX - s.x, dt = Date.now() - s.t;
+      if(dy > 70 && Math.abs(dx) < 80 && dt < 700) setNavFullscreen(false);
+    });
+    nb.addEventListener("pointercancel", function(){ _fsSwipeStart = null; });
+  }
   var vb = $("voiceSheetBtn"); if(vb) vb.addEventListener("click", function(){ openNavSheet("voice"); });
   var rb = $("reportBtn"); if(rb) rb.addEventListener("click", function(){ openNavSheet("report"); });
   var banner = $("dirBanner");
@@ -2599,6 +2856,7 @@ function addSwipeUp(el, fn){
   }
   if(eb) addSwipeUp(eb, function(){ openNavSheet("route"); });
   var sheet = $("navSheet"); if(sheet) sheet.addEventListener("pointerdown", function(e){ e.stopPropagation(); });
+  var rop = $("routeOptions"); if(rop) rop.addEventListener("pointerdown", function(e){ e.stopPropagation(); });
   var scrim = $("navScrim"); if(scrim) scrim.addEventListener("click", function(){ closeNavSheet(); });
   nav.incidents = loadLocalIncidents();
 })();
@@ -2625,6 +2883,7 @@ function voiceGainMult(){ var v = settings.voiceVolume; return v === "louder" ? 
 function voiceSpeechVolume(){ var v = settings.voiceVolume; return v === "louder" ? 1 : v === "softer" ? 0.45 : 0.8; }
 function playTurnChime(){ if(!settings.voice || voiceMode() !== "unmuted") return; var g = voiceGainMult(); beep(880, .18, "sine", .18*g, 0); beep(1174, .22, "sine", .18*g, .2); } // soft two-note ding — turn guidance, so Alerts Only silences it too
 function playUrgentChime(){ if(!settings.voice || voiceMode() === "muted") return; var g = voiceGainMult(); for(var i=0;i<3;i++){ beep(660, .12, "square", .22*g, i*.16); } } // urgent square-wave triple-pulse — a warning, so Alerts Only still plays it
+function playMessageChime(){ if(!settings.voice || voiceMode() === "muted") return; var g = voiceGainMult(); beep(1046, .12, "triangle", .2*g, 0); beep(1568, .16, "triangle", .2*g, .13); } // chat message — triangle timbre + higher pitch, distinct from the turn ding and the urgent triple-pulse; Alerts Only still plays it (a message counts as an alert)
 /* ---------- speech: iOS-safe TTS (nick, Dec 3 2026) ----------
    The old speak() called speechSynthesis.cancel() immediately before
    speak() — on iOS that drops the utterance, so the chimes fired and the
@@ -3057,7 +3316,7 @@ function shareLocation(){
   var pointers = {};
   var startDist = 0, startAngle = 0, startZoom = 0, startRot = 0, lastX = 0, lastY = 0;
   var tapStart = null, pinDragging = false; // pin tap detection + pin drag state
-  function onDown(e){ if(e.target && e.target.closest && e.target.closest("button")) return; /* buttons inside the map (Recenter, Compass, Voice) must keep their clicks — pointer capture would retarget the click to the map box instead */ box.setPointerCapture(e.pointerId); pointers[e.pointerId] = { x: e.clientX, y: e.clientY }; if(Object.keys(pointers).length === 1){ lastX = e.clientX; lastY = e.clientY; tapStart = { x: e.clientX, y: e.clientY, t: Date.now(), pid: e.pointerId }; /* Moving state: a press near the pin starts a pin drag, not a pan. */ if(nav.pinState === "moving" && nav.leg === 2 && nav.dest){ var pp = pinScreenPos(); var r = box.getBoundingClientRect(); if(pp && Math.hypot(e.clientX - r.left - pp.x, e.clientY - r.top - pp.y) < 45){ pinDragging = true; } } } if(Object.keys(pointers).length === 2){ pinDragging = false; var ks = Object.keys(pointers); var a = pointers[ks[0]], b = pointers[ks[1]]; startDist = Math.hypot(b.x-a.x, b.y-a.y); startAngle = Math.atan2(b.y-a.y, b.x-a.x); startZoom = nav.zoom; startRot = nav.rot; } }
+  function onDown(e){ if(e.target && e.target.closest && e.target.closest("button")) return; /* buttons inside the map (overview, voice, report, ETA pill, route options) must keep their clicks — pointer capture would retarget the click to the map box instead */ box.setPointerCapture(e.pointerId); pointers[e.pointerId] = { x: e.clientX, y: e.clientY }; if(Object.keys(pointers).length === 1){ lastX = e.clientX; lastY = e.clientY; tapStart = { x: e.clientX, y: e.clientY, t: Date.now(), pid: e.pointerId }; /* Moving state: a press near the pin starts a pin drag, not a pan. */ if(nav.pinState === "moving" && nav.leg === 2 && nav.dest){ var pp = pinScreenPos(); var r = box.getBoundingClientRect(); if(pp && Math.hypot(e.clientX - r.left - pp.x, e.clientY - r.top - pp.y) < 45){ pinDragging = true; } } } if(Object.keys(pointers).length === 2){ pinDragging = false; var ks = Object.keys(pointers); var a = pointers[ks[0]], b = pointers[ks[1]]; startDist = Math.hypot(b.x-a.x, b.y-a.y); startAngle = Math.atan2(b.y-a.y, b.x-a.x); startZoom = nav.zoom; startRot = nav.rot; } }
   function onMove(e){
     if(!pointers[e.pointerId]) return;
     pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
@@ -3099,11 +3358,22 @@ function shareLocation(){
       var moved = Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y);
       var dt = Date.now() - tapStart.t;
       if(moved < 12 && dt < 600 && Object.keys(pointers).length <= 1){
-        var pp2 = pinScreenPos(); var r3 = box.getBoundingClientRect();
-        if(nav.leg === 2 && nav.dest && pp2 && Math.hypot(e.clientX - r3.left - pp2.x, e.clientY - r3.top - pp2.y) < 35){
-          handlePinTap();
+        if(nav.overview){
+          /* Overview tap: tapping a route line selects it; tapping the
+             selected route returns to the follow view. */
+          var r4 = box.getBoundingClientRect();
+          var oi = nearestRouteOptionAt(e.clientX - r4.left, e.clientY - r4.top);
+          if(oi >= 0){
+            if(oi === nav.selectedRouteIdx) exitRouteOverview();
+            else selectRouteOption(oi);
+          }
         } else {
-          hidePinMenu();
+          var pp2 = pinScreenPos(); var r3 = box.getBoundingClientRect();
+          if(nav.leg === 2 && nav.dest && pp2 && Math.hypot(e.clientX - r3.left - pp2.x, e.clientY - r3.top - pp2.y) < 35){
+            handlePinTap();
+          } else {
+            hidePinMenu();
+          }
         }
       }
       tapStart = null;
@@ -3804,14 +4074,69 @@ function paintChatTyping(id){
   var fresh = t && t.typing && (Date.now() - (+t.updatedAt||0)) < 8000;
   el.innerHTML = fresh ? 'Customer is typing<span class="dots"><i></i><i></i><i></i></span>' : "";
 }
+/* Chat message toast (nick, Dec 3 2026): when a customer message lands
+   while he is NOT already looking at that order's chat — including while
+   the navigator is full-screen, where the chat sits hidden behind it —
+   a small toast shows over the navigator for 3 seconds with the sender +
+   the start of the message, and a distinct message chime plays. A new
+   message while it shows resets the timer and shows the latest. Tapping
+   it opens that order's chat (exiting full-screen first). */
+var _chatToastTimer = null;
+var _chatToastOrderId = null;
+function chatPanelVisible(id){
+  var box = document.querySelector('[data-chat-msgs="' + id + '"]');
+  if(!box) return false;
+  if(document.getElementById("navSection").classList.contains("navFullscreen")) return false; // chat sits hidden behind the navigator
+  var r = box.getBoundingClientRect();
+  var vh = window.innerHeight || document.documentElement.clientHeight;
+  return r.height > 0 && r.bottom > 0 && r.top < vh;
+}
+function notifyChatMessage(orderId, msg){
+  if(chatPanelVisible(orderId)) return; // he is already looking at the chat — it just appears there
+  var o = (state.orders && state.orders[orderId]) || null;
+  var name = (o && o.custName) ? o.custName : "Customer";
+  var text = String(msg.text || "").slice(0, 90);
+  var toast = $("chatToast");
+  if(!toast) return;
+  toast.innerHTML = '<span class="ctName">💬 ' + esc(name) + '</span><span class="ctText">' + esc(text) + '</span>';
+  _chatToastOrderId = orderId;
+  show(toast, true);
+  playMessageChime();
+  if(_chatToastTimer) clearTimeout(_chatToastTimer);
+  _chatToastTimer = setTimeout(function(){ show(toast, false); _chatToastOrderId = null; }, 3000);
+}
+function openOrderChat(orderId){
+  var toast = $("chatToast"); if(toast) show(toast, false);
+  if(_chatToastTimer){ clearTimeout(_chatToastTimer); _chatToastTimer = null; }
+  _chatToastOrderId = null;
+  if(document.getElementById("navSection").classList.contains("navFullscreen")) setNavFullscreen(false);
+  if(!orderId) return;
+  var box = document.querySelector('[data-chatbox="' + orderId + '"]');
+  if(box){
+    box.scrollIntoView({ behavior: "smooth", block: "center" });
+    var inp = document.querySelector('[data-chat-input="' + orderId + '"]');
+    if(inp) setTimeout(function(){ try{ inp.focus({ preventScroll: true }); }catch(e){} }, 450);
+  }
+}
 function subscribeChat(id){
   if(chatSubs[id] || !db) return;
   var msgsRef = db.ref(CHAT_NODE + "/" + id + "/messages");
   var typingRef = db.ref(CHAT_NODE + "/" + id + "/typing");
   msgsRef.on("value", function(s){
     var v = s.val()||{};
-    chatCache[id] = Object.keys(v).map(function(k){ var m = v[k]||{}; return { id: k, sender: m.sender||"", text: m.text||"", createdAt: m.createdAt||0 }; });
+    var prev = chatCache[id] || null; // null on the first load: prime only, never notify for backlog
+    var next = Object.keys(v).map(function(k){ var m = v[k]||{}; return { id: k, sender: m.sender||"", text: m.text||"", createdAt: m.createdAt||0 }; });
+    chatCache[id] = next;
     paintChatMsgs(id);
+    if(prev){
+      var prevIds = {};
+      prev.forEach(function(m){ prevIds[m.id] = true; });
+      var fresh = next.filter(function(m){ return !prevIds[m.id] && m.sender === "customer"; });
+      if(fresh.length){
+        fresh.sort(function(a,b){ return (+a.createdAt||0) - (+b.createdAt||0); });
+        notifyChatMessage(id, fresh[fresh.length-1]); // latest only — a burst shows one toast
+      }
+    }
   });
   typingRef.on("value", function(s){
     chatTyping[id] = s.val()||{};
@@ -3948,6 +4273,7 @@ function init(){
   };
   $("homeNavBtn").onclick = function(){ startHomeNav(); };
   $("recenterBtn").onclick = function(){
+    if(nav.overview){ exitRouteOverview(); return; } // Recenter returns to the follow view from the overview
     nav.follow = true;
     if(nav.gps){ nav.center = { lat: nav.gps.lat, lng: nav.gps.lng }; }
     /* Resume heading-up at once when the compass is on; leave rot alone when
@@ -3963,10 +4289,6 @@ function init(){
     applyNavToggles();
     if(settings.compass) enableCompass();
     else { if(nav.follow) nav.rot = 0; scheduleRender(); } /* reset rotation only when follow is on; a panned map stays as left */
-  };
-  $("voiceToggle").onclick = function(){
-    settings.voice = !settings.voice; saveSettings();
-    applyNavToggles();
   };
   applyNavToggles();
   if(settings.compass){
@@ -4037,8 +4359,10 @@ function applyNavToggles(){
     : (nav.compassBlocked ? "Compass: blocked" : "Compass: off");
   $("compassToggle").textContent = ct;
   $("compassToggle").classList.toggle("on", settings.compass);
-  $("voiceToggle").textContent = "Voice: " + (settings.voice ? "on" : "off");
-  $("voiceToggle").classList.toggle("on", settings.voice);
+  /* The Voice pill is gone (nick, Dec 3 2026) — the Voice Controls sheet
+     (Muted / Alerts Only / Unmuted) is now the only way voice is set, so
+     there is no pill text to update here. settings.voice itself stays as
+     the master switch the sheet's modes gate on. */
 }
 function attachCompassListener(){
   if(nav.compassListening) return;
