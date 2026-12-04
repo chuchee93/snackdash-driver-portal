@@ -2246,6 +2246,29 @@ function fetchHouseOutline(lat, lng, saveToOrder, cb){
       scheduleRender();
     });
 }
+/* House-number size (nick, Dec 4 2026): three states by zoom. Zoomed in
+   (nav.zoom at or above HOUSE_NUM_FULL_ZOOM) the number is full size — the
+   current big 22px. Zoomed out somewhat it is HALF size (11px), not
+   constantly shrinking with every zoom step. Zoomed out far enough that the
+   building footprints themselves disappear, the number AND the glowing
+   outline disappear entirely, together. The disappear edge follows the
+   painted tile zoom (nav.tz): footprints render in z16 tiles and z15 shows
+   none, so below tz 16 there is nothing to label. The full/half step at 17
+   is a builder pick. The label's dark stroke halves with the font, so a
+   half-size number stays readable instead of turning into a blob. */
+var HOUSE_NUM_FULL_ZOOM = 17;
+var HOUSE_NUM_TILE_MIN = 16;
+function houseNumberState(){
+  var tz = (nav.tz == null) ? Math.floor(nav.zoom) : nav.tz;
+  if(tz < HOUSE_NUM_TILE_MIN) return "hidden";
+  return nav.zoom >= HOUSE_NUM_FULL_ZOOM ? "full" : "half";
+}
+function houseNumberFontPx(){
+  return houseNumberState() === "full" ? 22 : 11;
+}
+function houseNumberStrokePx(){
+  return houseNumberState() === "full" ? 5 : 2.5;
+}
 function renderHouseOutline(){
   var svg = $("routeLayer"); if(!svg) return;
   if(!nav.houseOutlineEl){
@@ -2279,6 +2302,16 @@ function renderHouseOutline(){
     nav.houseOutlineNumEl.textContent = "";
     return;
   }
+  /* Zoom states (nick, Dec 4 2026): below the footprint level the number
+     and the outline go away together; otherwise the number is full or half
+     size by zoom, and the outline stays. */
+  if(houseNumberState() === "hidden"){
+    nav.houseOutlineEl.setAttribute("points", "");
+    nav.houseOutlineNumEl.textContent = "";
+    return;
+  }
+  nav.houseOutlineNumEl.setAttribute("font-size", String(houseNumberFontPx()));
+  nav.houseOutlineNumEl.setAttribute("stroke-width", String(houseNumberStrokePx()));
   var pts = nav.houseOutline.map(function(c){
     var p = project(c[1], c[0], nav.zoom, w, h);
     return p.x.toFixed(1) + "," + p.y.toFixed(1);
@@ -2377,6 +2410,15 @@ function renderHouseNumbers(){
   var box = $("navBox"); if(!box) return;
   var w = box.clientWidth, h = box.clientHeight;
   var curC = (nav.houseOutline && nav.houseOutline.length >= 3) ? ringCentroid(nav.houseOutline) : null;
+  /* Zoom states (nick, Dec 4 2026): below the footprint level every saved
+     number and outline goes away together. */
+  if(houseNumberState() === "hidden"){
+    Object.keys(nav.houseNumberEls).forEach(function(k){
+      var e = nav.houseNumberEls[k]; if(!e) return;
+      e.poly.setAttribute("points", ""); e.txt.textContent = "";
+    });
+    return;
+  }
   Object.keys(nav.houseNumbers).forEach(function(key){
     var rec = nav.houseNumbers[key];
     if(!rec || !rec.number || !Array.isArray(rec.ring) || rec.ring.length < 3) return;
@@ -2417,6 +2459,8 @@ function renderHouseNumbers(){
     els.poly.setAttribute("points", pts);
     els.txt.setAttribute("x", p.x.toFixed(1));
     els.txt.setAttribute("y", p.y.toFixed(1));
+    els.txt.setAttribute("font-size", String(houseNumberFontPx()));
+    els.txt.setAttribute("stroke-width", String(houseNumberStrokePx()));
     els.txt.textContent = rec.number;
   });
 }
