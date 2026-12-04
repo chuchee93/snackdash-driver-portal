@@ -929,6 +929,7 @@ function renderOrders(){
   }
   if(declined.length){
     html += '<details class="card"><summary><b>Declined orders (' + declined.length + ')</b> — tap to expand</summary>';
+    html += '<div style="padding:10px 0 4px"><button type="button" class="secondary danger" data-act="clear-declined">Clear all declined orders</button></div>';
     declined.forEach(function(o){ html += orderCard(o, false, true); });
     html += "</details>";
   }
@@ -1076,12 +1077,25 @@ function declineOrderById(id, reason){
   if(reason) patch.declineReason = reason;
   updateOrder(id, patch).catch(function(e){ alert("Decline failed: " + e.message); });
 }
+/* Clear all declined orders (nick, Dec 4 2026): the button sits at the
+   top of the Declined section when expanded — never inside the <summary>,
+   which toggles the section. Confirm first (same pattern as Purge), then
+   deletes every declined order from the store outright. Declined orders
+   never enter tax history, so this never touches it. */
+function clearDeclinedOrders(){
+  var ids = orderList().filter(function(o){ return o.status === "declined"; }).map(function(o){ return o._id || o.orderId; });
+  if(!ids.length) return;
+  if(!confirm("Clear all " + ids.length + " declined order" + (ids.length === 1 ? "" : "s") + " permanently? This never touches tax history.")) return;
+  Promise.all(ids.map(function(id){ return orderRef(id).remove(); }))
+    .catch(function(e){ alert("Clear failed: " + e.message); });
+}
 function bindOrderButtons(){
   document.querySelectorAll("#ordersList [data-act]").forEach(function(btn){
     btn.onclick = function(){
+      var act = btn.getAttribute("data-act");
+      if(act === "clear-declined"){ clearDeclinedOrders(); return; }
       var card = btn.closest("[data-order]"); if(!card) return;
       var id = card.getAttribute("data-order");
-      var act = btn.getAttribute("data-act");
       var o = state.orders[id] || {};
       if(act === "accept"){
         acceptOrderById(id);
