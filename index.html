@@ -105,7 +105,7 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 #dirBanner .bNext .bArrow{font-size:18px}
 #dirBanner .bNext .bStreet{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* ---- Apple Maps-style ETA pill (nick, Dec 3 2026) ---- */
-#etaPill{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);z-index:30}
+#etaPill{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:30}
 #etaPillBtn{display:flex;gap:0;background:rgba(20,20,20,.92);color:#fff;border:1px solid #555;border-radius:14px;padding:8px 14px;min-height:48px}
 #etaPillBtn .etaCol{display:flex;flex-direction:column;align-items:center;padding:0 12px;border-left:1px solid #444}
 #etaPillBtn .etaCol:first-child{border-left:none;padding-left:2px}
@@ -149,6 +149,22 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 #navSection.navFullscreen #speedBadge{top:calc(env(safe-area-inset-top,0px) + 33px)}
 #navSection.navFullscreen #milesBadge{top:calc(env(safe-area-inset-top,0px) + 107px)}
 #navSection.navFullscreen #routeOptions{bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}
+/* Dec 4 2026 ~02:53 ET (nick, voice call, AFTER reloading): the badge at
+   safe-area + 33px looks GOOD where it is — do NOT move it, and the miles
+   badge stays at +107px. The earlier ~02:50 plan to drop both 20px is
+   cancelled.
+   ETA pill (arrival / min / mi) — REFINED SPEC Dec 4 2026 ~02:54 ET (nick,
+   voice call; supersedes the "30px down in full-screen" plan): nudge the
+   pill down in BOTH regular view and full-screen until its bottom edge
+   sits 5-10px above the bottom edge of the nav box (the map window).
+   Base bottom:64px -> bottom:8px, and the full-screen rule is bottom:8px
+   too, so the gap is 8px in both modes. NOTE: in full-screen the nav box
+   IS the viewport, so an 8px gap puts the pill inside the 34px bottom
+   safe-area zone and against the home-indicator bar — flagged to nick.
+   In overview the pill is hidden and the route-options card owns the
+   bottom, so the two can never collide. Normal-mode badge positions
+   (top:10px / top:84px) unchanged. */
+#navSection.navFullscreen #etaPill{bottom:8px}
 /* ---- Chat message toast (nick, Dec 3 2026) ---- */
 #chatToast{position:absolute;left:10px;right:64px;bottom:124px;z-index:40;display:block;width:auto;min-height:0;background:rgba(20,20,20,.94);color:#fff;border:1px solid #3b82f6;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:400;text-align:left;cursor:pointer}
 #chatToast .ctName{display:block;font-weight:800}
