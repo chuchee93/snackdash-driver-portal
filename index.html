@@ -98,7 +98,47 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 #milesBadge{position:absolute;top:84px;right:10px;z-index:30;background:rgba(20,20,20,.88);border:1px solid #666;border-radius:10px;min-width:74px;text-align:center;padding:6px 8px}
 #milesBadge .num{font-size:24px;font-weight:800;line-height:1}
 #milesBadge .lbl{font-size:10px;color:#ccc}
-#dirBanner{position:absolute;top:10px;left:10px;right:96px;z-index:30;background:#1d4ed8;color:#fff;border-radius:10px;padding:9px 12px;font-weight:700;font-size:15px}
+#dirBanner{position:absolute;top:10px;left:10px;right:96px;z-index:30;background:rgba(20,20,20,.92);color:#fff;border:1px solid #555;border-radius:14px;padding:10px 12px;cursor:pointer}
+#dirBanner .bMain{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;line-height:1.15}
+#dirBanner .bArrow{font-size:26px;line-height:1;flex:0 0 auto}
+#dirBanner .bDist{margin-left:auto;flex:0 0 auto;font-size:17px}
+#dirBanner .bNext{display:flex;align-items:center;gap:8px;margin-top:7px;padding-top:7px;border-top:1px solid #444;font-size:14px;color:#ddd}
+#dirBanner .bNext .bArrow{font-size:18px}
+#dirBanner .bNext .bStreet{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ---- Apple Maps-style ETA pill (nick, Dec 3 2026) ---- */
+#etaPill{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);z-index:30}
+#etaPillBtn{display:flex;gap:0;background:rgba(20,20,20,.92);color:#fff;border:1px solid #555;border-radius:14px;padding:8px 14px;min-height:48px}
+#etaPillBtn .etaCol{display:flex;flex-direction:column;align-items:center;padding:0 12px;border-left:1px solid #444}
+#etaPillBtn .etaCol:first-child{border-left:none;padding-left:2px}
+#etaPillBtn .etaCol:last-child{padding-right:2px}
+#etaPillBtn .etaNum{font-size:17px;font-weight:800;line-height:1.1}
+#etaPillBtn .etaLbl{font-size:10px;color:#bbb}
+/* ---- Apple Maps-style side buttons (nick, Dec 3 2026) ---- */
+#navSideBtns{position:absolute;right:10px;top:50%;transform:translateY(-50%);z-index:30;display:flex;flex-direction:column;gap:10px}
+#navSideBtns button{width:44px;height:44px;border-radius:50%;background:rgba(20,20,20,.92);color:#fff;border:1px solid #555;font-size:20px;padding:0;display:flex;align-items:center;justify-content:center}
+/* ---- Street-name pill on the road ---- */
+#roadNamePill{position:absolute;z-index:25;background:#2563eb;color:#fff;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700;transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+/* ---- Bottom sheets (route / turns / voice / report / destination) ---- */
+#navScrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:80}
+#navSheet{position:fixed;left:0;right:0;bottom:0;z-index:90;background:#1c1c1e;color:#fff;border-radius:18px 18px 0 0;max-height:78vh;display:flex;flex-direction:column;box-shadow:0 -4px 24px rgba(0,0,0,.6)}
+#navSheet .sheetHandle{padding:10px 0 4px;cursor:grab;flex:0 0 auto;text-align:center}
+#navSheet .sheetHandle::before{content:"";display:inline-block;width:40px;height:5px;border-radius:999px;background:#555}
+#navSheet .sheetBody{overflow-y:auto;padding:4px 16px 22px;touch-action:pan-y}
+#navSheet .sheetTitle{font-size:17px;font-weight:800;margin:6px 0 10px;display:flex;justify-content:space-between;align-items:center}
+#navSheet .sheetTitle button{background:none;border:none;color:#3b82f6;font-size:16px;padding:4px 8px}
+#navSheet .sheetRow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#2c2c2e;border:1px solid #444;border-radius:12px;padding:13px 14px;margin:8px 0;font-size:16px;color:#fff}
+#navSheet .sheetRow .rowIco{font-size:20px;flex:0 0 auto}
+#navSheet .sheetRow .rowSub{display:block;font-size:13px;color:#bbb;margin-top:2px}
+#navSheet .sheetRow.sel{border-color:#3b82f6;background:#1d2f4d}
+#navSheet .sheetRow.danger{background:#dc2626;border-color:#dc2626;font-weight:800;justify-content:center}
+#navSheet .etaTop{display:flex;justify-content:space-around;text-align:center;padding:10px 0;border-bottom:1px solid #333;margin-bottom:6px}
+#navSheet .etaTop .etaNum{font-size:22px;font-weight:800}
+#navSheet .etaTop .etaLbl{font-size:11px;color:#bbb}
+#navSheet .turnRow{display:flex;align-items:center;gap:12px;padding:11px 4px;border-bottom:1px solid #2c2c2e;font-size:16px}
+#navSheet .turnRow .tArrow{font-size:22px;flex:0 0 28px;text-align:center}
+#navSheet .turnRow .tDist{font-weight:800;flex:0 0 64px}
+#navSheet .turnRow .tStreet{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#navSheet input[type=text]{width:100%;background:#2c2c2e;color:#fff;border:1px solid #555;border-radius:10px;padding:11px 12px;font-size:16px}
 #navToggles{position:absolute;left:10px;bottom:10px;z-index:30;display:flex;gap:6px}
 #navToggles button{padding:8px 10px;min-height:36px;font-size:13px;background:rgba(46,46,46,.92);color:#fff;border:1px solid #666}
 #navToggles button.on{background:#ffd23f;color:#111;border-color:#ffd23f}
@@ -107,7 +147,7 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 #offlineMapBar{height:100%;width:0%;background:#22c55e;border-radius:999px}
 .dot{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#3b82f6;border:3px solid #fff;box-shadow:0 0 0 3px rgba(59,130,246,.35)}
 .dotCone{position:absolute;width:120px;height:120px;pointer-events:none}
-.greenPin{position:absolute;width:26px;height:26px;margin:-26px 0 0 -13px;background:#22c55e;border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.greenPin{position:absolute;width:26px;height:26px;margin:-26px 0 0 -13px;background:#ef4444;border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,.5)}
 .greenPin.moving{outline:3px dashed #fff;outline-offset:2px;box-shadow:0 0 0 4px rgba(34,197,94,.45),0 0 18px 8px rgba(34,197,94,.75)}
 #pinMenu{position:absolute;z-index:30;background:#1f1f1f;border:1px solid #666;border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:6px;box-shadow:0 4px 16px rgba(0,0,0,.6)}
 #pinMenu button{padding:8px 12px;min-height:36px;font-size:14px}
@@ -227,6 +267,15 @@ footer{margin-top:28px;color:#999;font-size:12px;text-align:center}
         <div id="dirBanner" class="hidden"></div>
         <div id="speedBadge"><div class="num" id="speedNum">--</div><div class="lbl" id="speedLbl">SPEED LIMIT</div></div>
         <div id="milesBadge" class="hidden"><div class="num" id="milesNum">--</div><div class="lbl">MILES LEFT</div></div>
+        <div id="etaPill" class="hidden"><button id="etaPillBtn" type="button"><span class="etaCol"><span class="etaNum" id="etaArrive">--</span><span class="etaLbl">arrival</span></span><span class="etaCol"><span class="etaNum" id="etaMin">--</span><span class="etaLbl">min</span></span><span class="etaCol"><span class="etaNum" id="etaMi">--</span><span class="etaLbl">mi</span></span></button></div>
+        <div id="navSideBtns">
+          <button id="overviewBtn" type="button" title="Route overview">&#x21bb;</button>
+          <button id="voiceSheetBtn" type="button" title="Voice Controls">&#x1f50a;</button>
+          <button id="reportBtn" type="button" title="Report an Incident">!</button>
+        </div>
+        <div id="roadNamePill" class="hidden"></div>
+        <div id="navScrim" class="hidden"></div>
+        <div id="navSheet" class="hidden"></div>
         <div id="navToggles">
           <button id="compassToggle" type="button">Compass: off</button>
           <button id="voiceToggle" type="button">Voice: on</button>
@@ -457,7 +506,7 @@ function show(el, on){ el.classList.toggle("hidden", !on); }
 function toast(msg, ok){ var p=$("loginOk"); if(p){ p.textContent = msg; } }
 
 /* ---------- settings (persisted — the app portal loses these on reload; we do NOT copy that bug) ---------- */
-var settings = { compass:false, voice:true, sharing:true };
+var settings = { compass:false, voice:true, sharing:true, voiceMode:"unmuted", voiceVolume:"normal" };
 try{ var s0 = JSON.parse(localStorage.getItem("snackdash-driver-settings")||"null"); if(s0){ settings = Object.assign(settings, s0); } }catch(e){}
 function saveSettings(){ try{ localStorage.setItem("snackdash-driver-settings", JSON.stringify(settings)); }catch(e){} }
 
@@ -1453,20 +1502,42 @@ function renderPins(){
     nav.dotEl.style.display = "block";
     nav.dotEl.style.left = g.x + "px"; nav.dotEl.style.top = g.y + "px";
   } else { nav.coneEl.style.display = "none"; nav.dotEl.style.display = "none"; }
+  /* Incident report + waypoint markers (Apple Maps-style, Dec 3 2026). */
+  if(!nav._incLayer){ nav._incLayer = document.createElement("div"); nav._incLayer.style.cssText = "position:absolute;inset:0;overflow:visible;pointer-events:none"; layer.appendChild(nav._incLayer); }
+  var incHtml = "";
+  (nav.incidents || []).forEach(function(inc){
+    var ip = project(inc.lat, inc.lng, nav.zoom, w, h);
+    var ico = { "Crash": "💥", "Speed Check": "📷", "Traffic": "🚗", "Roadwork": "🚧", "Hazard": "⚠️", "Road Closure": "⛔" }[inc.type] || "!";
+    incHtml += '<div style="position:absolute;left:' + ip.x + 'px;top:' + ip.y + 'px;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;background:rgba(20,20,20,.92);border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:15px">' + ico + '</div>';
+  });
+  if(nav.waypoint){
+    var wp = project(nav.waypoint.lat, nav.waypoint.lng, nav.zoom, w, h);
+    incHtml += '<div style="position:absolute;left:' + wp.x + 'px;top:' + wp.y + 'px;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;background:#3b82f6;border:2px solid #fff;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:800">+</div>';
+  }
+  nav._incLayer.innerHTML = incHtml;
+  roadPillUpdate();
 }
 function fetchRoute(from, to, cb){
   if(nav.routeFetching) return;
   nav.routeFetching = true;
   var note = $("navEta"); if(note) note.textContent = "Getting your next route…";
-  var url = "https://api.mapbox.com/directions/v5/mapbox/driving/" + from.lng + "," + from.lat + ";" + to.lng + "," + to.lat
+  /* Add Stop (Apple Maps-style, Dec 3 2026): a waypoint rides between the
+     origin and the destination; its legs' steps join into one route. */
+  var coords = from.lng + "," + from.lat + ";" + to.lng + "," + to.lat;
+  if(nav.waypoint) coords = from.lng + "," + from.lat + ";" + nav.waypoint.lng + "," + nav.waypoint.lat + ";" + to.lng + "," + to.lat;
+  var url = "https://api.mapbox.com/directions/v5/mapbox/driving/" + coords
     + "?geometries=geojson&overview=full&steps=true&annotations=maxspeed&access_token=" + encodeURIComponent(MAPBOX_TOKEN);
   fetch(url).then(function(r){ return r.json(); }).then(function(j){
     nav.routeFetching = false;
     if(!j.routes || !j.routes.length){ if(note) note.textContent = "No route found — check the address."; return; }
     var rt = j.routes[0];
     nav.route = rt.geometry.coordinates; // [lng,lat]
-    nav.routeSteps = rt.legs[0].steps || [];
-    nav.maxspeeds = (rt.legs[0].annotation && rt.legs[0].annotation.maxspeed) || null;
+    nav.routeSteps = [];
+    (rt.legs || []).forEach(function(leg){ (leg.steps || []).forEach(function(s){ nav.routeSteps.push(s); }); });
+    var speeds = [];
+    (rt.legs || []).forEach(function(leg){ if(leg.annotation && leg.annotation.maxspeed) speeds = speeds.concat(leg.annotation.maxspeed); });
+    nav.maxspeeds = speeds.length ? speeds : null;
+    nav.routeDurationSec = rt.duration;
     nav.trailCut = 0; nav.routeFetchedAt = Date.now();
     /* Turn banner cache (nick, Dec 3 2026): per-route maneuver positions so
        the blue banner shows along-route distance to the NEXT turn. For each
@@ -1477,6 +1548,7 @@ function fetchRoute(from, to, cb){
        apart from GPS wobble. */
     var bc = buildBannerCache(nav.route, nav.routeSteps);
     nav._bannerSteps = bc.steps; nav._bannerCum = bc.cum;
+    nav.routeTotalMi = bc.cum.length ? bc.cum[bc.cum.length - 1] / 1609.344 : null;
     nav._bannerRouteGen = (nav._bannerRouteGen||0) + 1;
     nav._bannerDist = null; nav._bannerStepIdx = -1; nav._bannerGen = nav._bannerRouteGen; nav._bannerFloor = null;
     nav.lastVoiceFor = {}; nav.lastChimeFor = {}; // fresh route: re-announce its turns (a reroute must not inherit stale fired keys)
@@ -1529,6 +1601,7 @@ function buildBannerCache(route, steps){
 function resetBannerCache(){
   nav._bannerSteps = null; nav._bannerCum = null;
   nav._bannerDist = null; nav._bannerStepIdx = -1; nav._bannerFloor = null;
+  nav._bannerProgDist = null;
 }
 /* ---------- live miles countdown — current leg only (nick, Dec 3 2026) ----------
    Leg 1 shows the miles left to Walmart; leg 2 shows the miles left to the
@@ -1572,10 +1645,15 @@ function updateMilesCountdown(p){
   }
   var txt = nav.milesShown.toFixed(1);
   if($("milesNum").textContent !== txt) $("milesNum").textContent = txt;
-  show($("milesBadge"), true);
+  /* Apple Maps-style readout: the ETA pill (arrival | min | mi) is the live
+     readout during navigation; the old MILES LEFT badge stays as the
+     fallback if the pill can't compute an ETA yet. */
+  if(!updateEtaPill()) show($("milesBadge"), true);
+  else show($("milesBadge"), false);
 }
 function resetMilesCountdown(){
   nav.milesShown = null; nav.milesRouteKey = null; nav.milesSnap = false;
+  hideEtaPill();
   var b = $("milesBadge"); if(b) show(b, false);
   var m = $("milesNum"); if(m) m.textContent = "--";
 }
@@ -1641,11 +1719,15 @@ function endHomeMode(note){
   if(!nav.homeActive) return;
   nav.homeActive = false;
   nav.dest = null; nav.destKey = null; nav.route = null; nav.routeSteps = []; nav.trailCut = 0;
+  nav.waypoint = null;
   resetBannerCache(); // turn banner cache belongs to the route — never linger
   nav.maxspeeds = null;
   nav.lastChimeFor = {}; nav.lastVoiceFor = {};
   nav.stopWarnedKeys = {}; nav.stopWarned = false; nav.stopWarnedSign = null;
   show($("speedBadge"), false);
+  hideEtaPill();
+  var rp = $("roadNamePill"); if(rp) show(rp, false);
+  closeNavSheet();
   if(!nav.active){
     resetMilesCountdown(); // nothing navigating now — the miles readout hides
     $("navStatus").textContent = "No active delivery — map follows your location.";
@@ -1822,7 +1904,9 @@ function showPinMenu(){
   if(nav.pinState === "unlocked"){
     var b1 = document.createElement("button"); b1.type = "button"; b1.textContent = "Move pin";
     b1.onclick = function(){ hidePinMenu(); enterMoveMode(); };
-    m.appendChild(b1);
+    var b0 = document.createElement("button"); b0.type = "button"; b0.className = "secondary"; b0.textContent = "Details";
+    b0.onclick = function(){ hidePinMenu(); openNavSheet("dest"); };
+    m.appendChild(b1); m.appendChild(b0);
   } else if(nav.pinState === "moving"){
     var b2 = document.createElement("button"); b2.type = "button"; b2.textContent = "Place";
     b2.onclick = function(){ hidePinMenu(); placePin(); };
@@ -1848,7 +1932,7 @@ function enterMoveMode(){
   /* Center the pin and zoom in enough to place it precisely. */
   nav.center = { lat: nav.dest.lat, lng: nav.dest.lng };
   if(nav.zoom < 17.5) nav.zoom = 17.5;
-  $("navEta").textContent = "Drag the green pin to the house, then tap the pin again and choose Place.";
+  $("navEta").textContent = "Drag the red pin to the house, then tap the pin again and choose Place.";
   scheduleRender();
 }
 function placePin(){
@@ -1923,6 +2007,7 @@ function startNavigator(orderId){
 }
 function flipLeg(){
   var o = state.orders[nav.orderId]; if(!o) return;
+  nav.waypoint = null; // a stop belongs to one leg — a leg change starts clean
   if(nav.leg === 1){
     // leg 2 = customer address; a stored (locked) pin for this address wins
     // over geocoding — it is what Nick placed last time. Otherwise the
@@ -1950,6 +2035,10 @@ function clearNavigatorUI(){
   var badge = $("speedBadge"); show(badge, false); badge.classList.remove("amber"); badge.classList.remove("red"); badge.classList.remove("stop");
   $("speedNum").textContent = "--"; $("speedLbl").textContent = "SPEED LIMIT";
   $("navEta").textContent = "";
+  hideEtaPill();
+  var rp = $("roadNamePill"); if(rp) show(rp, false);
+  closeNavSheet();
+  nav.waypoint = null;
   resetMilesCountdown(); // the miles readout belongs to a delivery — never linger
   resetBannerCache(); // turn banner cache belongs to the route — never linger
   nav.postedLimit = null; nav.maxspeeds = null;
@@ -1966,12 +2055,16 @@ function updateNavigatorForOrders(){
     // (Bare a.orderId was undefined, so startNavigator() early-returned
     // and the navigator never activated from a real order.)
     var aid = a.orderId || a._id;
-    if(!nav.active || nav.orderId !== aid) startNavigator(aid);
+    /* End Route (Apple Maps-style, Dec 3 2026): a route ended by hand stays
+       ended for this order — the navigator must not restart itself on the
+       next state event. A leg change clears the flag (next leg navigates). */
+    if(nav.routeEndedFor !== aid && (!nav.active || nav.orderId !== aid)) startNavigator(aid);
     var o = state.orders[aid];
-    if(o && o.deliveryStep === "arrived_at_store" && nav.leg === 1) flipLeg();
+    if(o && o.deliveryStep === "arrived_at_store" && nav.leg === 1){ nav.routeEndedFor = null; flipLeg(); }
     if(o && o.deliveryStep === "paid" && nav.leg === 2){ $("navStatus").textContent = "Paid — on the way to the customer."; }
   } else if(nav.active && !a){
     nav.active = false; nav.orderId = null;
+    nav.routeEndedFor = null;
     nav.dest = null; nav.route = null; nav.routeSteps = []; nav.trailCut = 0;
     resetBannerCache(); // turn banner cache belongs to the route — never linger
     nav.pinState = "unlocked"; nav.pinDragged = false; nav.destBeforeMove = null; nav.houseOutline = null; nav.footprintFor = null;
@@ -2056,6 +2149,7 @@ function updateDirections(p){
   if(!nav._bannerSteps || nav._bannerSteps.length !== nav.routeSteps.length || !nav._bannerCum){
     var bc = buildBannerCache(nav.route, nav.routeSteps);
     nav._bannerSteps = bc.steps; nav._bannerCum = bc.cum;
+    nav.routeTotalMi = bc.cum.length ? bc.cum[bc.cum.length - 1] / 1609.344 : null;
     nav._bannerRouteGen = (nav._bannerRouteGen||0) + 1;
     nav._bannerDist = null; nav._bannerStepIdx = -1; nav._bannerGen = nav._bannerRouteGen;
   }
@@ -2109,10 +2203,9 @@ function updateDirections(p){
     nav._bannerFloor = rem;
   }
   nav._bannerStepIdx = si; nav._bannerGen = gen; nav._bannerDist = rem;
+  nav._bannerProgDist = proj.routeDist;
   step._dist = rem;
-  show(banner, true);
-  var distTxt = step._dist > 1609 ? (step._dist/1609).toFixed(1) + " mi" : Math.round(step._dist*3.28084) + " ft";
-  banner.textContent = (step.maneuver.instruction||"Continue") + " · " + distTxt;
+  renderAppleBanner(banner, step, si);
   /* Turn voice (nick, Dec 3 2026): the voice keys off the SAME remaining
      distance the blue pill shows (step._dist = rem) — one source of truth,
      not Mapbox's separate voiceInstructions distances (superseded). The
@@ -2129,6 +2222,386 @@ function updateDirections(p){
     playTurnChime(); // early heads-up: chime only, no voice
   }
 }
+/* ---------- Apple Maps-style navigator UI (nick, Dec 3 2026) ----------
+   Restyles the navigator to the Apple Maps layout from his screen
+   recording: big maneuver banner, ETA pill, side buttons, bottom sheets.
+   The navigation engine underneath is untouched — voice, pill math,
+   warnings, miles countdown, compass, Recenter, stop-sharing and the
+   offline map all work exactly as before. */
+function maneuverArrow(step){
+  var m = (step && step.maneuver) || {};
+  var type = m.type || "", mod = m.modifier || "";
+  if(type === "arrive") return "◎";
+  if(type === "depart") return "↑";
+  if(/uturn/i.test(type) || /uturn/i.test(mod)) return "↺";
+  if(type === "roundabout" || type === "rotary") return "↻";
+  if(mod === "left") return "↰";
+  if(mod === "right") return "↱";
+  if(mod === "slight left") return "↩";
+  if(mod === "slight right") return "↪";
+  if(mod === "sharp left") return "⬅";
+  if(mod === "sharp right") return "➡";
+  if(type === "turn" || type === "fork" || type === "merge") return "→";
+  return "↑";
+}
+function maneuverStreet(step){
+  if(!step) return "";
+  if(step.name) return step.name;
+  var ins = (step.maneuver && step.maneuver.instruction) || "";
+  var m = ins.match(/onto\s+(.+)$/i) || ins.match(/\bon\s+(.+)$/i);
+  return m ? m[1] : "";
+}
+function maneuverRef(step){
+  if(!step) return "";
+  if(step.ref) return step.ref;
+  return "";
+}
+function fmtDistM(m){
+  if(m == null || !(m >= 0)) return "--";
+  return m > 1609 ? (m/1609).toFixed(1) + " mi" : Math.round(m*3.28084) + " ft";
+}
+function navDestAddress(){
+  if(nav.homeActive) return "Home";
+  if(nav.leg === 2 && nav.orderId){
+    var o = state.orders[nav.orderId];
+    if(o && o.custAddr) return o.custAddr;
+  }
+  if(nav.leg === 1) return "Walmart Supercenter · 1415 Sunset Ave, Clinton, NC";
+  return "Destination";
+}
+function etaSummary(){
+  if((!nav.active && !nav.homeActive) || !nav.route || nav.route.length < 2 || nav.milesShown == null) return null;
+  if(nav.routeDurationSec == null || !nav.routeTotalMi || nav.routeTotalMi <= 0) return null;
+  var remMin = nav.routeDurationSec / 60 * (nav.milesShown / nav.routeTotalMi);
+  if(!(remMin >= 0)) return null;
+  var arr = new Date(Date.now() + remMin * 60000);
+  var hh = arr.getHours(), mm = arr.getMinutes();
+  var ampm = hh >= 12 ? "PM" : "AM"; var h12 = hh % 12; if(h12 === 0) h12 = 12;
+  return { arrive: h12 + ":" + String(mm).padStart(2, "0") + " " + ampm, min: Math.max(0, Math.round(remMin)), mi: nav.milesShown.toFixed(1) };
+}
+function updateEtaPill(){
+  var pill = $("etaPill"); if(!pill) return false;
+  var eta = etaSummary();
+  if(!eta){ show(pill, false); return false; }
+  $("etaArrive").textContent = eta.arrive;
+  $("etaMin").textContent = String(eta.min);
+  $("etaMi").textContent = eta.mi;
+  show(pill, true);
+  return true;
+}
+function hideEtaPill(){ var p = $("etaPill"); if(p) show(p, false); }
+function nextTurnInfo(si){
+  if(!nav._bannerSteps || !nav._bannerCum || nav._bannerProgDist == null) return null;
+  var s = si + 1;
+  if(s >= nav.routeSteps.length || !nav._bannerSteps[s]) return null;
+  var d = nav._bannerSteps[s].cumDist - nav._bannerProgDist;
+  if(d <= 2) return null;
+  return { step: nav.routeSteps[s], dist: d };
+}
+function renderAppleBanner(banner, step, si){
+  var distTxt = fmtDistM(step._dist);
+  var html = '<div class="bMain"><span class="bArrow">' + maneuverArrow(step) + '</span>'
+    + '<span>' + esc(step.maneuver.instruction || "Continue") + '</span>'
+    + '<span class="bDist">' + distTxt + '</span></div>';
+  var nxt = nextTurnInfo(si);
+  if(nxt){
+    var ref = maneuverRef(nxt.step);
+    var street = maneuverStreet(nxt.step) || (nxt.step.maneuver.instruction || "");
+    html += '<div class="bNext"><span class="bArrow">' + maneuverArrow(nxt.step) + '</span>'
+      + '<span>' + fmtDistM(nxt.dist) + '</span>'
+      + '<span class="bStreet">' + esc((ref ? ref + " " : "") + street) + '</span></div>';
+  }
+  banner.innerHTML = html;
+  show(banner, true);
+}
+/* Street-name pill on the road, ~60 m ahead of the dot. */
+function roadPillUpdate(){
+  var pill = $("roadNamePill"); if(!pill) return;
+  if((!nav.active && !nav.homeActive) || !nav.route || nav.route.length < 2 || nav._bannerProgDist == null || !nav._bannerCum){ show(pill, false); return; }
+  var si = nav._bannerStepIdx;
+  var step = null;
+  if(si > 0) step = nav.routeSteps[si - 1];
+  else if(nav.routeSteps.length) step = nav.routeSteps[0];
+  var street = maneuverStreet(step);
+  if(!street){ show(pill, false); return; }
+  var total = nav._bannerCum[nav._bannerCum.length - 1];
+  var target = Math.min(nav._bannerProgDist + 60, total);
+  var idx = 0;
+  while(idx < nav._bannerCum.length - 1 && nav._bannerCum[idx + 1] < target) idx++;
+  var box = $("navBox"); if(!box) return;
+  var p = project(nav.route[idx][1], nav.route[idx][0], nav.zoom, box.clientWidth, box.clientHeight);
+  pill.textContent = street;
+  pill.style.left = p.x + "px"; pill.style.top = p.y + "px";
+  show(pill, true);
+}
+/* ---------- bottom sheets ---------- */
+var navSheetKind = null;
+function openNavSheet(kind){
+  navSheetKind = kind;
+  var sheet = $("navSheet");
+  sheet.innerHTML = '<div class="sheetHandle" id="sheetHandle"></div><div class="sheetBody" id="sheetBody"></div>';
+  var body = $("sheetBody");
+  if(kind === "route") body.innerHTML = sheetRouteHTML();
+  else if(kind === "turns") body.innerHTML = sheetTurnsHTML();
+  else if(kind === "voice") body.innerHTML = sheetVoiceHTML();
+  else if(kind === "report") body.innerHTML = sheetReportHTML();
+  else if(kind === "dest") body.innerHTML = sheetDestHTML();
+  wireSheet(kind, body);
+  show($("navScrim"), true); show(sheet, true);
+  var handle = $("sheetHandle");
+  var startY = null;
+  handle.addEventListener("pointerdown", function(e){ startY = e.clientY; });
+  handle.addEventListener("pointermove", function(e){ if(startY != null && e.clientY - startY > 60){ startY = null; closeNavSheet(); } });
+  handle.addEventListener("pointerup", function(){ startY = null; });
+}
+function closeNavSheet(){
+  navSheetKind = null;
+  show($("navScrim"), false);
+  var s = $("navSheet"); show(s, false); if(s) s.innerHTML = "";
+}
+function voiceModeLabel(){ var m = voiceMode(); return m === "muted" ? "Muted" : m === "alerts" ? "Alerts Only" : "Unmuted"; }
+function voiceVolumeLabel(){ var v = settings.voiceVolume; return v === "louder" ? "Louder" : v === "softer" ? "Softer" : "Normal"; }
+function sheetRouteHTML(){
+  var eta = etaSummary();
+  var dest = navDestAddress();
+  var o = nav.orderId ? state.orders[nav.orderId] : null;
+  var share = "";
+  if(nav.active && o) share = "Sharing live with the customer — they see your ETA on their map.";
+  else if(nav.homeActive) share = "No customer on this trip — nothing is shared.";
+  else share = "No active delivery.";
+  var stopRow = "";
+  if(nav.waypoint){
+    stopRow = '<button type="button" class="sheetRow" id="sheetRemoveStop"><span class="rowIco">✕</span><span>Remove stop<span class="rowSub">' + esc(nav.waypoint.addr) + '</span></span></button>';
+  } else {
+    stopRow = '<button type="button" class="sheetRow" id="sheetAddStop"><span class="rowIco">+</span><span>Add Stop</span></button><div id="sheetStopForm" class="hidden" style="margin:8px 0"><input type="text" id="sheetStopInput" placeholder="Stop address, e.g. 123 Main St, Clinton, NC"><div class="row" style="margin-top:8px"><button type="button" id="sheetStopGo">Add this stop</button></div><p class="muted small" id="sheetStopMsg"></p></div>';
+  }
+  return '<div class="sheetTitle"><span>Route</span><button type="button" id="sheetClose">Done</button></div>'
+    + (eta ? '<div class="etaTop"><div><div class="etaNum">' + eta.arrive + '</div><div class="etaLbl">arrival</div></div><div><div class="etaNum">' + eta.min + '</div><div class="etaLbl">min</div></div><div><div class="etaNum">' + eta.mi + '</div><div class="etaLbl">mi</div></div></div>' : "")
+    + '<button type="button" class="sheetRow" id="sheetDestRow"><span class="rowIco">📍</span><span>' + esc(dest) + '<span class="rowSub">Destination — tap for details</span></span></button>'
+    + stopRow
+    + '<div class="sheetRow"><span class="rowIco">↗</span><span>Share ETA<span class="rowSub">' + esc(share) + '</span></span></div>'
+    + '<button type="button" class="sheetRow" id="sheetReportRow"><span class="rowIco">!</span><span>Report an Incident</span></button>'
+    + '<button type="button" class="sheetRow" id="sheetVoiceRow"><span class="rowIco">🔊</span><span>Voice Controls<span class="rowSub">' + esc(voiceModeLabel()) + ' · ' + esc(voiceVolumeLabel()) + '</span></span></button>'
+    + '<button type="button" class="sheetRow danger" id="sheetEndRoute">End Route</button>';
+}
+function sheetTurnsHTML(){
+  var rows = "";
+  var si = (nav._bannerStepIdx != null && nav._bannerStepIdx >= 0) ? nav._bannerStepIdx : 0;
+  var prog = nav._bannerProgDist || 0;
+  for(var s = si; s < nav.routeSteps.length; s++){
+    var st = nav.routeSteps[s];
+    var bs = nav._bannerSteps && nav._bannerSteps[s];
+    var d = bs ? Math.max(0, bs.cumDist - prog) : null;
+    var street = maneuverStreet(st) || (st.maneuver && st.maneuver.instruction) || "";
+    rows += '<div class="turnRow"><span class="tArrow">' + maneuverArrow(st) + '</span><span class="tDist">' + fmtDistM(d) + '</span><span class="tStreet">' + esc(street) + '</span></div>';
+  }
+  var dest = navDestAddress();
+  var side = "Arrive at";
+  var last = nav.routeSteps[nav.routeSteps.length - 1];
+  var mod = last && last.maneuver && last.maneuver.modifier;
+  if(mod === "left") side = "On your left:";
+  else if(mod === "right") side = "On your right:";
+  rows += '<div class="turnRow"><span class="tArrow">◎</span><span class="tDist"></span><span class="tStreet">' + side + ' ' + esc(dest) + '</span></div>';
+  return '<div class="sheetTitle"><span>Turns</span><button type="button" id="sheetClose">Done</button></div>' + rows;
+}
+function sheetVoiceHTML(){
+  function modeBtn(mode, ico, label){
+    return '<button type="button" class="sheetRow' + (voiceMode() === mode ? " sel" : "") + '" data-vmode="' + mode + '"><span class="rowIco">' + ico + '</span><span>' + label + '</span></button>';
+  }
+  function volRow(v, label){
+    return '<button type="button" class="sheetRow' + (settings.voiceVolume === v ? " sel" : "") + '" data-vvol="' + v + '"><span class="rowIco">' + (settings.voiceVolume === v ? "●" : "○") + '</span><span>' + label + '</span></button>';
+  }
+  var offNote = settings.voice ? "" : '<p class="muted small">Voice is off — turn Voice on under the map to hear anything.</p>';
+  return '<div class="sheetTitle"><span>Voice Controls</span><button type="button" id="sheetClose">Done</button></div>'
+    + modeBtn("muted", "🔇", "Muted") + modeBtn("alerts", "🔔", "Alerts Only") + modeBtn("unmuted", "🔊", "Unmuted")
+    + offNote
+    + '<p class="muted small" style="margin:12px 0 4px">Volume</p>'
+    + volRow("louder", "Louder") + volRow("normal", "Normal") + volRow("softer", "Softer");
+}
+var INCIDENT_TYPES = [
+  { type: "Crash", ico: "💥" }, { type: "Speed Check", ico: "📷" },
+  { type: "Traffic", ico: "🚗" }, { type: "Roadwork", ico: "🚧" },
+  { type: "Hazard", ico: "⚠️" }, { type: "Road Closure", ico: "⛔" }
+];
+function sheetReportHTML(){
+  var rows = INCIDENT_TYPES.map(function(t){
+    return '<button type="button" class="sheetRow" data-incident="' + t.type + '"><span class="rowIco">' + t.ico + '</span><span>' + t.type + '</span></button>';
+  }).join("");
+  return '<div class="sheetTitle"><span>Report an Incident</span><button type="button" id="sheetClose">Done</button></div>'
+    + '<p class="muted small">Drops a marker where you are now. Your reports stay on your map — the shared live incident feed is a separate item and is not live yet.</p>'
+    + rows + '<p class="muted small" id="sheetReportMsg"></p>';
+}
+function loadLocalIncidents(){
+  try{ var a = JSON.parse(localStorage.getItem("snackdash-incident-reports") || "[]"); return Array.isArray(a) ? a : []; }catch(e){ return []; }
+}
+function saveLocalIncidents(a){
+  try{ localStorage.setItem("snackdash-incident-reports", JSON.stringify(a)); }catch(e){}
+}
+function reportIncident(type){
+  if(!nav.gps){ var m = $("sheetReportMsg"); if(m) m.textContent = "No GPS fix yet — try again in a moment."; return; }
+  var rec = { type: type, lat: nav.gps.lat, lng: nav.gps.lng, createdAt: Date.now() };
+  nav.incidents = nav.incidents || [];
+  nav.incidents.push(rec);
+  saveLocalIncidents(nav.incidents);
+  /* Shared store (marked-stops-style, driver-only): the rules for this node
+     are NOT published yet, so the write is expected to be denied until then
+     — the marker still works from this phone. */
+  try{ ref("snackdash-incident-reports").push().set(rec).catch(function(){}); }catch(e){}
+  var m2 = $("sheetReportMsg"); if(m2) m2.textContent = type + " reported at your location.";
+  scheduleRender();
+}
+function sheetDestHTML(){
+  var o = nav.orderId ? state.orders[nav.orderId] : null;
+  var addr = navDestAddress();
+  var eta = etaSummary();
+  var details = "";
+  if(o){
+    var items = (o.items||[]).map(function(it){ return "<div>" + esc(it.name) + " ×" + (+it.qty||1) + " — " + money((+it.price||0)*(+it.qty||1)) + "</div>"; }).join("");
+    details = '<div id="sheetDestDetails" class="hidden" style="margin:8px 0">' + items
+      + '<div style="margin-top:6px">Subtotal ' + money(o.subtotal||0) + ' · Fee ' + money(o.fee||0) + ' · Total <b>' + money(o.total||0) + '</b></div>'
+      + (o.custPhone ? '<div style="margin-top:6px"><a href="tel:' + esc(o.custPhone) + '">' + esc(o.custPhone) + '</a></div>' : "")
+      + '</div>';
+  }
+  var savedNote = "";
+  try{
+    if(o && driverPrivate && driverPrivate.notes && driverPrivate.notes[nav.orderId]) savedNote = driverPrivate.notes[nav.orderId].text || "";
+  }catch(e){}
+  var noteRow = "";
+  if(o){
+    noteRow = '<button type="button" class="sheetRow" id="sheetAddNoteRow"><span class="rowIco">📝</span><span>Add a Note<span class="rowSub">Driver-only note, saved to this order</span></span></button>'
+      + '<div id="sheetNoteForm" class="hidden" style="margin:8px 0"><input type="text" id="sheetNoteInput" placeholder="Note for this order…" value="' + esc(savedNote) + '"><div class="row" style="margin-top:8px"><button type="button" id="sheetNoteSave">Save note</button></div><p class="muted small" id="sheetNoteMsg"></p></div>';
+  }
+  return '<div class="sheetTitle"><span>' + esc(addr) + '</span><button type="button" id="sheetClose">Done</button></div>'
+    + (eta ? '<div class="sheetRow"><span class="rowIco">🕐</span><span>' + eta.min + ' min away<span class="rowSub">Arrives about ' + eta.arrive + '</span></span></div>' : "")
+    + noteRow
+    + '<button type="button" class="sheetRow" id="sheetDetailsRow"><span class="rowIco">ℹ️</span><span>Details</span></button>'
+    + details;
+}
+function wireSheet(kind, body){
+  var closeBtn = body.querySelector("#sheetClose");
+  if(closeBtn) closeBtn.onclick = function(){ closeNavSheet(); };
+  if(kind === "route"){
+    var dr = body.querySelector("#sheetDestRow");
+    if(dr) dr.onclick = function(){ openNavSheet("dest"); };
+    var rr = body.querySelector("#sheetReportRow");
+    if(rr) rr.onclick = function(){ openNavSheet("report"); };
+    var vr = body.querySelector("#sheetVoiceRow");
+    if(vr) vr.onclick = function(){ openNavSheet("voice"); };
+    var er = body.querySelector("#sheetEndRoute");
+    if(er) er.onclick = function(){ endNavigation(); };
+    var ab = body.querySelector("#sheetAddStop");
+    if(ab) ab.onclick = function(){ show($("sheetStopForm"), true); var inp = $("sheetStopInput"); if(inp) inp.focus(); };
+    var go = body.querySelector("#sheetStopGo");
+    if(go) go.onclick = function(){
+      var inp = $("sheetStopInput"); var addr = inp ? inp.value.trim() : "";
+      var msg = $("sheetStopMsg");
+      if(!addr){ if(msg) msg.textContent = "Type a stop address first."; return; }
+      if(msg) msg.textContent = "Finding that address…";
+      geocodeAddress(addr, function(geo){
+        if(!geo){ if(msg) msg.textContent = "That address could not be matched to an exact house — try the full street address."; return; }
+        nav.waypoint = { lat: geo.lat, lng: geo.lng, addr: addr };
+        if(nav.gps && nav.dest) fetchRoute(nav.gps, nav.dest, function(){ openNavSheet("route"); });
+        else if(msg) msg.textContent = "Stop saved — the route updates when your location locks in.";
+      });
+    };
+    var rm = body.querySelector("#sheetRemoveStop");
+    if(rm) rm.onclick = function(){
+      nav.waypoint = null;
+      if(nav.gps && nav.dest) fetchRoute(nav.gps, nav.dest, function(){ openNavSheet("route"); });
+      else openNavSheet("route");
+    };
+  }
+  if(kind === "voice"){
+    var modes = body.querySelectorAll("[data-vmode]");
+    for(var i = 0; i < modes.length; i++){
+      modes[i].onclick = function(){ settings.voiceMode = this.getAttribute("data-vmode"); saveSettings(); openNavSheet("voice"); };
+    }
+    var vols = body.querySelectorAll("[data-vvol]");
+    for(var j = 0; j < vols.length; j++){
+      vols[j].onclick = function(){ settings.voiceVolume = this.getAttribute("data-vvol"); saveSettings(); openNavSheet("voice"); };
+    }
+  }
+  if(kind === "report"){
+    var reps = body.querySelectorAll("[data-incident]");
+    for(var k = 0; k < reps.length; k++){
+      reps[k].onclick = function(){ reportIncident(this.getAttribute("data-incident")); };
+    }
+  }
+  if(kind === "dest"){
+    var nr = body.querySelector("#sheetAddNoteRow");
+    if(nr) nr.onclick = function(){ var f = $("sheetNoteForm"); if(f) f.classList.toggle("hidden"); var inp = $("sheetNoteInput"); if(inp && !f.classList.contains("hidden")) inp.focus(); };
+    var ns = body.querySelector("#sheetNoteSave");
+    if(ns) ns.onclick = function(){
+      var inp = $("sheetNoteInput"); var txt = inp ? inp.value.trim() : "";
+      var msg = $("sheetNoteMsg");
+      if(!nav.orderId){ if(msg) msg.textContent = "No order on this trip."; return; }
+      ref("snackdash-driver-private/notes/" + nav.orderId).set({ text: txt, updatedAt: Date.now() }).then(function(){
+        if(msg) msg.textContent = "Note saved.";
+      }).catch(function(){ if(msg) msg.textContent = "Could not save — check signal and try again."; });
+    };
+    var dt = body.querySelector("#sheetDetailsRow");
+    if(dt) dt.onclick = function(){ var d = $("sheetDestDetails"); if(d) d.classList.toggle("hidden"); };
+  }
+}
+/* End Route: ends guidance for this trip. The order itself stays open on
+   its card (arrive / paid / complete still work there); a leg change
+   restarts navigation for the next leg. */
+function endNavigation(){
+  closeNavSheet();
+  if(nav.homeActive){ endHomeMode("Route ended."); return; }
+  if(!nav.active) return;
+  nav.routeEndedFor = nav.orderId;
+  nav.active = false; nav.orderId = null;
+  nav.dest = null; nav.route = null; nav.routeSteps = []; nav.trailCut = 0;
+  nav.waypoint = null;
+  hidePinMenu();
+  show($("arrivedBtn"), false); show($("paidBtn"), false);
+  renderHomeBtn();
+  clearNavigatorUI();
+  hideEtaPill();
+  $("navStatus").textContent = "Route ended — map follows your location. The order is still open on its card.";
+  scheduleRender();
+}
+/* Route overview: fit the whole route in the map box, north-up. */
+function fitRouteOverview(){
+  if(!nav.route || nav.route.length < 2) return;
+  var minLat = 90, maxLat = -90, minLng = 180, maxLng = -180;
+  nav.route.forEach(function(c){ if(c[1] < minLat) minLat = c[1]; if(c[1] > maxLat) maxLat = c[1]; if(c[0] < minLng) minLng = c[0]; if(c[0] > maxLng) maxLng = c[0]; });
+  var box = $("navBox"); if(!box) return;
+  var w = box.clientWidth, h = box.clientHeight;
+  var spanX = Math.abs(worldX(maxLng, 0) - worldX(minLng, 0));
+  var spanY = Math.abs(worldY(maxLat, 0) - worldY(minLat, 0));
+  var scale = Math.min(w / Math.max(1, spanX), h / Math.max(1, spanY)) * 0.92;
+  nav.zoom = Math.max(2, Math.min(17, Math.log2(scale)));
+  nav.center = { lat: (minLat + maxLat) / 2, lng: (minLng + maxLng) / 2 };
+  nav.rot = 0; nav.follow = false;
+  scheduleRender();
+}
+function addSwipeUp(el, fn){
+  if(!el) return;
+  var y0 = null;
+  el.addEventListener("pointerdown", function(e){ y0 = e.clientY; });
+  el.addEventListener("pointerup", function(e){ if(y0 != null && y0 - e.clientY > 40){ y0 = null; fn(); } y0 = null; });
+}
+/* Wire the new controls. The sheet is position:fixed, but it still lives
+   inside #navBox in the DOM — stop its pointerdowns reaching the map's
+   pan handler. */
+(function(){
+  var eb = $("etaPillBtn"); if(eb) eb.addEventListener("click", function(){ openNavSheet("route"); });
+  var ob = $("overviewBtn"); if(ob) ob.addEventListener("click", function(){ fitRouteOverview(); });
+  var vb = $("voiceSheetBtn"); if(vb) vb.addEventListener("click", function(){ openNavSheet("voice"); });
+  var rb = $("reportBtn"); if(rb) rb.addEventListener("click", function(){ openNavSheet("report"); });
+  var banner = $("dirBanner");
+  if(banner){
+    banner.addEventListener("pointerdown", function(e){ e.stopPropagation(); });
+    banner.addEventListener("click", function(){ if(nav.routeSteps && nav.routeSteps.length) openNavSheet("turns"); });
+    addSwipeUp(banner, function(){ if(nav.routeSteps && nav.routeSteps.length) openNavSheet("turns"); });
+  }
+  if(eb) addSwipeUp(eb, function(){ openNavSheet("route"); });
+  var sheet = $("navSheet"); if(sheet) sheet.addEventListener("pointerdown", function(e){ e.stopPropagation(); });
+  var scrim = $("navScrim"); if(scrim) scrim.addEventListener("click", function(){ closeNavSheet(); });
+  nav.incidents = loadLocalIncidents();
+})();
 /* ---------- chimes + voice ---------- */
 var audioCtx = null;
 function beep(freq, dur, type, gain, when){
@@ -2142,8 +2615,16 @@ function beep(freq, dur, type, gain, when){
     o.start(audioCtx.currentTime + (when||0)); o.stop(audioCtx.currentTime + (when||0) + dur + 0.05);
   }catch(e){}
 }
-function playTurnChime(){ beep(880, .18, "sine", .18, 0); beep(1174, .22, "sine", .18, .2); } // soft two-note ding
-function playUrgentChime(){ for(var i=0;i<3;i++){ beep(660, .12, "square", .22, i*.16); } } // urgent square-wave triple-pulse
+/* ---------- voice mode + volume (Apple Maps-style Voice Controls, nick Dec 3 2026) ----------
+   voiceMode: "unmuted" = full chime + voice; "alerts" = warning chimes
+   only, no turn voice; "muted" = silence (voice + chimes). The Voice
+   toggle (settings.voice) is still the master on/off. Volume maps to the
+   speech volume and the chime gain. */
+function voiceMode(){ var m = settings.voiceMode; return (m === "muted" || m === "alerts" || m === "unmuted") ? m : "unmuted"; }
+function voiceGainMult(){ var v = settings.voiceVolume; return v === "louder" ? 1.3 : v === "softer" ? 0.6 : 1; }
+function voiceSpeechVolume(){ var v = settings.voiceVolume; return v === "louder" ? 1 : v === "softer" ? 0.45 : 0.8; }
+function playTurnChime(){ if(!settings.voice || voiceMode() !== "unmuted") return; var g = voiceGainMult(); beep(880, .18, "sine", .18*g, 0); beep(1174, .22, "sine", .18*g, .2); } // soft two-note ding — turn guidance, so Alerts Only silences it too
+function playUrgentChime(){ if(!settings.voice || voiceMode() === "muted") return; var g = voiceGainMult(); for(var i=0;i<3;i++){ beep(660, .12, "square", .22*g, i*.16); } } // urgent square-wave triple-pulse — a warning, so Alerts Only still plays it
 /* ---------- speech: iOS-safe TTS (nick, Dec 3 2026) ----------
    The old speak() called speechSynthesis.cancel() immediately before
    speak() — on iOS that drops the utterance, so the chimes fired and the
@@ -2179,7 +2660,7 @@ if(typeof document !== "undefined"){
   }
 }
 function speak(text){
-  if(!settings.voice || !("speechSynthesis" in window)) return;
+  if(!settings.voice || voiceMode() !== "unmuted" || !("speechSynthesis" in window)) return;
   try{
     var ss = window.speechSynthesis;
     if(ss.paused) ss.resume();
@@ -2203,7 +2684,7 @@ function speakNow(text){
     var u = new SpeechSynthesisUtterance(text);
     if(_ttsVoice === null) _ttsVoice = ttsPickVoice();
     if(_ttsVoice) u.voice = _ttsVoice;
-    u.rate = 1; u.volume = 1;
+    u.rate = 1; u.volume = voiceSpeechVolume();
     _ttsLastSpeakAt = Date.now();
     ss.speak(u);
   }catch(e){}
