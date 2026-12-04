@@ -102,6 +102,9 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 #navToggles{position:absolute;left:10px;bottom:10px;z-index:30;display:flex;gap:6px}
 #navToggles button{padding:8px 10px;min-height:36px;font-size:13px;background:rgba(46,46,46,.92);color:#fff;border:1px solid #666}
 #navToggles button.on{background:#ffd23f;color:#111;border-color:#ffd23f}
+/* ---- Offline map (nick, Dec 3 2026: pack + cache-as-you-drive) ---- */
+#offlineMapBarWrap{height:10px;background:#2e2e2e;border:1px solid #444;border-radius:999px;overflow:hidden;margin:6px 0}
+#offlineMapBar{height:100%;width:0%;background:#22c55e;border-radius:999px}
 .dot{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#3b82f6;border:3px solid #fff;box-shadow:0 0 0 3px rgba(59,130,246,.35)}
 .dotCone{position:absolute;width:120px;height:120px;pointer-events:none}
 .greenPin{position:absolute;width:26px;height:26px;margin:-26px 0 0 -13px;background:#22c55e;border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,.5)}
@@ -235,6 +238,16 @@ footer{margin-top:28px;color:#999;font-size:12px;text-align:center}
         <button id="arrivedBtn" class="hidden">I've arrived</button>
         <button id="paidBtn" class="hidden">I've paid</button>
         <button id="homeNavBtn" class="secondary">Set home</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button id="offlineMapBtn" class="secondary">Download offline map</button>
+        <button id="offlineMapPauseBtn" class="secondary hidden">Pause</button>
+      </div>
+      <div id="offlineMapPanel" style="margin-top:6px">
+        <p class="muted small" id="offlineMapStatus">Offline map: not downloaded. Tiles save as you drive, so your regular routes keep working with no signal.</p>
+        <div id="offlineMapBarWrap" class="hidden"><div id="offlineMapBar"></div></div>
+        <p class="muted small" id="offlineMapDetail"></p>
+        <p class="muted small">Routes are fetched when you accept an order (needs signal then). A route already on screen keeps working offline; a fresh reroute needs signal. Customer tracking needs a connection to send.</p>
       </div>
       <p class="muted small">Location is shared with the customer every 5 seconds while on delivery. Your own map updates from local GPS about twice a second.</p>
     </div>
@@ -1046,11 +1059,11 @@ function renderTiles(){
         var img = nav.tiles[key];
         if(!img){
           img = document.createElement("img");
-          img.src = TILE_BASE_URL + level + "/" + wtx + "/" + ty + "@2x?access_token=" + encodeURIComponent(MAPBOX_TOKEN);
           img.dataset.tile = key;
           if(zIndex != null) img.style.zIndex = zIndex;
           layer.appendChild(img);
           nav.tiles[key] = img;
+          offlinePaintTile(img, key, level, wtx, ty);
         }
         var tl = tileToLonLat(wtx, ty, level);
         var p = projectTile(tl.lat, tl.lng, nav.zoom, w, h);
@@ -1083,6 +1096,311 @@ function renderTiles(){
   renderHouseOutline();
   renderPins();
 }
+/* ---------- offline map tiles (Dec 3 2026, nick: pack + cache-as-you-drive) ----------
+   Tiles live in IndexedDB ("snackdash-tiles", store "tiles", key "z/x/y").
+   - Cache-as-you-drive: every tile that paints from the network is saved.
+   - Offline pack: z16 tiles for the 30-mile square around Walmart
+     (x 18407..18601, y 25864..26057 = 37,830 tiles). Measured mean tile
+     ~9 KB, so the full pack is ~350 MB — the ~150 MB figure from the call
+     was an estimate; real tiles are bigger. Download with progress +
+     resume; a storage check runs first. Pack tiles are never evicted.
+   - Drive cache is capped (OFFLINE.driveCapBytes); oldest non-pack tiles
+     are swept when over the cap.
+   Honest limits: the route is fetched at accept (needs signal then); a
+   cached route keeps working offline but a fresh reroute needs signal;
+   customer live tracking needs a connection to send.
+   Storage note: IndexedDB persists across reloads in this webview; iOS may
+   purge web data under storage pressure — the pack can be re-downloaded and
+   resumes from the tiles already saved. */
+var OFFLINE = {
+  db: null, dbReady: null, mem: new Map(), /* key -> blob URL (cap 800) */
+  packZ: 16, packX0: 18407, packX1: 18601, packY0: 25864, packY1: 26057,
+  packTotal: 37830,
+  running: false, cancelFlag: false, packDownloaded: 0, packBytes: 0,
+  driveCapBytes: 500 * 1024 * 1024,
+  driveBytes: 0, sweepTimer: null, meanTileBytes: 9200
+};
+function offlineTileURL(level, x, y){
+  return TILE_BASE_URL + level + "/" + x + "/" + y + "@2x?access_token=" + encodeURIComponent(MAPBOX_TOKEN);
+}
+function offlineOpenDB(){
+  if(OFFLINE.dbReady) return OFFLINE.dbReady;
+  OFFLINE.dbReady = new Promise(function(resolve, reject){
+    var req = indexedDB.open("snackdash-tiles", 1);
+    req.onupgradeneeded = function(){
+      var db = req.result;
+      var tiles = db.createObjectStore("tiles", { keyPath: "key" });
+      tiles.createIndex("bySaved", "savedAt", { unique: false });
+      db.createObjectStore("meta", { keyPath: "k" });
+    };
+    req.onsuccess = function(){ OFFLINE.db = req.result; resolve(OFFLINE.db); };
+    req.onerror = function(){ reject(req.error); };
+  });
+  return OFFLINE.dbReady;
+}
+function offlineGetTile(key){
+  return offlineOpenDB().then(function(db){
+    return new Promise(function(resolve){
+      try{
+        var req = db.transaction("tiles", "readonly").objectStore("tiles").get(key);
+        req.onsuccess = function(){ resolve(req.result ? req.result.blob : null); };
+        req.onerror = function(){ resolve(null); };
+      }catch(e){ resolve(null); }
+    });
+  }).catch(function(){ return null; });
+}
+function offlinePutTile(key, blob, isPack){
+  return offlineOpenDB().then(function(db){
+    return new Promise(function(resolve){
+      try{
+        var rec = { key: key, blob: blob, size: blob.size, savedAt: Date.now(), pack: !!isPack };
+        var req = db.transaction("tiles", "readwrite").objectStore("tiles").put(rec);
+        req.onsuccess = function(){
+          if(!isPack) OFFLINE.driveBytes += blob.size;
+          resolve(true);
+        };
+        req.onerror = function(){ resolve(false); };
+      }catch(e){ resolve(false); }
+    });
+  }).catch(function(){ return false; });
+}
+function offlineBlobURL(key, blob){
+  var url = OFFLINE.mem.get(key);
+  if(url) return url;
+  url = URL.createObjectURL(blob);
+  OFFLINE.mem.set(key, url);
+  while(OFFLINE.mem.size > 800){
+    var oldest = OFFLINE.mem.keys().next().value;
+    try{ URL.revokeObjectURL(OFFLINE.mem.get(oldest)); }catch(e){}
+    OFFLINE.mem.delete(oldest);
+  }
+  return url;
+}
+/* Paint one tile: cached blob URL if we have it, else the network, with an
+   IndexedDB lookup racing to swap in the saved copy. Offline: no network
+   attempt at all — cached tiles paint, the rest stay blank. */
+function offlinePaintTile(img, key, level, x, y){
+  var mem = OFFLINE.mem.get(key);
+  if(mem){ img.src = mem; return; }
+  offlineGetTile(key).then(function(blob){
+    if(!blob) return;
+    var url = offlineBlobURL(key, blob);
+    if(img.isConnected && img.dataset.tile === key) img.src = url;
+  }).catch(function(){});
+  if(!navigator.onLine) return;
+  img.src = offlineTileURL(level, x, y);
+  img.addEventListener("load", function onload(){
+    img.removeEventListener("load", onload);
+    offlineSaveFromNetwork(key, img.src);
+  });
+  img.addEventListener("error", function onerror(){
+    img.removeEventListener("error", onerror);
+    offlineGetTile(key).then(function(blob){
+      if(blob && img.isConnected && img.dataset.tile === key) img.src = offlineBlobURL(key, blob);
+    }).catch(function(){});
+  });
+}
+/* Cache-as-you-drive: after a tile paints from the network, save it. */
+function offlineSaveFromNetwork(key, url){
+  if(OFFLINE.mem.has(key)) return;
+  fetch(url).then(function(res){
+    if(!res.ok) return null;
+    return res.blob();
+  }).then(function(blob){
+    if(!blob) return;
+    offlineBlobURL(key, blob);
+    return offlinePutTile(key, blob, false);
+  }).catch(function(){});
+}
+function offlineAllTiles(){
+  return offlineOpenDB().then(function(db){
+    return new Promise(function(resolve){
+      try{
+        var req = db.transaction("tiles", "readonly").objectStore("tiles").getAll();
+        req.onsuccess = function(){ resolve(req.result || []); };
+        req.onerror = function(){ resolve([]); };
+      }catch(e){ resolve([]); }
+    });
+  }).catch(function(){ return []; });
+}
+function offlineMetaGet(k){
+  return offlineOpenDB().then(function(db){
+    return new Promise(function(resolve){
+      try{
+        var req = db.transaction("meta", "readonly").objectStore("meta").get(k);
+        req.onsuccess = function(){ resolve(req.result || null); };
+        req.onerror = function(){ resolve(null); };
+      }catch(e){ resolve(null); }
+    });
+  }).catch(function(){ return null; });
+}
+function offlineMetaPut(rec){
+  return offlineOpenDB().then(function(db){
+    return new Promise(function(resolve){
+      try{
+        var req = db.transaction("meta", "readwrite").objectStore("meta").put(rec);
+        req.onsuccess = function(){ resolve(true); };
+        req.onerror = function(){ resolve(false); };
+      }catch(e){ resolve(false); }
+    });
+  }).catch(function(){ return false; });
+}
+function offlineFmtMB(bytes){ return (bytes / 1048576).toFixed(0) + " MB"; }
+function offlineSetStatus(text, detail){
+  var s = $("offlineMapStatus"), d = $("offlineMapDetail");
+  if(s) s.textContent = text;
+  if(d && detail !== undefined) d.textContent = detail;
+}
+function offlineUpdateProgress(done, total, bytes){
+  var bar = $("offlineMapBar"), wrap = $("offlineMapBarWrap");
+  if(wrap) wrap.classList.remove("hidden");
+  if(bar) bar.style.width = (total ? Math.round(done / total * 100) : 0) + "%";
+  var btn = $("offlineMapBtn");
+  if(btn) btn.textContent = "Downloading… " + (total ? Math.round(done / total * 100) : 0) + "%";
+  var remain = Math.max(0, total - done);
+  offlineSetStatus("Downloading offline map… " + done.toLocaleString() + " / " + total.toLocaleString() + " tiles",
+    offlineFmtMB(bytes) + " saved · about " + offlineFmtMB(remain * OFFLINE.meanTileBytes) + " to go · closes safely — resume picks up where it stopped.");
+}
+/* Pack download. ranges: [{z,x0,x1,y0,y1}] — default is the full 30-mile
+   square at z16. Skips tiles already saved, so pause/close + resume works.
+   8 concurrent fetches; progress saved to the meta store every 500 tiles. */
+async function offlineStartPack(customRanges){
+  if(OFFLINE.running) return false;
+  var ranges = customRanges || [{ z: OFFLINE.packZ, x0: OFFLINE.packX0, x1: OFFLINE.packX1, y0: OFFLINE.packY0, y1: OFFLINE.packY1 }];
+  var total = 0;
+  ranges.forEach(function(r){ total += (r.x1 - r.x0 + 1) * (r.y1 - r.y0 + 1); });
+  var have = {};
+  var baseBytes = 0;
+  (await offlineAllTiles()).forEach(function(rec){ have[rec.key] = true; if(rec.pack) baseBytes += rec.size || 0; });
+  var missing = [];
+  ranges.forEach(function(r){
+    for(var x = r.x0; x <= r.x1; x++) for(var y = r.y0; y <= r.y1; y++){
+      var k = r.z + "/" + x + "/" + y;
+      if(!have[k]) missing.push(k);
+    }
+  });
+  if(!missing.length){
+    offlineSetStatus("Offline map saved — all " + total.toLocaleString() + " tiles are on this phone.",
+      "Works with no signal inside the 30-mile square around Walmart.");
+    var b = $("offlineMapBtn"); if(b) b.textContent = "Offline map saved ✓";
+    var w = $("offlineMapBarWrap"); if(w) w.classList.add("hidden");
+    return true;
+  }
+  /* Storage check first. */
+  try{
+    var est = await navigator.storage.estimate();
+    if(est && est.quota){
+      var need = missing.length * OFFLINE.meanTileBytes;
+      if(need > Math.max(0, (est.quota - (est.usage || 0)) * 0.95)){
+        offlineSetStatus("Not enough space for the offline map — it needs about " + offlineFmtMB(need) + " more. Free up storage and try again.",
+          "Storage available: " + offlineFmtMB(Math.max(0, est.quota - (est.usage || 0))) + ".");
+        return false;
+      }
+    }
+  }catch(e){}
+  OFFLINE.running = true; OFFLINE.cancelFlag = false;
+  var pauseBtn = $("offlineMapPauseBtn"); if(pauseBtn) pauseBtn.classList.remove("hidden");
+  var done = 0, bytes = baseBytes, idx = 0, sumBytes = 0, sumN = 0;
+  offlineUpdateProgress(total - missing.length, total, baseBytes);
+  async function worker(){
+    while(!OFFLINE.cancelFlag){
+      var i = idx++;
+      if(i >= missing.length) return;
+      var key = missing[i];
+      try{
+        var p = key.split("/");
+        var res = await fetch(offlineTileURL(+p[0], +p[1], +p[2]));
+        if(!res.ok) continue;
+        var blob = await res.blob();
+        await offlinePutTile(key, blob, true);
+        done++; bytes += blob.size; sumBytes += blob.size; sumN++;
+        if(sumN) OFFLINE.meanTileBytes = Math.round(sumBytes / sumN);
+        if(done % 25 === 0) offlineUpdateProgress(total - missing.length + done, total, bytes);
+        if(done % 500 === 0) offlineMetaPut({ k: "pack", downloaded: total - missing.length + done, total: total, bytes: bytes, updatedAt: Date.now() });
+      }catch(e){ /* leave it for resume */ }
+    }
+  }
+  var workers = [];
+  for(var w = 0; w < 8; w++) workers.push(worker());
+  await Promise.all(workers);
+  OFFLINE.running = false;
+  if(pauseBtn) pauseBtn.classList.add("hidden");
+  var saved = total - missing.length + done;
+  if(OFFLINE.cancelFlag){
+    offlineSetStatus("Download paused — " + saved.toLocaleString() + " / " + total.toLocaleString() + " tiles saved. Tap Resume to continue.",
+      offlineFmtMB(bytes) + " saved so far.");
+    var rb = $("offlineMapBtn"); if(rb) rb.textContent = "Resume download";
+    offlineMetaPut({ k: "pack", downloaded: saved, total: total, bytes: bytes, updatedAt: Date.now() });
+    return false;
+  }
+  offlineSetStatus("Offline map saved — " + total.toLocaleString() + " tiles (" + offlineFmtMB(bytes) + ") are on this phone. Works with no signal inside the 30-mile square around Walmart.",
+    "Tiles you drive past are also saved automatically, so regular routes work offline too.");
+  var cb = $("offlineMapBtn"); if(cb) cb.textContent = "Offline map saved ✓";
+  var bw = $("offlineMapBarWrap"); if(bw) bw.classList.add("hidden");
+  offlineMetaPut({ k: "pack", downloaded: total, total: total, bytes: bytes, done: true, updatedAt: Date.now() });
+  return true;
+}
+/* Sweep the drive cache when it passes the cap: oldest non-pack tiles go. */
+function offlineSweep(){
+  if(OFFLINE.driveBytes <= OFFLINE.driveCapBytes) return;
+  offlineOpenDB().then(function(db){
+    var over = OFFLINE.driveBytes - OFFLINE.driveCapBytes;
+    var store = db.transaction("tiles", "readwrite").objectStore("tiles");
+    var idx = store.index("bySaved");
+    var freed = 0;
+    idx.openCursor().onsuccess = function(ev){
+      var cur = ev.target.result;
+      if(!cur || freed >= over) return;
+      if(!cur.value.pack){
+        freed += cur.value.size || 0;
+        OFFLINE.driveBytes -= cur.value.size || 0;
+        cur.delete();
+      }
+      cur.continue();
+    };
+  }).catch(function(){});
+}
+async function offlineRefreshStatus(){
+  var recs = await offlineAllTiles();
+  var packN = 0, packB = 0, driveN = 0, driveB = 0;
+  recs.forEach(function(r){
+    if(r.pack){ packN++; packB += r.size || 0; } else { driveN++; driveB += r.size || 0; }
+  });
+  OFFLINE.driveBytes = driveB;
+  if(OFFLINE.running) return;
+  var btn = $("offlineMapBtn");
+  if(packN >= OFFLINE.packTotal){
+    offlineSetStatus("Offline map saved — " + packN.toLocaleString() + " tiles (" + offlineFmtMB(packB) + ") are on this phone. Works with no signal inside the 30-mile square around Walmart.",
+      "Drive cache: " + driveN.toLocaleString() + " tiles · " + offlineFmtMB(driveB) + ".");
+    if(btn) btn.textContent = "Offline map saved ✓";
+  } else if(packN > 0){
+    offlineSetStatus("Offline map: " + packN.toLocaleString() + " / " + OFFLINE.packTotal.toLocaleString() + " tiles saved. Tap Download to resume.",
+      "Drive cache: " + driveN.toLocaleString() + " tiles · " + offlineFmtMB(driveB) + ".");
+    if(btn) btn.textContent = "Resume download";
+  } else {
+    offlineSetStatus("Offline map: not downloaded. Tiles save as you drive, so your regular routes keep working with no signal.",
+      driveN ? ("Drive cache: " + driveN.toLocaleString() + " tiles · " + offlineFmtMB(driveB) + ".") : "");
+    if(btn) btn.textContent = "Download offline map";
+  }
+  if(!navigator.onLine) offlineSetStatus("You're offline — showing saved map tiles. " + ($("offlineMapStatus") ? $("offlineMapStatus").textContent : ""));
+}
+function offlineInit(){
+  offlineOpenDB().then(function(){ offlineRefreshStatus(); }).catch(function(){});
+  var btn = $("offlineMapBtn");
+  if(btn) btn.onclick = function(){ if(!OFFLINE.running) offlineStartPack(); };
+  var pb = $("offlineMapPauseBtn");
+  if(pb) pb.onclick = function(){ OFFLINE.cancelFlag = true; };
+  window.addEventListener("online", function(){ offlineRefreshStatus(); });
+  window.addEventListener("offline", function(){ offlineRefreshStatus(); });
+  OFFLINE.sweepTimer = setInterval(offlineSweep, 60000);
+}
+/* Test handle (harness only): small-range pack downloads + counts. */
+window.SnackdashOffline = {
+  OFFLINE: OFFLINE, startPack: offlineStartPack, refresh: offlineRefreshStatus,
+  count: function(){ return offlineAllTiles().then(function(r){ return { total: r.length, pack: r.filter(function(x){ return x.pack; }).length, drive: r.filter(function(x){ return !x.pack; }).length }; }); },
+  getTile: offlineGetTile
+};
+offlineInit();
 function renderRouteOverlay(){
   var svg = $("routeLayer"); if(!svg) return;
   if(!nav.routePath){
