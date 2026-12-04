@@ -2073,7 +2073,7 @@ function loadStopSigns(){
 }
 function curveEstimateAhead(p){
   if(!nav.route || nav.route.length < 4) return null;
-  // find nearest route index, then look ~2000 ft ahead for a sharp heading change
+  // find nearest route index, then look ~500 ft ahead for a sharp heading change (nick, Dec 3 2026: was ~2000 ft, too early)
   var best = -1, bd = Infinity;
   for(var i=nav.trailCut; i<nav.route.length; i++){
     var d = distM(p, { lat: nav.route[i][1], lng: nav.route[i][0] });
@@ -2083,7 +2083,7 @@ function curveEstimateAhead(p){
   var ahead = null, acc = 0;
   for(var j=best; j<Math.min(nav.route.length-2, best+30); j++){
     acc += distM({ lat: nav.route[j][1], lng: nav.route[j][0] }, { lat: nav.route[j+1][1], lng: nav.route[j+1][0] });
-    if(acc > 600){ ahead = j; break; }
+    if(acc > 150){ ahead = j; break; } // ~500 ft lookahead
   }
   if(ahead == null) return null;
   var a = nav.route[best], b = nav.route[ahead], c = nav.route[Math.min(nav.route.length-1, ahead+3)];
@@ -2132,8 +2132,8 @@ function checkSpeedWarnings(p){
   }
   nav.stopWarned = false; nav.stopWarnedSign = null;
   var curve = curveEstimateAhead(p);
-  if(curve && curve.distFt < 2000 && !nav.curveWarned){ nav.curveWarned = true; playUrgentChime(); speak("Sharp curve ahead, about " + curve.est + " miles per hour"); }
-  if(curve && curve.distFt < 2000){
+  if(curve && curve.distFt < 500 && !nav.curveWarned){ nav.curveWarned = true; playUrgentChime(); speak("Sharp curve ahead, about " + curve.est + " miles per hour"); }
+  if(curve && curve.distFt < 500){
     badge.classList.add("amber"); badge.classList.remove("red"); badge.classList.remove("stop"); num.textContent = curve.est; lbl.textContent = "⚠️ CURVE EST.";
     return;
   }
