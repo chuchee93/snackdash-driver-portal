@@ -136,12 +136,18 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
    The speed badge (and the miles badge under it) were missed here — with
    no rule they stayed at top:10px / top:84px, i.e. behind the status bar,
    so in full-screen only a sliver of the badge showed (nick, Dec 4 2026).
-   They ride the same offset now; the miles badge keeps its 74px gap below
-   the speed badge (84 - 10 = 74), so the two can never overlap. */
+   The 1d80140 fix put them at the banner-top level (safe-area + 12px),
+   but nick marked a LOWER spot on his screenshot (Dec 4 2026, 02:20 ET):
+   the badge sits level with the banner's middle, on the right in open map
+   space — blue box measured off his screenshot at safe-area 59px: the box
+   spans y 79–154, so the 50px-tall badge centers there at top safe-area +
+   33px. The miles badge keeps its 74px top-to-top gap below the speed
+   badge (84 - 10 = 74), so the two can never overlap. This SUPERSEDES
+   the 1d80140 placement. */
 #navSection.navFullscreen #compassMapBtn{top:calc(env(safe-area-inset-top,0px) + 12px)}
 #navSection.navFullscreen #dirBanner{top:calc(env(safe-area-inset-top,0px) + 12px)}
-#navSection.navFullscreen #speedBadge{top:calc(env(safe-area-inset-top,0px) + 12px)}
-#navSection.navFullscreen #milesBadge{top:calc(env(safe-area-inset-top,0px) + 86px)}
+#navSection.navFullscreen #speedBadge{top:calc(env(safe-area-inset-top,0px) + 33px)}
+#navSection.navFullscreen #milesBadge{top:calc(env(safe-area-inset-top,0px) + 107px)}
 #navSection.navFullscreen #routeOptions{bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}
 /* ---- Chat message toast (nick, Dec 3 2026) ---- */
 #chatToast{position:absolute;left:10px;right:64px;bottom:124px;z-index:40;display:block;width:auto;min-height:0;background:rgba(20,20,20,.94);color:#fff;border:1px solid #3b82f6;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:400;text-align:left;cursor:pointer}
