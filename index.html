@@ -489,8 +489,12 @@ var FIREBASE_CONFIG = {
   databaseURL: "https://snackdash-1d4da-default-rtdb.firebaseio.com",
   projectId: "snackdash-1d4da"
 };
-var MAPBOX_TOKEN = "pk.eyJ1IjoiY2h1Y2hlZTkzIiwiYSI6ImNteDhpbjV4bTA4eDYyeHB1ZzYydTFnN2UifQ.KSGUpqLOzIfD2zGhrG_M3w";
-var TILE_BASE_URL = "https://api.mapbox.com/styles/v1/mapbox/dark-v11/tiles/";
+/* Mapbox key removed (Dec 4 2026): tiles, routes and address lookups
+   now go through the SnackDash map proxy (MAPBOX_PROXY_URL). The key
+   lives only as a Cloudflare Worker secret — it must never be
+   committed here. */
+var MAPBOX_PROXY_URL = "https://snackdash-maps.92jbfp5pff.workers.dev"; // set at deploy: https://snackdash-maps.<account>.workers.dev
+var TILE_BASE_URL = MAPBOX_PROXY_URL + "/tiles/";
 var PHOTO_BASE = "https://chuchee93.github.io/snackdash-customer-portal/photos/";
 var PHOTO_PLACEHOLDER = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"><rect width="400" height="300" fill="#e8e4da"/><text x="200" y="140" font-family="sans-serif" font-size="22" fill="#8a8378" text-anchor="middle">Photo coming soon</text><text x="200" y="172" font-family="sans-serif" font-size="15" fill="#a39c8e" text-anchor="middle">New item — photo needed</text></svg>');
 var WALMART = { lat: 34.9883263, lng: -78.3520072, name: "Walmart #2580" };
@@ -1253,7 +1257,7 @@ var OFFLINE = {
   knownKeys: null, keysLoaded: false
 };
 function offlineTileURL(level, x, y){
-  return TILE_BASE_URL + level + "/" + x + "/" + y + "@2x?access_token=" + encodeURIComponent(MAPBOX_TOKEN);
+  return TILE_BASE_URL + level + "/" + x + "/" + y + "@2x";
 }
 function offlineOpenDB(){
   if(OFFLINE.dbReady) return OFFLINE.dbReady;
@@ -1839,8 +1843,8 @@ function fetchRoute(from, to, cb){
      origin and the destination; its legs' steps join into one route. */
   var coords = from.lng + "," + from.lat + ";" + to.lng + "," + to.lat;
   if(nav.waypoint) coords = from.lng + "," + from.lat + ";" + nav.waypoint.lng + "," + nav.waypoint.lat + ";" + to.lng + "," + to.lat;
-  var url = "https://api.mapbox.com/directions/v5/mapbox/driving/" + coords
-    + "?geometries=geojson&overview=full&steps=true&annotations=maxspeed&alternatives=true&access_token=" + encodeURIComponent(MAPBOX_TOKEN);
+  var url = MAPBOX_PROXY_URL + "/directions/driving/" + coords
+    + "?geometries=geojson&overview=full&steps=true&annotations=maxspeed&alternatives=true";
   fetch(url).then(function(r){ return r.json(); }).then(function(j){
     nav.routeFetching = false;
     if(!j.routes || !j.routes.length){ if(note) note.textContent = "No route found — check the address."; return; }
@@ -2029,7 +2033,7 @@ function endHomeMode(note){
 }
 function geocodeAddress(addr, cb){
   // Mapbox geocoding; STRICT: only an exact house-level match is used.
-  var url = "https://api.mapbox.com/geocoding/v5/mapbox.places/" + encodeURIComponent(addr) + ".json?limit=1&access_token=" + encodeURIComponent(MAPBOX_TOKEN);
+  var url = MAPBOX_PROXY_URL + "/geocoding/" + encodeURIComponent(addr) + ".json?limit=1";
   fetch(url).then(function(r){ return r.json(); }).then(function(j){
     var f = (j.features||[])[0];
     if(!f || !/address/i.test((f.place_type||[]).join(","))){ cb(null); return; } // no exact house — never guess
@@ -2073,8 +2077,8 @@ function pinScreenPos(){
    this resolves null on ANY failure — a failed measurement means "keep
    the fee exactly as it arrived", never a retry loop or a prompt. */
 function measureDrivingMiles(from, to){
-  var url = "https://api.mapbox.com/directions/v5/mapbox/driving/" + from.lng + "," + from.lat + ";" + to.lng + "," + to.lat
-    + "?overview=false&access_token=" + encodeURIComponent(MAPBOX_TOKEN);
+  var url = MAPBOX_PROXY_URL + "/directions/driving/" + from.lng + "," + from.lat + ";" + to.lng + "," + to.lat
+    + "?overview=false";
   return fetch(url).then(function(r){ return r.json(); }).then(function(j){
     var rt = (j.routes||[])[0];
     if(!rt || !(rt.distance > 0)) return null;
