@@ -681,6 +681,19 @@ function startListeners(){
     nav.markedStops = arr;
     syncPendingMarks(); // push any local-only marks now that we can read
   }, function(){ /* rules v8 not published yet (or offline) — local marks still work, never an error to the driver */ });
+  loadHouseNumbers(); // seed from local, then listen for the shared store
+  ref("snackdash-house-numbers").on("value", function(s){
+    var v = s.val() || {};
+    nav.houseNumbersFb = {};
+    Object.keys(v).forEach(function(k){
+      var r = v[k];
+      if(r && r.number && Array.isArray(r.ring) && r.ring.length >= 3){
+        nav.houseNumbers[k] = r; nav.houseNumbersFb[k] = true;
+      }
+    });
+    syncPendingHouseNumbers(); // push any local-only numbers now that we can read
+    scheduleRender();
+  }, function(){ /* rules v10 not published yet (or offline) — local numbers still work, never an error to the driver */ });
 }
 function orderRef(id){ return ref("snackdash-state/orders/" + id); }
 function updateOrder(id, patch){ return orderRef(id).update(patch); } // targeted write only — never re-upload the whole store
@@ -1068,7 +1081,10 @@ var nav = {
      tap offers Place/Cancel) | "locked" (tap does nothing, no further edits).
      An override loaded from /snackdash-pin-overrides starts locked. */
   pinState: "unlocked", pinDragged: false, destBeforeMove: null,
-  houseOutline: null, houseOutlineEl: null, footprintFor: null, footprintFetching: false
+  houseOutline: null, houseOutlineEl: null, houseOutlineNumEl: null, footprintFor: null, footprintFetching: false,
+  /* House numbers on building outlines (nick, Dec 3 2026): key -> record
+     {number, ring, lat, lng, addr, updatedAt}; merged Firebase + local. */
+  houseNumbers: {}, houseNumbersFb: {}, houseNumberEls: {}
 };
 nav.home = loadHome(); // his saved home spot from this phone, if he ever set it
 function lonLatToTile(lng, lat, z){
@@ -1173,6 +1189,7 @@ function renderTiles(){
   }
   renderRouteOverlay();
   renderHouseOutline();
+  renderHouseNumbers();
   renderPins();
 }
 /* ---------- offline map tiles (Dec 3 2026, nick: pack + cache-as-you-drive) ----------
@@ -1931,6 +1948,15 @@ function fetchHouseOutline(lat, lng, saveToOrder, cb){
         if(pointInPolygon(lng, lat, pts)){ ring = pts; break; }
       }
       nav.houseOutline = ring;
+      /* House number (nick, Dec 3 2026): a real footprint + a real house
+         number from this order's address = save it on the outline. No
+         footprint (ring null) or no leading number = nothing is saved,
+         never faked. */
+      if(ring && nav.orderId){
+        var _o = state.orders[nav.orderId];
+        var _n = _o ? parseHouseNumber(_o.custAddr || "") : null;
+        if(_n) saveHouseNumber(ring, _n, _o.custAddr || "");
+      }
       if(saveToOrder && nav.orderId) updateOrder(nav.orderId, { pinFootprint: ring }).catch(function(){});
       if(cb) cb(ring);
       scheduleRender();
@@ -1953,16 +1979,167 @@ function renderHouseOutline(){
     nav.houseOutlineEl.style.filter = "drop-shadow(0 0 6px rgba(255,45,45,0.95)) drop-shadow(0 0 16px rgba(255,45,45,0.55))";
     svg.appendChild(nav.houseOutlineEl);
   }
+  if(!nav.houseOutlineNumEl){
+    nav.houseOutlineNumEl = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    nav.houseOutlineNumEl.setAttribute("text-anchor", "middle");
+    nav.houseOutlineNumEl.setAttribute("dominant-baseline", "central");
+    nav.houseOutlineNumEl.setAttribute("fill", "#ffffff");
+    nav.houseOutlineNumEl.setAttribute("font-size", "22");
+    nav.houseOutlineNumEl.setAttribute("font-weight", "800");
+    nav.houseOutlineNumEl.setAttribute("paint-order", "stroke");
+    nav.houseOutlineNumEl.setAttribute("stroke", "#111111");
+    nav.houseOutlineNumEl.setAttribute("stroke-width", "5");
+    nav.houseOutlineNumEl.setAttribute("stroke-linejoin", "round");
+    nav.houseOutlineNumEl.style.pointerEvents = "none";
+    svg.appendChild(nav.houseOutlineNumEl);
+  }
   var box = $("navBox"); if(!box) return;
   var w = box.clientWidth, h = box.clientHeight;
   if(!nav.houseOutline || nav.houseOutline.length < 3 || nav.leg !== 2){
-    nav.houseOutlineEl.setAttribute("points", ""); return;
+    nav.houseOutlineEl.setAttribute("points", "");
+    nav.houseOutlineNumEl.textContent = "";
+    return;
   }
   var pts = nav.houseOutline.map(function(c){
     var p = project(c[1], c[0], nav.zoom, w, h);
     return p.x.toFixed(1) + "," + p.y.toFixed(1);
   }).join(" ");
   nav.houseOutlineEl.setAttribute("points", pts);
+  /* House number on the outline, from this order's real address. */
+  var _o2 = nav.orderId ? state.orders[nav.orderId] : null;
+  var _n2 = _o2 ? parseHouseNumber(_o2.custAddr || "") : null;
+  if(_n2){
+    var _c = ringCentroid(nav.houseOutline);
+    var _p = project(_c.lat, _c.lng, nav.zoom, w, h);
+    nav.houseOutlineNumEl.setAttribute("x", _p.x.toFixed(1));
+    nav.houseOutlineNumEl.setAttribute("y", _p.y.toFixed(1));
+    nav.houseOutlineNumEl.textContent = _n2;
+  } else {
+    nav.houseOutlineNumEl.textContent = "";
+  }
+}
+/* ---------- house numbers on building outlines (nick, Dec 3 2026) ----------
+   When the pin lands on a real building footprint, the house number from
+   the order's address is painted on the outline and saved — keyed by the
+   footprint geometry itself (sha256 of the rounded ring), so the number
+   stays on that outline on every future route without the pin. Firebase
+   is the shared store (/snackdash-house-numbers, driver-only under rules
+   v10 — drafted, not yet published); localStorage is the fallback so a
+   number works on this phone even while the Firebase write is denied, and
+   pending numbers sync silently later. No footprint = no glow, no number,
+   nothing saved — never faked. */
+function parseHouseNumber(addr){
+  var m = String(addr || "").match(/^\s*(\d{1,6}[A-Za-z]?)\b/);
+  return m ? m[1] : null;
+}
+function ringCentroid(ring){
+  var la = 0, ln = 0;
+  ring.forEach(function(c){ ln += c[0]; la += c[1]; });
+  return { lat: la / ring.length, lng: ln / ring.length };
+}
+function houseRingKey(ring){
+  var s = ring.map(function(c){ return (+c[0]).toFixed(5) + "," + (+c[1]).toFixed(5); }).join("|");
+  return sha256hex(s);
+}
+function loadLocalHouseNumbers(){
+  try{ var o = JSON.parse(localStorage.getItem("snackdash-house-numbers") || "{}"); return (o && typeof o === "object") ? o : {}; }catch(e){ return {}; }
+}
+function saveLocalHouseNumbers(o){
+  try{ localStorage.setItem("snackdash-house-numbers", JSON.stringify(o)); }catch(e){}
+}
+function loadHouseNumbers(){
+  /* Seed from local first (works even while the Firebase read is denied),
+     then the Firebase listener in startListeners() merges the shared store. */
+  var local = loadLocalHouseNumbers();
+  Object.keys(local).forEach(function(k){
+    var r = local[k];
+    if(r && r.number && Array.isArray(r.ring) && r.ring.length >= 3) nav.houseNumbers[k] = r;
+  });
+  scheduleRender();
+}
+function saveHouseNumber(ring, number, addr){
+  var c = ringCentroid(ring);
+  return houseRingKey(ring).then(function(key){
+    var rec = { number: number, ring: ring, lat: c.lat, lng: c.lng, addr: addr || "", updatedAt: Date.now() };
+    /* Local first — the number works on this phone even if the Firebase
+       write is denied (rules v10 not yet published). */
+    var local = loadLocalHouseNumbers();
+    local[key] = rec; saveLocalHouseNumbers(local);
+    nav.houseNumbers[key] = rec;
+    try{
+      ref("snackdash-house-numbers/" + key).set(rec)
+        .then(function(){ var l2 = loadLocalHouseNumbers(); if(l2[key]){ delete l2[key]; saveLocalHouseNumbers(l2); } })
+        .catch(function(){ /* denied/offline — stays local-only; syncPendingHouseNumbers retries later */ });
+    }catch(e){}
+    scheduleRender();
+  }).catch(function(){});
+}
+function syncPendingHouseNumbers(){
+  /* Push local-only numbers to Firebase when we can. Denied writes stay
+     pending silently — never an error to the driver. */
+  var local = loadLocalHouseNumbers();
+  Object.keys(local).forEach(function(key){
+    if(nav.houseNumbersFb[key]) return; // already in Firebase
+    var rec = local[key];
+    if(!rec || !rec.number || !Array.isArray(rec.ring)) return;
+    try{
+      ref("snackdash-house-numbers/" + key).set(rec)
+        .then(function(){ var l2 = loadLocalHouseNumbers(); if(l2[key]){ delete l2[key]; saveLocalHouseNumbers(l2); } })
+        .catch(function(){});
+    }catch(e){}
+  });
+}
+function renderHouseNumbers(){
+  /* Saved numbers on their outlines — every future route, no pin needed.
+     Drawn in the same SVG layer as the pin glow, so they pan/zoom with
+     the map. The outline the pin is on right now is drawn by
+     renderHouseOutline() and skipped here (same centroid = same outline). */
+  var svg = $("routeLayer"); if(!svg) return;
+  var box = $("navBox"); if(!box) return;
+  var w = box.clientWidth, h = box.clientHeight;
+  var curC = (nav.houseOutline && nav.houseOutline.length >= 3) ? ringCentroid(nav.houseOutline) : null;
+  Object.keys(nav.houseNumbers).forEach(function(key){
+    var rec = nav.houseNumbers[key];
+    if(!rec || !rec.number || !Array.isArray(rec.ring) || rec.ring.length < 3) return;
+    var els = nav.houseNumberEls[key];
+    if(!els){
+      var poly = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+      poly.setAttribute("fill", "rgba(255,45,45,0.10)");
+      poly.setAttribute("stroke", "#ff2d2d");
+      poly.setAttribute("stroke-width", "4");
+      poly.setAttribute("stroke-linejoin", "round");
+      poly.setAttribute("stroke-linecap", "round");
+      poly.style.filter = "drop-shadow(0 0 6px rgba(255,45,45,0.95)) drop-shadow(0 0 16px rgba(255,45,45,0.55))";
+      poly.style.pointerEvents = "none";
+      var txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      txt.setAttribute("text-anchor", "middle");
+      txt.setAttribute("dominant-baseline", "central");
+      txt.setAttribute("fill", "#ffffff");
+      txt.setAttribute("font-size", "22");
+      txt.setAttribute("font-weight", "800");
+      txt.setAttribute("paint-order", "stroke");
+      txt.setAttribute("stroke", "#111111");
+      txt.setAttribute("stroke-width", "5");
+      txt.setAttribute("stroke-linejoin", "round");
+      txt.style.pointerEvents = "none";
+      svg.appendChild(poly); svg.appendChild(txt);
+      els = nav.houseNumberEls[key] = { poly: poly, txt: txt };
+    }
+    var c = { lat: +rec.lat, lng: +rec.lng };
+    if(curC && distM(c, curC) < 5){ els.poly.setAttribute("points", ""); els.txt.textContent = ""; return; }
+    var p = project(c.lat, c.lng, nav.zoom, w, h);
+    if(p.x < -100 || p.x > w + 100 || p.y < -100 || p.y > h + 100){
+      els.poly.setAttribute("points", ""); els.txt.textContent = ""; return;
+    }
+    var pts = rec.ring.map(function(cc){
+      var pp = project(cc[1], cc[0], nav.zoom, w, h);
+      return pp.x.toFixed(1) + "," + pp.y.toFixed(1);
+    }).join(" ");
+    els.poly.setAttribute("points", pts);
+    els.txt.setAttribute("x", p.x.toFixed(1));
+    els.txt.setAttribute("y", p.y.toFixed(1));
+    els.txt.textContent = rec.number;
+  });
 }
 /* Shared leg-2 destination setup. source "override" = a stored (LOCKED) pin
    from a previous order to this address; "geocode" = fresh lookup, unlocked. */
