@@ -86,8 +86,6 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 #tileLayer img{position:absolute;image-rendering:auto;pointer-events:none}
 #routeLayer{position:absolute;inset:0;overflow:visible;z-index:10;pointer-events:none}
 #pinLayer{position:absolute;inset:0;overflow:visible;z-index:20;pointer-events:none}
-#navTogglesRow{display:flex;gap:6px;margin-top:8px}
-#navTogglesRow #recenterBtn{flex:1 1 0;min-width:0}
 #speedBadge{position:absolute;top:10px;right:10px;z-index:30;background:rgba(20,20,20,.88);border:1px solid #666;border-radius:10px;min-width:74px;text-align:center;padding:6px 8px}
 #speedBadge .num{font-size:24px;font-weight:800;line-height:1}
 #speedBadge .lbl{font-size:10px;color:#ccc}
@@ -136,6 +134,18 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 /* ---- Apple Maps-style side buttons (nick, Dec 3 2026) ---- */
 #navSideBtns{position:absolute;right:10px;top:50%;transform:translateY(-50%);z-index:30;display:flex;flex-direction:column;gap:10px}
 #navSideBtns button{width:44px;height:44px;border-radius:50%;background:rgba(20,20,20,.92);color:#fff;border:1px solid #555;font-size:20px;padding:0;display:flex;align-items:center;justify-content:center}
+/* ---- Compass + Recenter as round map buttons (nick, Dec 3 2026) ----
+   Same 44px dark circles as the side stack. Compass lives in the top-left
+   corner; while the turn-by-turn banner is up it slides below the banner
+   (set inline by updateMapBtnPositions, so any banner height clears).
+   Recenter lives bottom-right; while the route-options sheet is up it
+   rides above the sheet on the left, clear of the side stack. The yellow
+   pills below the map are gone. */
+#compassMapBtn{position:absolute;left:10px;top:10px;z-index:30;width:44px;height:44px;border-radius:50%;background:rgba(20,20,20,.92);color:#fff;border:1px solid #555;font-size:20px;padding:0;display:flex;align-items:center;justify-content:center;transition:top .18s ease}
+#compassMapBtn .cArrow{display:block;line-height:1;transform-origin:50% 50%}
+#compassMapBtn.off{opacity:.55}
+#compassMapBtn.stale{border-style:dashed}
+#recenterMapBtn{position:absolute;right:10px;bottom:10px;z-index:30;width:44px;height:44px;border-radius:50%;background:rgba(20,20,20,.92);color:#fff;border:1px solid #555;font-size:20px;padding:0;display:flex;align-items:center;justify-content:center;transition:bottom .18s ease}
 /* ---- Street-name pill on the road ---- */
 #roadNamePill{position:absolute;z-index:25;background:#2563eb;color:#fff;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700;transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.5)}
 /* ---- Bottom sheets (route / turns / voice / report / destination) ---- */
@@ -159,9 +169,6 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 #navSheet .turnRow .tDist{font-weight:800;flex:0 0 64px}
 #navSheet .turnRow .tStreet{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #navSheet input[type=text]{width:100%;background:#2c2c2e;color:#fff;border:1px solid #555;border-radius:10px;padding:11px 12px;font-size:16px}
-#navToggles{display:flex;gap:6px;flex:2 1 0;min-width:0}
-#navToggles button{flex:1 1 0;min-width:0;padding:8px 10px;min-height:36px;font-size:13px;background:rgba(46,46,46,.92);color:#fff;border:1px solid #666}
-#navToggles button.on{background:#ffd23f;color:#111;border-color:#ffd23f}
 /* ---- Offline map (nick, Dec 3 2026: pack + cache-as-you-drive) ---- */
 #offlineMapBarWrap{height:10px;background:#2e2e2e;border:1px solid #444;border-radius:999px;overflow:hidden;margin:6px 0}
 #offlineMapBar{height:100%;width:0%;background:#22c55e;border-radius:999px}
@@ -294,18 +301,14 @@ footer{margin-top:28px;color:#999;font-size:12px;text-align:center}
           <button id="reportBtn" type="button" title="Report an Incident">!</button>
           <button id="fsBtn" type="button" title="Full screen">&#x26f6;</button>
         </div>
+        <button id="compassMapBtn" type="button" title="Compass: off"><span class="cArrow" id="compassMapArrow">&#x2191;</span></button>
+        <button id="recenterMapBtn" type="button" title="Recenter">&#x2316;</button>
         <button id="navFsHandle" type="button" title="Exit full screen" aria-label="Exit full screen"></button>
         <div id="roadNamePill" class="hidden"></div>
         <div id="routeOptions" class="hidden"></div>
         <button id="chatToast" type="button" class="hidden" title="Open chat"></button>
         <div id="navScrim" class="hidden"></div>
         <div id="navSheet" class="hidden"></div>
-      </div>
-      <div id="navTogglesRow">
-        <div id="navToggles">
-          <button id="compassToggle" type="button">Compass: off</button>
-        </div>
-        <button id="recenterBtn" class="small" type="button">Recenter</button>
       </div>
       <p class="muted small" id="navEta"></p>
       <div class="row" id="navButtons">
@@ -1125,6 +1128,7 @@ function scheduleRender(){
 }
 function renderTiles(){
   var box = $("navBox"); if(!box) return;
+  updateMapBtnPositions(); // compass/recenter never cover the banner or the route sheet
   var w = box.clientWidth, h = box.clientHeight;
   if(!w || !h) return;
   var layer = $("tileLayer");
@@ -1137,6 +1141,10 @@ function renderTiles(){
   /* Rotate the WHOLE tile layer around the box centre (tiles stay unrotated squares). */
   layer.style.transform = "rotate(" + nav.rot + "deg)";
   layer.style.transformOrigin = "50% 50%";
+  /* Compass button arrow turns with the map (heading-up): north on screen
+     is rotated clockwise by nav.rot, so the arrow rotates by the same. */
+  var ca = $("compassMapArrow");
+  if(ca) ca.style.transform = "rotate(" + (settings.compass ? nav.rot : 0) + "deg)";
   /* Cover the rotated viewport: span from the box diagonal, 2-tile overscan. */
   var diag = Math.sqrt(w*w + h*h);
   var seen = {};
@@ -1213,6 +1221,7 @@ var OFFLINE = {
   packZ: 16, packX0: 18407, packX1: 18601, packY0: 25864, packY1: 26057,
   packTotal: 37830,
   running: false, cancelFlag: false, packDownloaded: 0, packBytes: 0,
+  lastTileAt: 0, controllers: null, noSignal: false, tileTimeoutMs: 15000, // stall watchdog (nick, Dec 3 2026): lastTileAt = last saved tile; controllers = in-flight pack fetches (abortable); tileTimeoutMs = per-tile fetch timeout (harness may shorten)
   packComplete: false, resumeForce: false, // packComplete: the whole pack is saved (button becomes "Update map"); resumeForce: a paused update resumes as a fresh pass
   driveCapBytes: 500 * 1024 * 1024,
   driveBytes: 0, sweepTimer: null, meanTileBytes: 9200
@@ -1320,6 +1329,21 @@ function offlineAllTiles(){
     });
   }).catch(function(){ return []; });
 }
+/* Keys only — no blobs. offlineStartPack used to read every saved tile
+   record (blobs included, ~300 MB at 30k tiles) just to learn which tiles
+   it already has; on the webview that churn made a Resume tap look dead
+   before the first tile was even requested. */
+function offlineAllTileKeys(){
+  return offlineOpenDB().then(function(db){
+    return new Promise(function(resolve){
+      try{
+        var req = db.transaction("tiles", "readonly").objectStore("tiles").getAllKeys();
+        req.onsuccess = function(){ resolve(req.result || []); };
+        req.onerror = function(){ resolve([]); };
+      }catch(e){ resolve([]); }
+    });
+  }).catch(function(){ return []; });
+}
 function offlineMetaGet(k){
   return offlineOpenDB().then(function(db){
     return new Promise(function(resolve){
@@ -1368,14 +1392,15 @@ function offlineUpdateProgress(done, total, bytes){
    update resumes as a fresh pass (tiles already refreshed in that pass
    are fetched again — correct, just a little extra work). */
 async function offlineStartPack(customRanges, force){
-  if(OFFLINE.running) return false;
+  if(OFFLINE.running){ offlineSetStatus("Download is already running — tap Pause to stop it.", undefined); return false; }
   force = !!force;
   var ranges = customRanges || [{ z: OFFLINE.packZ, x0: OFFLINE.packX0, x1: OFFLINE.packX1, y0: OFFLINE.packY0, y1: OFFLINE.packY1 }];
   var total = 0;
   ranges.forEach(function(r){ total += (r.x1 - r.x0 + 1) * (r.y1 - r.y0 + 1); });
   var have = {};
-  var baseBytes = 0;
-  (await offlineAllTiles()).forEach(function(rec){ have[rec.key] = true; if(rec.pack) baseBytes += rec.size || 0; });
+  (await offlineAllTileKeys()).forEach(function(k){ have[k] = true; });
+  var baseBytes = 0; // progress MB comes from the meta record, not a full blob read
+  try{ var _pm = await offlineMetaGet("pack"); if(_pm && _pm.bytes) baseBytes = _pm.bytes; }catch(e){}
   var missing = [];
   ranges.forEach(function(r){
     for(var x = r.x0; x <= r.x1; x++) for(var y = r.y0; y <= r.y1; y++){
@@ -1406,39 +1431,74 @@ async function offlineStartPack(customRanges, force){
     }
   }catch(e){}
   OFFLINE.running = true; OFFLINE.cancelFlag = false;
+  OFFLINE.lastTileAt = Date.now(); OFFLINE.controllers = new Set();
   OFFLINE.resumeForce = force; OFFLINE.packComplete = false; // the pack is being refreshed — complete again only when it finishes
   if(force) baseBytes = 0; // the progress MB counts the fresh download, not the pack it replaces
   var pauseBtn = $("offlineMapPauseBtn"); if(pauseBtn) pauseBtn.classList.remove("hidden");
-  var done = 0, bytes = baseBytes, idx = 0, sumBytes = 0, sumN = 0;
+  var done = 0, bytes = baseBytes, idx = 0, sumBytes = 0, sumN = 0, failStreak = 0;
   offlineUpdateProgress(total - missing.length, total, baseBytes);
+  /* Tile fetch with a timeout (nick, Dec 3 2026 — the stuck download):
+     the old loop awaited fetch() with no timeout, so a stalled connection
+     wedged all 8 workers forever with OFFLINE.running stuck true, and the
+     Resume tap silently refused to start while running was true. A hung
+     fetch now aborts, the tile is left for resume, and a run of failures
+     ends the pass with a plain message instead of churning for hours. */
   async function worker(){
     while(!OFFLINE.cancelFlag){
       var i = idx++;
       if(i >= missing.length) return;
       var key = missing[i];
+      var ctl = null, timer = null;
       try{
         var p = key.split("/");
-        var res = await fetch(offlineTileURL(+p[0], +p[1], +p[2]));
-        if(!res.ok) continue;
+        ctl = new AbortController();
+        OFFLINE.controllers.add(ctl);
+        timer = setTimeout(function(){ try{ ctl.abort(); }catch(e){} }, OFFLINE.tileTimeoutMs);
+        var res = await fetch(offlineTileURL(+p[0], +p[1], +p[2]), { signal: ctl.signal });
+        if(!res.ok) throw new Error("tile HTTP " + res.status);
         var blob = await res.blob();
         await offlinePutTile(key, blob, true);
-        done++; bytes += blob.size; sumBytes += blob.size; sumN++;
+        done++; bytes += blob.size; sumBytes += blob.size; sumN++; failStreak = 0;
+        OFFLINE.lastTileAt = Date.now();
         if(sumN) OFFLINE.meanTileBytes = Math.round(sumBytes / sumN);
         if(done % 25 === 0) offlineUpdateProgress(total - missing.length + done, total, bytes);
         if(done % 500 === 0) offlineMetaPut({ k: "pack", downloaded: total - missing.length + done, total: total, bytes: bytes, force: force, updatedAt: Date.now() });
-      }catch(e){ /* leave it for resume */ }
+      }catch(e){ /* leave it for resume */
+        failStreak++;
+        if(failStreak >= 24){ OFFLINE.cancelFlag = true; OFFLINE.noSignal = true; }
+      }finally{
+        if(timer) clearTimeout(timer);
+        if(ctl) OFFLINE.controllers.delete(ctl);
+      }
     }
   }
   var workers = [];
   for(var w = 0; w < 8; w++) workers.push(worker());
   await Promise.all(workers);
-  OFFLINE.running = false;
+  OFFLINE.running = false; OFFLINE.controllers = null;
   if(pauseBtn) pauseBtn.classList.add("hidden");
   var saved = total - missing.length + done;
+  if(OFFLINE.noSignal){
+    OFFLINE.noSignal = false;
+    offlineSetStatus("Couldn't reach the map server — " + saved.toLocaleString() + " / " + total.toLocaleString() + " tiles saved. Check signal and tap Resume to try again.",
+      offlineFmtMB(bytes) + " saved so far.");
+    var nb = $("offlineMapBtn"); if(nb) nb.textContent = "Resume download";
+    offlineMetaPut({ k: "pack", downloaded: saved, total: total, bytes: bytes, force: force, updatedAt: Date.now() });
+    return false;
+  }
   if(OFFLINE.cancelFlag){
     offlineSetStatus("Download paused — " + saved.toLocaleString() + " / " + total.toLocaleString() + " tiles saved. Tap Resume to continue.",
       offlineFmtMB(bytes) + " saved so far.");
     var rb = $("offlineMapBtn"); if(rb) rb.textContent = "Resume download";
+    offlineMetaPut({ k: "pack", downloaded: saved, total: total, bytes: bytes, force: force, updatedAt: Date.now() });
+    return false;
+  }
+  if(done < missing.length){
+    /* A pass that ran out of tiles to try without saving them all (every
+       fetch failed, e.g. no signal) must never claim the pack is saved. */
+    offlineSetStatus("Download stopped early — " + saved.toLocaleString() + " / " + total.toLocaleString() + " tiles saved. Tap Resume to continue.",
+      offlineFmtMB(bytes) + " saved so far.");
+    var eb = $("offlineMapBtn"); if(eb) eb.textContent = "Resume download";
     offlineMetaPut({ k: "pack", downloaded: saved, total: total, bytes: bytes, force: force, updatedAt: Date.now() });
     return false;
   }
@@ -1498,19 +1558,40 @@ async function offlineRefreshStatus(){
   }
   if(!navigator.onLine) offlineSetStatus("You're offline — showing saved map tiles. " + ($("offlineMapStatus") ? $("offlineMapStatus").textContent : ""));
 }
+/* Resume entry (nick, Dec 3 2026 — the stuck 30,689 / 37,830 download):
+   the old handler silently did nothing while a previous run was wedged
+   (OFFLINE.running stuck true, all 8 workers hung on fetches with no
+   timeout, and Pause could not interrupt a hung fetch). A tap now starts
+   normally when idle; when a run is stalled (no tile saved for 45 s) it
+   aborts the hung fetches and restarts from the saved tiles; when a run
+   is healthy it says so instead of dying silently. */
+function offlineResumePack(){
+  if(!OFFLINE.running){ offlineStartPack(null, OFFLINE.packComplete || OFFLINE.resumeForce); return; }
+  var stalled = (Date.now() - (OFFLINE.lastTileAt || 0)) > 45000;
+  if(!stalled){
+    offlineSetStatus("Download is still running — tap Pause to stop it, or wait for it to finish.", undefined);
+    return;
+  }
+  if(OFFLINE.controllers) OFFLINE.controllers.forEach(function(c){ try{ c.abort(); }catch(e){} });
+  OFFLINE.cancelFlag = true;
+  setTimeout(function(){
+    OFFLINE.running = false; OFFLINE.cancelFlag = false;
+    offlineStartPack(null, OFFLINE.resumeForce);
+  }, 400);
+}
 function offlineInit(){
   offlineOpenDB().then(function(){ offlineRefreshStatus(); }).catch(function(){});
   var btn = $("offlineMapBtn");
-  if(btn) btn.onclick = function(){ if(!OFFLINE.running) offlineStartPack(null, OFFLINE.packComplete || OFFLINE.resumeForce); }; // a complete pack updates fresh; a paused update resumes fresh; anything else skips saved tiles
+  if(btn) btn.onclick = function(){ offlineResumePack(); }; // a complete pack updates fresh; a paused update resumes fresh; anything else skips saved tiles
   var pb = $("offlineMapPauseBtn");
-  if(pb) pb.onclick = function(){ OFFLINE.cancelFlag = true; };
+  if(pb) pb.onclick = function(){ OFFLINE.cancelFlag = true; if(OFFLINE.controllers) OFFLINE.controllers.forEach(function(c){ try{ c.abort(); }catch(e){} }); };
   window.addEventListener("online", function(){ offlineRefreshStatus(); });
   window.addEventListener("offline", function(){ offlineRefreshStatus(); });
   OFFLINE.sweepTimer = setInterval(offlineSweep, 60000);
 }
 /* Test handle (harness only): small-range pack downloads + counts. */
 window.SnackdashOffline = {
-  OFFLINE: OFFLINE, startPack: offlineStartPack, refresh: offlineRefreshStatus,
+  OFFLINE: OFFLINE, startPack: offlineStartPack, resume: offlineResumePack, refresh: offlineRefreshStatus,
   count: function(){ return offlineAllTiles().then(function(r){ return { total: r.length, pack: r.filter(function(x){ return x.pack; }).length, drive: r.filter(function(x){ return !x.pack; }).length }; }); },
   getTile: offlineGetTile
 };
@@ -2301,7 +2382,7 @@ function clearNavigatorUI(){
      delivery — order deleted, completed, or declined — NOTHING navigation
      may linger. The turn-by-turn banner, the speed badge, and the ETA line
      all clear; only the idle map (dot + tiles, "No active delivery" note)
-     remains — Compass/Recenter sit below the map. Stale route-derived state is reset
+     remains — Compass/Recenter are round buttons on the map. Stale route-derived state is reset
      too, so the next delivery never inherits a limit, a warning, or a chime. */
   var banner = $("dirBanner"); show(banner, false); banner.textContent = "";
   var badge = $("speedBadge"); show(badge, false); badge.classList.remove("amber"); badge.classList.remove("red"); badge.classList.remove("stop");
@@ -2320,6 +2401,7 @@ function clearNavigatorUI(){
   nav.stopWarnedKeys = {}; nav.stopWarnedSign = null;
   hideStopMarkPrompt(); // the prompt belongs to a navigation session — never linger
   nav.lastChimeFor = {}; nav.lastVoiceFor = {};
+  updateMapBtnPositions(); // banner + sheet gone — buttons back to their corners
 }
 function updateNavigatorForOrders(){
   var a = activeOrder();
@@ -4449,7 +4531,7 @@ function init(){
     }
   };
   $("homeNavBtn").onclick = function(){ startHomeNav(); };
-  $("recenterBtn").onclick = function(){
+  $("recenterMapBtn").onclick = function(){
     if(nav.overview){ exitRouteOverview(); return; } // Recenter returns to the follow view from the overview
     nav.follow = true;
     if(nav.gps){ nav.center = { lat: nav.gps.lat, lng: nav.gps.lng }; }
@@ -4460,7 +4542,7 @@ function init(){
     if(settings.compass && nav.compassHeading != null) nav.rot = (360 - nav.compassHeading) % 360;
     scheduleRender();
   };
-  $("compassToggle").onclick = function(){
+  $("compassMapBtn").onclick = function(){
     settings.compass = !settings.compass; saveSettings();
     nav.compassBlocked = false; nav.compassStale = false;
     applyNavToggles();
@@ -4532,14 +4614,50 @@ function applyNavToggles(){
   /* Never claim "on" with no listener: "blocked" after a denial, "tap to
      enable" when saved on but no heading has arrived (permission never
      granted in this session). */
-  var ct = settings.compass ? (nav.compassStale ? "Compass: tap to enable" : "Compass: on")
-    : (nav.compassBlocked ? "Compass: blocked" : "Compass: off");
-  $("compassToggle").textContent = ct;
-  $("compassToggle").classList.toggle("on", settings.compass);
+  /* Compass is a round button on the map now (nick, Dec 3 2026) — the
+     yellow pill below the map is gone. State lives in the title + the
+     button's look: dimmed when off, dashed border while on-but-stale
+     (no heading yet), and the arrow turns with the map when on. */
+  var cb = $("compassMapBtn"); if(!cb) return;
+  var state = settings.compass ? (nav.compassStale ? "tap to enable" : "on")
+    : (nav.compassBlocked ? "blocked" : "off");
+  cb.title = "Compass: " + state + " — tap to turn " + (settings.compass ? "off" : "on");
+  cb.classList.toggle("off", !settings.compass);
+  cb.classList.toggle("stale", !!(settings.compass && nav.compassStale));
+  var ca = $("compassMapArrow");
+  if(ca) ca.style.transform = "rotate(" + (settings.compass ? nav.rot : 0) + "deg)";
   /* The Voice pill is gone (nick, Dec 3 2026) — the Voice Controls sheet
      (Muted / Alerts Only / Unmuted) is now the only way voice is set, so
      there is no pill text to update here. settings.voice itself stays as
      the master switch the sheet's modes gate on. */
+}
+/* Compass/Recenter sit ON the map now (nick, Dec 3 2026) — they must never
+   cover the turn-by-turn UI. The banner and the route-options sheet vary
+   in height with their content, so the shift is measured live, not a
+   fixed pixel guess: compass slides below the banner while it is up,
+   recenter rides above the sheet while it is up. Called from renderTiles
+   (every re-render) and the teardown, so any state change re-measures. */
+function updateMapBtnPositions(){
+  var box = $("navBox"); if(!box) return;
+  var banner = $("dirBanner");
+  var cb = $("compassMapBtn");
+  if(cb){
+    if(banner && !banner.classList.contains("hidden")) cb.style.top = (banner.offsetHeight + 20) + "px";
+    else cb.style.top = "";
+  }
+  var sheet = $("routeOptions");
+  var rb = $("recenterMapBtn");
+  if(rb){
+    if(sheet && !sheet.classList.contains("hidden")){
+      /* The sheet owns the bottom of the map: ride above it on the LEFT,
+         clear of the right-side button stack (which the raised button
+         would otherwise land on top of). */
+      rb.style.bottom = (sheet.offsetHeight + 20) + "px";
+      rb.style.left = "10px"; rb.style.right = "auto";
+    } else {
+      rb.style.bottom = ""; rb.style.left = ""; rb.style.right = "";
+    }
+  }
 }
 function attachCompassListener(){
   if(nav.compassListening) return;
