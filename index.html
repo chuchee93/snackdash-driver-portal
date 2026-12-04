@@ -2036,6 +2036,7 @@ function startHomeNav(){
   renderHomeBtn();
   if(nav.gps) fetchRoute(nav.gps, nav.dest);
   else $("navEta").textContent = "Getting your location — the home route starts when it locks in.";
+  updateWakeLock(); // home navigation is live — hold the screen awake
   scheduleRender();
 }
 function endHomeMode(note){
@@ -2058,6 +2059,7 @@ function endHomeMode(note){
   }
   $("navEta").textContent = note || "";
   renderHomeBtn();
+  updateWakeLock(); // home navigation ended — release the screen if nothing else is navigating
   scheduleRender();
 }
 function geocodeAddress(addr, cb){
@@ -2463,8 +2465,79 @@ function startIdleMap(){
     resetMilesCountdown(); // idle map shows no miles readout either
     renderHomeBtn(); // the Home button lives in idle — Set home / Navigate home
   }
+  updateWakeLock(); // idle state (re)confirmed — no lock while nothing is navigating
   scheduleRender(); // paint tiles around the default center (Walmart) until the first GPS fix centers on the dot
 }
+/* ---- Screen wake lock (nick, Dec 4 2026): his phone dims and tries to
+   sleep while the driver portal is on screen during a delivery, so the
+   navigator holds a wake lock while ANY navigation is live (delivery or
+   Navigate home) and releases it the moment navigation ends — never held
+   while idle, for battery. Primary: Screen Wake Lock API
+   (navigator.wakeLock.request('screen')). The OS can drop the lock at any
+   time (it fires a 'release' event, and hiding the page releases it), so
+   while navigation is wanted the release handler and the visibilitychange
+   handler both re-acquire. Fallback (older iOS / webview without the API):
+   a hidden looping silent video (the NoSleep approach) plays while
+   navigating. Only one mechanism is active at a time. */
+var _wakeLock = null;        // WakeLockSentinel while the API lock is held
+var _wakeLockWanted = false; // navigation is live — a lock should be held
+var _wakeFallbackVideo = null;
+var _WAKE_VIDEO_B64 = "AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAMVbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAA+gAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAj90cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAA+gAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAABAAAAAQAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAPoAAAAAAABAAAAAAG3bWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAABAAAAAQABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABYm1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAASJzdGJsAAAAvnN0c2QAAAAAAAAAAQAAAK5hdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAABAAEABIAAAASAAAAAAAAAABFUxhdmM2Mi4yOC4xMDIgbGlieDI2NAAAAAAAAAAAAAAAGP//AAAANGF2Y0MBZAAK/+EAF2dkAAqs2V7ARAAAAwAEAAADAAg8SJZYAQAGaOvjyyLA/fj4AAAAABBwYXNwAAAAAQAAAAEAAAAUYnRydAAAAAAAABYoAAAAAAAAABhzdHRzAAAAAAAAAAEAAAABAABAAAAAABxzdHNjAAAAAAAAAAEAAAABAAAAAQAAAAEAAAAUc3RzegAAAAAAAALFAAAAAQAAABRzdGNvAAAAAAAAAAEAAANFAAAAYnVkdGEAAABabWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAbWRpcmFwcGwAAAAAAAAAAAAAAAAtaWxzdAAAACWpdG9vAAAAHWRhdGEAAAABAAAAAExhdmY2Mi4xMi4xMDIAAAAIZnJlZQAAAs1tZGF0AAACrQYF//+p3EXpvebZSLeWLNgg2SPu73gyNjQgLSBjb3JlIDE2NCByMzEwOCAzMWUxOWY5IC0gSC4yNjQvTVBFRy00IEFWQyBjb2RlYyAtIENvcHlsZWZ0IDIwMDMtMjAyMyAtIGh0dHA6Ly93d3cudmlkZW9sYW4ub3JnL3gyNjQuaHRtbCAtIG9wdGlvbnM6IGNhYmFjPTEgcmVmPTMgZGVibG9jaz0xOjA6MCBhbmFseXNlPTB4MzoweDExMyBtZT1oZXggc3VibWU9NyBwc3k9MSBwc3lfcmQ9MS4wMDowLjAwIG1peGVkX3JlZj0xIG1lX3JhbmdlPTE2IGNocm9tYV9tZT0xIHRyZWxsaXM9MSA4eDhkY3Q9MSBjcW09MCBkZWFkem9uZT0yMSwxMSBmYXN0X3Bza2lwPTEgY2hyb21hX3FwX29mZnNldD0tMiB0aHJlYWRzPTEgbG9va2FoZWFkX3RocmVhZHM9MSBzbGljZWRfdGhyZWFkcz0wIG5yPTAgZGVjaW1hdGU9MSBpbnRlcmxhY2VkPTAgYmx1cmF5X2NvbXBhdD0wIGNvbnN0cmFpbmVkX2ludHJhPTAgYmZyYW1lcz0zIGJfcHlyYW1pZD0yIGJfYWRhcHQ9MSBiX2JpYXM9MCBkaXJlY3Q9MSB3ZWlnaHRiPTEgb3Blbl9nb3A9MCB3ZWlnaHRwPTIga2V5aW50PTI1MCBrZXlpbnRfbWluPTEgc2NlbmVjdXQ9NDAgaW50cmFfcmVmcmVzaD0wIHJjX2xvb2thaGVhZD00MCByYz1jcmYgbWJ0cmVlPTEgY3JmPTIzLjAgcWNvbXA9MC42MCBxcG1pbj0wIHFwbWF4PTY5IHFwc3RlcD00IGlwX3JhdGlvPTEuNDAgYXE9MToxLjAwAIAAAAAQZYiEABX//vfJ78Cm69vfgQ=="; // 1s silent black 16x16 H.264, generated with ffmpeg
+function _wakeLockApiAvailable(){
+  return typeof navigator !== "undefined" && "wakeLock" in navigator &&
+    navigator.wakeLock && typeof navigator.wakeLock.request === "function";
+}
+function _startWakeFallback(){
+  if(_wakeFallbackVideo) return;
+  var v = document.createElement("video");
+  v.muted = true; // property, not just the attribute — must be true for autoplay
+  v.setAttribute("muted", ""); v.setAttribute("loop", "");
+  v.setAttribute("playsinline", "");
+  v.style.cssText = "position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-10px;top:-10px;";
+  v.src = "data:video/mp4;base64," + _WAKE_VIDEO_B64;
+  document.body.appendChild(v);
+  _wakeFallbackVideo = v;
+  try{ var p = v.play(); if(p && p.catch) p.catch(function(){}); }catch(e){}
+}
+function _stopWakeFallback(){
+  if(!_wakeFallbackVideo) return;
+  try{ _wakeFallbackVideo.pause(); }catch(e){}
+  try{ _wakeFallbackVideo.remove(); }catch(e){}
+  _wakeFallbackVideo = null;
+}
+function _acquireWakeLock(){
+  if(_wakeLock && !_wakeLock.released) return;
+  if(!_wakeLockApiAvailable()){ _startWakeFallback(); return; }
+  if(document.visibilityState && document.visibilityState !== "visible") return; // request() rejects while hidden; visibilitychange retries
+  try{
+    var req = navigator.wakeLock.request("screen");
+    if(req && req.then){
+      req.then(function(s){
+        _wakeLock = s;
+        s.addEventListener("release", function(){
+          _wakeLock = null;
+          if(_wakeLockWanted) _acquireWakeLock(); // OS dropped it — take it back while still navigating
+        });
+      }).catch(function(){ /* denied / not visible — visibilitychange retries */ });
+    }
+  }catch(e){ /* API threw synchronously — leave it; visibilitychange retries */ }
+}
+function _releaseWakeLock(){
+  if(_wakeLock){
+    var s = _wakeLock; _wakeLock = null;
+    try{ var r = s.release(); if(r && r.catch) r.catch(function(){}); }catch(e){}
+  }
+  _stopWakeFallback();
+}
+function updateWakeLock(){
+  /* Single choke point: want a lock while any navigation is live. */
+  var want = !!(nav.active || nav.homeActive);
+  _wakeLockWanted = want;
+  if(want) _acquireWakeLock(); else _releaseWakeLock();
+}
+document.addEventListener("visibilitychange", function(){
+  if(document.visibilityState === "visible") updateWakeLock(); // a hidden page loses the lock — take it back on return
+});
 function startNavigator(orderId){
   var o = state.orders[orderId]; if(!o) return;
   nav.active = true; nav.orderId = orderId; nav.leg = 1;
@@ -2487,6 +2560,7 @@ function startNavigator(orderId){
   }
   if(nav.gps) fetchRoute(nav.gps, nav.dest);
   else fetchRoute({ lat: WALMART.lat, lng: WALMART.lng }, nav.dest);
+  updateWakeLock(); // delivery navigation is live — hold the screen awake
   scheduleRender();
 }
 function flipLeg(){
@@ -2561,6 +2635,7 @@ function updateNavigatorForOrders(){
     $("navStatus").textContent = "No active delivery — map follows your location.";
     clearNavigatorUI(); // banner, speed badge, ETA line — nothing navigation may linger
     renderHomeBtn(); // the Home button is usable again once the delivery ends
+    updateWakeLock(); // no active order any more — release the screen
     scheduleRender();
   }
 }
@@ -3075,20 +3150,41 @@ function endNavigation(){
   clearNavigatorUI();
   hideEtaPill();
   $("navStatus").textContent = "Route ended — map follows your location. The order is still open on its card.";
+  updateWakeLock(); // navigation ended — release the screen
   scheduleRender();
 }
 /* Route overview: fit the whole route in the map box, north-up. With
    geometries given, fits all of them (the route options in overview). */
 function fitRouteOverview(geoms){
-  var all = geoms || (nav.route ? [nav.route] : []);
-  if(!all.length || !all[0] || all[0].length < 2) return;
+  /* Tight fit (nick, Dec 4 2026): fit ONLY the selected route — alternates
+     may extend beyond the frame, that is fine — plus the dot and the
+     destination pin, with a small margin. Fitting every alternate geometry
+     (the old behavior) zoomed out way too far whenever an alternate
+     wandered off the selected route. The geoms argument is kept for
+     callers; the selected route (nav.routeOptions[selectedRouteIdx], else
+     nav.route) is what gets fitted. */
+  var g = null;
+  if(nav.routeOptions && nav.routeOptions[nav.selectedRouteIdx || 0] && nav.routeOptions[nav.selectedRouteIdx || 0].geometry)
+    g = nav.routeOptions[nav.selectedRouteIdx || 0].geometry.coordinates;
+  else if(nav.route && nav.route.length >= 2) g = nav.route;
+  else if(geoms && geoms.length) g = geoms[0];
+  if(!g || g.length < 2) return;
+  var pts = g.slice();
+  if(nav.gps) pts.push([nav.gps.lng, nav.gps.lat]); // the dot must stay in frame
+  if(nav.dest) pts.push([nav.dest.lng, nav.dest.lat]); // ...and the destination pin
   var minLat = 90, maxLat = -90, minLng = 180, maxLng = -180;
-  all.forEach(function(g){ g.forEach(function(c){ if(c[1] < minLat) minLat = c[1]; if(c[1] > maxLat) maxLat = c[1]; if(c[0] < minLng) minLng = c[0]; if(c[0] > maxLng) maxLng = c[0]; }); });
+  pts.forEach(function(c){ if(c[1] < minLat) minLat = c[1]; if(c[1] > maxLat) maxLat = c[1]; if(c[0] < minLng) minLng = c[0]; if(c[0] > maxLng) maxLng = c[0]; });
   var box = $("navBox"); if(!box) return;
   var w = box.clientWidth, h = box.clientHeight;
+  if(!w || !h) return;
   var spanX = Math.abs(worldX(maxLng, 0) - worldX(minLng, 0));
   var spanY = Math.abs(worldY(maxLat, 0) - worldY(minLat, 0));
-  var scale = Math.min(w / Math.max(1, spanX), h / Math.max(1, spanY)) * 0.92;
+  /* NOTE (nick, Dec 4 2026): the spans are world pixels at zoom 0 — a
+     2-mile route spans ~0.02px there, so the old Math.max(1, span) clamp
+     (meant only to avoid dividing by zero) forced the scale to ~viewport
+     size and the fit always landed near zoom 8.5, a 6px speck. The clamp
+     is an epsilon now, so the fit is real at any route length. */
+  var scale = Math.min(w / Math.max(1e-6, spanX), h / Math.max(1e-6, spanY)) * 0.96;
   nav.zoom = Math.max(2, Math.min(17, Math.log2(scale)));
   nav.center = { lat: (minLat + maxLat) / 2, lng: (minLng + maxLng) / 2 };
   nav.rot = 0; nav.follow = false;
@@ -3099,9 +3195,12 @@ function fitRouteOverview(geoms){
    each with its time + distance. Tapping a row or a grey line selects
    that route — the pill, voice, miles countdown, and stop-sign warnings
    all follow it (selectRouteOption re-applies the route like a fresh
-   fetch). Tapping the selected route, Done, or Recenter returns to the
-   follow view. No alternates from Mapbox = the overview behaves exactly
-   as before: one route, no list. */
+   fetch). Choosing a route returns to the follow view at once (nick,
+   Dec 4 2026): the overview closes, the map recenters on the dot and
+   zooms back to the outlines-just-shown level. Tapping the selected
+   route, Done, or Recenter does the same without changing the route.
+   No alternates from Mapbox = the overview behaves exactly as before:
+   one route, no list. */
 function routeOptionLabel(rt){
   var mins = Math.round(rt.duration / 60);
   var mi = (rt.distance / 1609.344).toFixed(1);
@@ -3132,8 +3231,8 @@ function selectRouteOption(idx){
   if(!nav.routeOptions || idx == null || idx < 0 || idx >= nav.routeOptions.length) return;
   nav.selectedRouteIdx = idx;
   applyRouteObject(nav.routeOptions[idx]);
-  showRouteOptionsPanel();
   if(nav.gps) updateDirections(nav.gps); // banner + voice follow the new route at once, even parked
+  exitRouteOverview(); // choosing a route returns to the follow view at once (nick, Dec 4 2026) — recentered on the dot, zoomed back in, panel closed
 }
 function enterRouteOverview(){
   if(!nav.route || nav.route.length < 2) return;
@@ -3168,6 +3267,12 @@ function exitRouteOverview(){
   nav.overview = false;
   hideRouteOptionsPanel();
   nav.follow = true;
+  /* Return-to-follow zoom (nick, Dec 4 2026): zoom in just enough that the
+     outlines of houses and buildings are just shown — verified on the
+     dark-v11 raster tiles, the outlines appear at z16 and are absent at
+     z15, so the level is 16. The initial navigation-start zoom (17) is
+     untouched; this is only the way back from overview / Recenter. */
+  nav.zoom = 16;
   if(nav.gps) nav.center = { lat: nav.gps.lat, lng: nav.gps.lng };
   if(settings.compass && nav.compassHeading != null) nav.rot = (360 - nav.compassHeading) % 360;
   scheduleRender();
@@ -4665,6 +4770,7 @@ function init(){
   $("recenterMapBtn").onclick = function(){
     if(nav.overview){ exitRouteOverview(); return; } // Recenter returns to the follow view from the overview
     nav.follow = true;
+    nav.zoom = 16; // same outlines-just-shown level as exiting overview (nick, Dec 4 2026)
     if(nav.gps){ nav.center = { lat: nav.gps.lat, lng: nav.gps.lng }; }
     /* Resume heading-up at once when the compass is on; leave rot alone when
        the compass is off (stays north-up). Heading-up is rot = -heading:
