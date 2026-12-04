@@ -955,6 +955,7 @@ var nav = {
      taps "Set home" at home. Local only — never in repo code or Firebase. */
   home: null, homeActive: false,
   stopSigns: [], curveWarned: false, stopWarned: false, stoppedAt: 0,
+  speedChimeDone: false, // speeding chime latch (nick, Dec 3 2026): set when the urgent chime fires as the badge first goes red, cleared when speed drops back under limit + 6
   /* Stop-sign warnings (nick, Dec 3 2026): stopWarnedKeys = signs already
      announced once on this route (per-sign, so rolling one sign never
      silences the next); stopWarnedSign = the sign the badge is currently
@@ -1635,6 +1636,7 @@ function clearNavigatorUI(){
   resetBannerCache(); // turn banner cache belongs to the route — never linger
   nav.postedLimit = null; nav.maxspeeds = null;
   nav.stopSigns = []; nav.stopWarned = false; nav.curveWarned = false; nav.stoppedAt = 0;
+  nav.speedChimeDone = false;
   nav.stopWarnedKeys = {}; nav.stopWarnedSign = null;
   hideStopMarkPrompt(); // the prompt belongs to a navigation session — never linger
   nav.lastChimeFor = {}; nav.lastVoiceFor = {};
@@ -2098,6 +2100,13 @@ function curveEstimateAhead(p){
 function checkSpeedWarnings(p){
   var badge = $("speedBadge"), num = $("speedNum"), lbl = $("speedLbl");
   var speed = p.speed != null ? p.speed*2.23694 : 0; // m/s → mph
+  /* Speeding chime latch (nick, Dec 3 2026): the urgent chime fires once
+     when the badge first goes red. The latch clears the moment speed drops
+     back under limit + 6 — checked up here so a slow-down during a
+     stop-sign or curve warning still resets it, even though those branches
+     return before the red-badge code below. */
+  var speedingNow = (p.speed != null && nav.postedLimit && speed >= nav.postedLimit + 6);
+  if(!speedingNow) nav.speedChimeDone = false;
   /* Stop sign (nick, Dec 3 2026): along-route distance to the nearest sign
      ahead (5–610 m), never straight-line — a sign on a side street must not
      warn. Each sign announces once per route (stopWarnedKeys); the badge
@@ -2157,8 +2166,18 @@ function checkSpeedWarnings(p){
   // Red when speeding (nick, Dec 2 2026): 6+ mph over the posted limit.
   // 5 or fewer over stays normal — limit 35, speed 40 normal, 41 red.
   // Uses the navigator's existing GPS speed reading (p.speed, m/s -> mph).
-  if(p.speed != null && nav.postedLimit && speed >= nav.postedLimit + 6) badge.classList.add("red");
-  else badge.classList.remove("red");
+  // Speeding chime (nick, Dec 3 2026): the urgent chime (same sharp sound
+  // as the stop-sign/curve warnings) fires ONCE when the badge first goes
+  // red — never repeats while staying over, fires again only after dipping
+  // back under and crossing again (latch reset above).
+  var speeding = (p.speed != null && nav.postedLimit && speed >= nav.postedLimit + 6);
+  if(speeding){
+    badge.classList.add("red");
+    if(!nav.speedChimeDone){ nav.speedChimeDone = true; playUrgentChime(); }
+  } else {
+    badge.classList.remove("red");
+    nav.speedChimeDone = false;
+  }
 }
 /* ---------- tap-to-mark stop signs (nick, Dec 3 2026) ----------
    OSM has no stop signs on the roads he drives, so he builds the map
