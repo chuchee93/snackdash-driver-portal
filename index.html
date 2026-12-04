@@ -113,7 +113,7 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 #etaPillBtn .etaNum{font-size:17px;font-weight:800;line-height:1.1}
 #etaPillBtn .etaLbl{font-size:10px;color:#bbb}
 /* ---- Route options (overview alternates, nick Dec 3 2026) ---- */
-#routeOptions{position:absolute;left:10px;right:10px;bottom:10px;z-index:35;background:rgba(20,20,20,.94);border:1px solid #555;border-radius:14px;padding:8px 10px}
+#routeOptions{position:absolute;left:10px;right:64px;bottom:10px;z-index:35;background:rgba(20,20,20,.94);border:1px solid #555;border-radius:14px;padding:8px 10px}
 #routeOptions .optHead{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:15px;padding:2px 2px 6px}
 #routeOptions .optHead button{background:none;border:none;color:#3b82f6;font-size:15px;padding:4px 8px;min-height:0}
 #routeOptions .optRow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#2c2c2e;border:1px solid #444;border-radius:10px;padding:10px 12px;margin-top:6px;color:#fff;font-size:15px;font-weight:700}
@@ -126,7 +126,16 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 #navSection.navFullscreen #navBox{height:100vh;height:100dvh;min-height:0;border:0;border-radius:0}
 #navSection.navFullscreen #navBox ~ *{display:none}
 #navFsHandle{display:none;position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:45;width:40px;height:5px;min-height:0;padding:0;border:0;border-radius:999px;background:#888;cursor:pointer}
-#navSection.navFullscreen #navFsHandle{display:block}
+#navSection.navFullscreen #navFsHandle{display:block;top:calc(env(safe-area-inset-top,0px) + 8px)}
+/* Full-screen safe area (nick, Dec 3 2026): in full-screen the map fills
+   the whole viewport, so the top controls must sit BELOW the phone status
+   bar instead of at the raw top edge — the 88px dial was clipped half off
+   the screen there. The banner, the dial and the exit handle all ride on
+   env(safe-area-inset-top); the route-options sheet rides on the bottom
+   inset. In normal (card) mode the plain top:10px rules above still apply. */
+#navSection.navFullscreen #compassMapBtn{top:calc(env(safe-area-inset-top,0px) + 12px)}
+#navSection.navFullscreen #dirBanner{top:calc(env(safe-area-inset-top,0px) + 12px)}
+#navSection.navFullscreen #routeOptions{bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}
 /* ---- Chat message toast (nick, Dec 3 2026) ---- */
 #chatToast{position:absolute;left:10px;right:64px;bottom:124px;z-index:40;display:block;width:auto;min-height:0;background:rgba(20,20,20,.94);color:#fff;border:1px solid #3b82f6;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:400;text-align:left;cursor:pointer}
 #chatToast .ctName{display:block;font-weight:800}
@@ -135,23 +144,23 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 #navSideBtns{position:absolute;right:10px;top:50%;transform:translateY(-50%);z-index:30;display:flex;flex-direction:column;gap:10px}
 #navSideBtns button{width:44px;height:44px;border-radius:50%;background:rgba(20,20,20,.92);color:#fff;border:1px solid #555;font-size:20px;padding:0;display:flex;align-items:center;justify-content:center}
 /* ---- Compass DIAL + Recenter as round map buttons (nick, Dec 3 2026) ----
-   Recenter is a 44px dark circle like the side stack, bottom-right; while
-   the route-options sheet is up it rides above the sheet on the left,
-   clear of the side stack. The compass is a bigger (~88px) DIAL, top-left,
-   so its letters read: N in red, E/S/W in white, no degree numbers. The
-   dial ring turns live with heading (the letter at the top is the
-   direction faced, like the iPhone Compass app); tap still toggles the
-   compass on/off, and while the turn-by-turn banner is up the dial slides
-   below the banner (set inline by updateMapBtnPositions, so any banner
-   height clears). The yellow pills below the map are gone. */
-#compassMapBtn{position:absolute;left:10px;top:10px;z-index:30;width:88px;height:88px;border-radius:50%;background:rgba(20,20,20,.92);color:#fff;border:1px solid #555;padding:0;display:flex;align-items:center;justify-content:center;transition:top .18s ease}
+   Recenter is a 44px dark circle like the side stack, and it now sits IN
+   that stack, directly above the full-screen button (stack top to bottom:
+   overview, voice, report, full-screen, recenter). The compass is a
+   ~64px DIAL, top-left, so its letters read (nick: the 88px dial was too
+   big): N in red, E/S/W in white, no degree numbers. The dial ring turns
+   live with heading (the letter at the top is the direction faced, like
+   the iPhone Compass app); tap still toggles the compass on/off, and
+   while the turn-by-turn banner is up the dial slides below the banner
+   (set inline by updateMapBtnPositions, so any banner height clears).
+   The yellow pills below the map are gone. */
+#compassMapBtn{position:absolute;left:10px;top:10px;z-index:30;width:64px;height:64px;border-radius:50%;background:rgba(20,20,20,.92);color:#fff;border:1px solid #555;padding:0;display:flex;align-items:center;justify-content:center;transition:top .18s ease}
 #compassMapBtn .cDial{position:absolute;inset:0;transform-origin:50% 50%}
-#compassMapBtn .cTick{position:absolute;left:50%;top:50%;width:2px;height:6px;margin:-3px 0 0 -1px;background:#999;transform:rotate(var(--a)) translateY(-38px)}
-#compassMapBtn .cLetter{position:absolute;left:50%;top:50%;font-weight:800;font-size:18px;line-height:1;color:#fff;transform:translate(-50%,-50%) rotate(var(--a)) translateY(-29px)}
+#compassMapBtn .cTick{position:absolute;left:50%;top:50%;width:2px;height:6px;margin:-3px 0 0 -1px;background:#999;transform:rotate(var(--a)) translateY(-28px)}
+#compassMapBtn .cLetter{position:absolute;left:50%;top:50%;font-weight:800;font-size:13px;line-height:1;color:#fff;transform:translate(-50%,-50%) rotate(var(--a)) translateY(-21px)}
 #compassMapBtn .cLetter.cN{color:#ff453a}
 #compassMapBtn.off{opacity:.55}
 #compassMapBtn.stale{border-style:dashed}
-#recenterMapBtn{position:absolute;right:10px;bottom:10px;z-index:30;width:44px;height:44px;border-radius:50%;background:rgba(20,20,20,.92);color:#fff;border:1px solid #555;font-size:20px;padding:0;display:flex;align-items:center;justify-content:center;transition:bottom .18s ease}
 /* ---- Street-name pill on the road ---- */
 #roadNamePill{position:absolute;z-index:25;background:#2563eb;color:#fff;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700;transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.5)}
 /* ---- Bottom sheets (route / turns / voice / report / destination) ---- */
@@ -306,9 +315,9 @@ footer{margin-top:28px;color:#999;font-size:12px;text-align:center}
           <button id="voiceSheetBtn" type="button" title="Voice Controls">&#x1f50a;</button>
           <button id="reportBtn" type="button" title="Report an Incident">!</button>
           <button id="fsBtn" type="button" title="Full screen">&#x26f6;</button>
+          <button id="recenterMapBtn" type="button" title="Recenter">&#x2316;</button>
         </div>
         <button id="compassMapBtn" type="button" title="Compass: off"><span class="cDial" id="compassMapDial"><span class="cTick" style="--a:0deg"></span><span class="cTick" style="--a:30deg"></span><span class="cTick" style="--a:60deg"></span><span class="cTick" style="--a:90deg"></span><span class="cTick" style="--a:120deg"></span><span class="cTick" style="--a:150deg"></span><span class="cTick" style="--a:180deg"></span><span class="cTick" style="--a:210deg"></span><span class="cTick" style="--a:240deg"></span><span class="cTick" style="--a:270deg"></span><span class="cTick" style="--a:300deg"></span><span class="cTick" style="--a:330deg"></span><span class="cLetter cN" style="--a:0deg">N</span><span class="cLetter" style="--a:90deg">E</span><span class="cLetter" style="--a:180deg">S</span><span class="cLetter" style="--a:270deg">W</span></span></button>
-        <button id="recenterMapBtn" type="button" title="Recenter">&#x2316;</button>
         <button id="navFsHandle" type="button" title="Exit full screen" aria-label="Exit full screen"></button>
         <div id="roadNamePill" class="hidden"></div>
         <div id="routeOptions" class="hidden"></div>
@@ -1231,7 +1240,17 @@ var OFFLINE = {
   lastTileAt: 0, controllers: null, noSignal: false, tileTimeoutMs: 15000, // stall watchdog (nick, Dec 3 2026): lastTileAt = last saved tile; controllers = in-flight pack fetches (abortable); tileTimeoutMs = per-tile fetch timeout (harness may shorten)
   packComplete: false, resumeForce: false, // packComplete: the whole pack is saved (button becomes "Update map"); resumeForce: a paused update resumes as a fresh pass
   driveCapBytes: 500 * 1024 * 1024,
-  driveBytes: 0, sweepTimer: null, meanTileBytes: 9200
+  driveBytes: 0, sweepTimer: null, meanTileBytes: 9200,
+  /* knownKeys: every tile key in the store, loaded once at startup
+     (keys-only read, no blobs) and kept in sync by every put/sweep.
+     Two jobs: (1) it stops the map re-saving tiles it already has —
+     after an app close the per-session mem cache is empty, so every
+     painted tile used to fire a redundant fetch+put, a non-stop stream
+     of readwrite transactions that starved the download's own reads
+     (its getAllKeys waited seconds, so a Resume tap looked dead) and
+     demoted pack tiles to drive tiles by re-saving them with pack:false;
+     (2) refreshStatus counts from keys instead of reading every blob. */
+  knownKeys: null, keysLoaded: false
 };
 function offlineTileURL(level, x, y){
   return TILE_BASE_URL + level + "/" + x + "/" + y + "@2x?access_token=" + encodeURIComponent(MAPBOX_TOKEN);
@@ -1266,13 +1285,34 @@ function offlinePutTile(key, blob, isPack){
   return offlineOpenDB().then(function(db){
     return new Promise(function(resolve){
       try{
-        var rec = { key: key, blob: blob, size: blob.size, savedAt: Date.now(), pack: !!isPack };
-        var req = db.transaction("tiles", "readwrite").objectStore("tiles").put(rec);
-        req.onsuccess = function(){
-          if(!isPack) OFFLINE.driveBytes += blob.size;
-          resolve(true);
+        var tx = db.transaction("tiles", "readwrite");
+        var store = tx.objectStore("tiles");
+        /* Read first, then put in the same transaction: a drive save must
+           NEVER demote a pack tile — if the record already exists with
+           pack:true, keep pack:true (the tile is already stored; the
+           fresh blob is the same tile). */
+        var getReq = store.get(key);
+        getReq.onsuccess = function(){
+          var old = getReq.result;
+          var keepPack = old && old.pack && !isPack;
+          var rec = { key: key, blob: blob, size: blob.size, savedAt: Date.now(), pack: keepPack ? true : !!isPack };
+          var req = store.put(rec);
+          req.onsuccess = function(){
+            if(!rec.pack) OFFLINE.driveBytes += blob.size;
+            if(OFFLINE.knownKeys) OFFLINE.knownKeys.add(key);
+            resolve(true);
+          };
+          req.onerror = function(){ resolve(false); };
         };
-        req.onerror = function(){ resolve(false); };
+        getReq.onerror = function(){
+          var req2 = store.put({ key: key, blob: blob, size: blob.size, savedAt: Date.now(), pack: !!isPack });
+          req2.onsuccess = function(){
+            if(!isPack) OFFLINE.driveBytes += blob.size;
+            if(OFFLINE.knownKeys) OFFLINE.knownKeys.add(key);
+            resolve(true);
+          };
+          req2.onerror = function(){ resolve(false); };
+        };
       }catch(e){ resolve(false); }
     });
   }).catch(function(){ return false; });
@@ -1313,9 +1353,15 @@ function offlinePaintTile(img, key, level, x, y){
     }).catch(function(){});
   });
 }
-/* Cache-as-you-drive: after a tile paints from the network, save it. */
+/* Cache-as-you-drive: after a tile paints from the network, save it —
+   but only if the tile is not already stored. The known-keys guard is
+   the resume fix: without it, every repaint after an app close re-saved
+   tiles the store already had (the per-session mem cache is empty on a
+   fresh load), churning readwrite transactions that starved the
+   download's reads and demoted pack tiles to drive tiles. */
 function offlineSaveFromNetwork(key, url){
   if(OFFLINE.mem.has(key)) return;
+  if(OFFLINE.keysLoaded && OFFLINE.knownKeys && OFFLINE.knownKeys.has(key)) return;
   fetch(url).then(function(res){
     if(!res.ok) return null;
     return res.blob();
@@ -1391,7 +1437,10 @@ function offlineUpdateProgress(done, total, bytes){
 }
 /* Pack download. ranges: [{z,x0,x1,y0,y1}] — default is the full 30-mile
    square at z16. Skips tiles already saved, so pause/close + resume works.
-   8 concurrent fetches; progress saved to the meta store every 500 tiles. */
+   8 concurrent fetches; progress saved to the meta store every 500 tiles.
+   The pre-flight read (getAllKeys) no longer starves: the map's re-save
+   churn that used to wedge it after an app close is gone (known-keys
+   guard), so Resume starts promptly from the saved tiles. */
 /* Update map (nick, Dec 3 2026): force=true re-downloads the pack FRESH —
    every tile in the range is re-fetched, ignoring the already-saved skip,
    so road changes come in. The progress display, Pause button, storage
@@ -1401,6 +1450,12 @@ function offlineUpdateProgress(done, total, bytes){
 async function offlineStartPack(customRanges, force){
   if(OFFLINE.running){ offlineSetStatus("Download is already running — tap Pause to stop it.", undefined); return false; }
   force = !!force;
+  /* Answer the tap at once, before the pre-flight reads: even a short
+     wait with a dead-looking button reads as "the Resume button does
+     nothing" (that is the report that started this fix). The progress
+     display replaces this as soon as the workers start. */
+  offlineSetStatus("Resuming download…", undefined);
+  var _sb = $("offlineMapBtn"); if(_sb) _sb.textContent = "Resuming…";
   var ranges = customRanges || [{ z: OFFLINE.packZ, x0: OFFLINE.packX0, x1: OFFLINE.packX1, y0: OFFLINE.packY0, y1: OFFLINE.packY1 }];
   var total = 0;
   ranges.forEach(function(r){ total += (r.x1 - r.x0 + 1) * (r.y1 - r.y0 + 1); });
@@ -1531,18 +1586,38 @@ function offlineSweep(){
       if(!cur.value.pack){
         freed += cur.value.size || 0;
         OFFLINE.driveBytes -= cur.value.size || 0;
+        if(OFFLINE.knownKeys) OFFLINE.knownKeys.delete(cur.value.key);
         cur.delete();
       }
       cur.continue();
     };
   }).catch(function(){});
 }
-async function offlineRefreshStatus(){
-  var recs = await offlineAllTiles();
-  var packN = 0, packB = 0, driveN = 0, driveB = 0;
-  recs.forEach(function(r){
-    if(r.pack){ packN++; packB += r.size || 0; } else { driveN++; driveB += r.size || 0; }
-  });
+/* A key belongs to the offline pack iff it sits inside the pack's
+   z16 rectangle — the pack flag on the record is not trusted for this,
+   because drive re-saves used to flip it. */
+function offlineIsPackKey(key){
+  var p = String(key).split("/");
+  if(p.length !== 3) return false;
+  var z = +p[0], x = +p[1], y = +p[2];
+  return z === OFFLINE.packZ && x >= OFFLINE.packX0 && x <= OFFLINE.packX1 && y >= OFFLINE.packY0 && y <= OFFLINE.packY1;
+}
+/* Status counts now come from KEYS only (getAllKeys), never from reading
+   every tile blob: the old getAll() read ~280 MB of blobs on every load
+   (~6 s in the webview, main thread blocked — a Resume tap inside that
+   window could not even run), and the status only needs counts. Pack
+   bytes come from the pack meta record (written every 500 tiles and at
+   completion); drive bytes are estimated from the count, which is all
+   the sweep cap needs at load. */
+async function offlineRefreshStatus(knownKeys){
+  var keys = knownKeys || (OFFLINE.keysLoaded && OFFLINE.knownKeys ? Array.from(OFFLINE.knownKeys) : await offlineAllTileKeys());
+  var packN = 0;
+  for(var i = 0; i < keys.length; i++){ if(offlineIsPackKey(keys[i])) packN++; }
+  var driveN = keys.length - packN;
+  var packB = 0;
+  try{ var _pm = await offlineMetaGet("pack"); if(_pm && _pm.bytes) packB = _pm.bytes; }catch(e){}
+  if(!packB) packB = packN * OFFLINE.meanTileBytes;
+  var driveB = driveN * OFFLINE.meanTileBytes;
   OFFLINE.driveBytes = driveB;
   if(OFFLINE.running) return;
   /* Restore the resume mode after a reload: a paused update resumes as a
@@ -1566,12 +1641,20 @@ async function offlineRefreshStatus(){
   if(!navigator.onLine) offlineSetStatus("You're offline — showing saved map tiles. " + ($("offlineMapStatus") ? $("offlineMapStatus").textContent : ""));
 }
 /* Resume entry (nick, Dec 3 2026 — the stuck 30,689 / 37,830 download):
-   the old handler silently did nothing while a previous run was wedged
-   (OFFLINE.running stuck true, all 8 workers hung on fetches with no
-   timeout, and Pause could not interrupt a hung fetch). A tap now starts
-   normally when idle; when a run is stalled (no tile saved for 45 s) it
-   aborts the hung fetches and restarts from the saved tiles; when a run
-   is healthy it says so instead of dying silently. */
+   ROOT CAUSE of the dead tap after swiping the app closed (found by
+   repro, Dec 3 2026): it was not a stuck running flag — the tap DID
+   call startPack, but startPack's pre-flight read (getAllKeys) waited
+   seconds behind a non-stop stream of readwrite put transactions.
+   After a fresh load the per-session mem cache is empty, so every tile
+   the map painted fired a redundant fetch+put of a tile already stored
+   (and re-saved pack tiles as drive tiles). A Resume tap in that storm
+   looked dead. The fix: the known-keys set (loaded once at startup)
+   makes the map skip re-saving tiles it already has, refreshStatus
+   counts keys instead of reading every blob, and a drive put can never
+   demote a pack tile. A tap now starts normally when idle; when a run
+   is stalled (no tile saved for 45 s) it aborts the hung fetches and
+   restarts from the saved tiles; when a run is healthy it says so
+   instead of dying silently. */
 function offlineResumePack(){
   if(!OFFLINE.running){ offlineStartPack(null, OFFLINE.packComplete || OFFLINE.resumeForce); return; }
   var stalled = (Date.now() - (OFFLINE.lastTileAt || 0)) > 45000;
@@ -1587,7 +1670,15 @@ function offlineResumePack(){
   }, 400);
 }
 function offlineInit(){
-  offlineOpenDB().then(function(){ offlineRefreshStatus(); }).catch(function(){});
+  /* Load the known-keys set once, then count status from those same keys
+     (one keys-only read, no blob traffic) — the map's re-save guard and
+     the status both run off this set. */
+  offlineOpenDB().then(function(){
+    return offlineAllTileKeys().then(function(keys){
+      OFFLINE.knownKeys = new Set(keys); OFFLINE.keysLoaded = true;
+      return offlineRefreshStatus(keys);
+    }, function(){ return offlineRefreshStatus(); });
+  }).catch(function(){});
   var btn = $("offlineMapBtn");
   if(btn) btn.onclick = function(){ offlineResumePack(); }; // a complete pack updates fresh; a paused update resumes fresh; anything else skips saved tiles
   var pb = $("offlineMapPauseBtn");
@@ -4638,32 +4729,47 @@ function applyNavToggles(){
      there is no pill text to update here. settings.voice itself stays as
      the master switch the sheet's modes gate on. */
 }
-/* Compass/Recenter sit ON the map now (nick, Dec 3 2026) — they must never
-   cover the turn-by-turn UI. The banner and the route-options sheet vary
-   in height with their content, so the shift is measured live, not a
-   fixed pixel guess: compass slides below the banner while it is up,
-   recenter rides above the sheet while it is up. Called from renderTiles
-   (every re-render) and the teardown, so any state change re-measures. */
+/* Compass sits ON the map now (nick, Dec 3 2026) — it must never cover
+   the turn-by-turn UI. The banner varies in height with its content, so
+   the shift is measured live, not a fixed pixel guess: the dial slides
+   below the banner while it is up, using the banner's own offsetTop so
+   the full-screen safe-area offset is respected too. Recenter needs no
+   shifting any more: it lives in the right-side button stack, and the
+   route-options sheet stops 64px short of the right edge so the stack
+   never sits under it. Called from renderTiles (every re-render) and
+   the teardown, so any state change re-measures. */
 function updateMapBtnPositions(){
-  var box = $("navBox"); if(!box) return;
   var banner = $("dirBanner");
   var cb = $("compassMapBtn");
   if(cb){
-    if(banner && !banner.classList.contains("hidden")) cb.style.top = (banner.offsetHeight + 20) + "px";
+    if(banner && !banner.classList.contains("hidden")) cb.style.top = (banner.offsetTop + banner.offsetHeight + 10) + "px";
     else cb.style.top = "";
   }
-  var sheet = $("routeOptions");
-  var rb = $("recenterMapBtn");
-  if(rb){
-    if(sheet && !sheet.classList.contains("hidden")){
-      /* The sheet owns the bottom of the map: ride above it on the LEFT,
-         clear of the right-side button stack (which the raised button
-         would otherwise land on top of). */
-      rb.style.bottom = (sheet.offsetHeight + 20) + "px";
-      rb.style.left = "10px"; rb.style.right = "auto";
-    } else {
-      rb.style.bottom = ""; rb.style.left = ""; rb.style.right = "";
+  /* The stack is vertically centred by CSS, but the taller 5-button stack
+     (260px) reaches into the top-right badges in the short card-mode box
+     (miles badge ends ~133px down; centred stack top was ~131px). Nudge
+     it down just enough to clear any visible badge, and no lower than
+     the ETA pill allows; in full-screen the centred position already
+     clears everything, so the nudge is a no-op there. */
+  var box = $("navBox"), stack = $("navSideBtns");
+  if(box && stack){
+    var clearTop = 0;
+    ["speedBadge", "milesBadge"].forEach(function(id){
+      var el = $(id);
+      if(el && !el.classList.contains("hidden") && el.offsetHeight){
+        clearTop = Math.max(clearTop, el.offsetTop + el.offsetHeight + 8);
+      }
+    });
+    var clearBottom = box.offsetHeight;
+    var pill = $("etaPill");
+    if(pill && !pill.classList.contains("hidden") && pill.offsetHeight){
+      clearBottom = pill.offsetTop - 8;
     }
+    var h = stack.offsetHeight;
+    var top = Math.max(Math.round((box.offsetHeight - h) / 2), clearTop);
+    if(top + h > clearBottom) top = Math.max(clearTop, clearBottom - h);
+    stack.style.top = top + "px";
+    stack.style.transform = "none";
   }
 }
 function attachCompassListener(){
