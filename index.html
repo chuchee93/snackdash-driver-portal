@@ -3394,11 +3394,11 @@ function enterRouteOverview(){
 /* Full-screen navigator (nick, Dec 3 2026): pure in-page CSS/JS — the
    browser fullscreen API is blocked in the webview, so the navigator
    section itself goes fixed full-viewport and covers the rest of the
-   portal. Swipe down FROM the grabber handle, tap the grabber handle,
-   or tap the expand button again to return to the normal view. A swipe
-   starting anywhere else on the map never exits (nick, Dec 4 2026 — a
-   two-finger pinch-zoom-out used to close full screen). */
-var _fsSwipeStart = null;
+   portal. Tap the grabber handle, or tap the expand button again, to
+   return to the normal view. There is NO swipe-down-to-exit (nick,
+   Dec 4 2026 — "that swipe down to close is unnecessary because I can
+   just press the full screen button to exit out"), so a pinch-zoom-out
+   can never close full screen. */
 function setNavFullscreen(on){
   var sec = $("navSection"); if(!sec) return;
   sec.classList.toggle("navFullscreen", !!on);
@@ -3406,25 +3406,6 @@ function setNavFullscreen(on){
   var b = $("fsBtn");
   if(b){ b.innerHTML = on ? "&#x2715;" : "&#x26f6;"; b.title = on ? "Exit full screen" : "Full screen"; }
   scheduleRender(); // the map was laid out at card size — re-render at viewport size
-}
-/* Swipe down to exit full-screen (nick, Dec 4 2026): the gesture must
-   start ON the grabber handle itself — the bar is the whole hit area,
-   no generous touch area around it and no swipe-down-anywhere on the
-   map. A two-finger pinch-zoom-out starts on the map, so it can never
-   exit. A quick mostly-vertical downward flick from the handle exits;
-   a slow drag from the handle does not. The handle's pointerdown is
-   stopped from reaching the map's pan handler, so a handle swipe never
-   also pans the map. */
-function fsSwipeDown(e){
-  if(e.stopPropagation) e.stopPropagation();
-  if(!document.getElementById("navSection").classList.contains("navFullscreen")) return;
-  _fsSwipeStart = { x: e.clientX, y: e.clientY, t: Date.now() };
-}
-function fsSwipeUp(e){
-  if(!_fsSwipeStart) return;
-  var s = _fsSwipeStart; _fsSwipeStart = null;
-  var dy = e.clientY - s.y, dx = e.clientX - s.x, dt = Date.now() - s.t;
-  if(dy > 70 && Math.abs(dx) < 80 && dt < 700) setNavFullscreen(false);
 }
 function exitRouteOverview(){
   if(!nav.overview) return;
@@ -3487,12 +3468,7 @@ function addSwipeUp(el, fn){
   var ob = $("overviewBtn"); if(ob) ob.addEventListener("click", function(){ if(nav.overview) exitRouteOverview(); else enterRouteOverview(); });
   var fb = $("fsBtn"); if(fb) fb.addEventListener("click", function(){ setNavFullscreen(!document.getElementById("navSection").classList.contains("navFullscreen")); });
   var fh = $("navFsHandle");
-  if(fh){
-    fh.addEventListener("click", function(){ setNavFullscreen(false); });
-    fh.addEventListener("pointerdown", fsSwipeDown);
-    fh.addEventListener("pointerup", fsSwipeUp);
-    fh.addEventListener("pointercancel", function(){ _fsSwipeStart = null; });
-  }
+  if(fh) fh.addEventListener("click", function(){ setNavFullscreen(false); });
   var ct = $("chatToast"); if(ct) ct.addEventListener("click", function(){ openOrderChat(_chatToastOrderId); });
   var vb = $("voiceSheetBtn"); if(vb) vb.addEventListener("click", function(){ openNavSheet("voice"); });
   var rb = $("reportBtn"); if(rb) rb.addEventListener("click", function(){ openNavSheet("report"); });
