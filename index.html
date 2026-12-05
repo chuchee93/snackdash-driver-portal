@@ -1299,8 +1299,17 @@ function promoteNextQueued(){
   var orders = orderList();
   var active = orders.some(function(o){ return o.status === "pending" || o.status === "accepted"; });
   if(active) return;
-  var next = null;
-  for(var i = 0; i < orders.length; i++){ if(orders[i].status === "queued"){ next = orders[i]; break; } }
+  // Oldest first by creation time — NOT by order id: order ids are
+  // random (SD-XXXXXX), so key order is not placement order. createdAt
+  // is an ISO string on portal orders (or a number); parse both.
+  var next = null, nextAt = Infinity;
+  for(var i = 0; i < orders.length; i++){
+    if(orders[i].status !== "queued") continue;
+    var at = orders[i].createdAt;
+    var ms = (typeof at === "number") ? at : Date.parse(at || "");
+    if(!isFinite(ms)) ms = 0; // no usable timestamp — treat as oldest, never strand it
+    if(ms < nextAt || (ms === nextAt && next && (orders[i]._id || "") < (next._id || ""))){ next = orders[i]; nextAt = ms; }
+  }
   if(!next) return;
   var id = next._id || next.orderId;
   if(!id) return;
