@@ -4904,7 +4904,7 @@ function showAddItemBox(code, name, size){
         apiItem.store = apiStore; /* the worker requires store to match the target store */
         delete apiItem.addedAt;
         menuApiSyncAdd(apiStore, apiItem).then(function(r){
-          if(!r.ok) $("scanResult").innerHTML += '<p class="muted small">Central menu sync did not run — ' + (r.reason === "no-auth" ? "you are not signed in." : "sync failed.") + ' The item is still saved in the driver portal.</p>';
+          if(!r.ok) $("scanResult").innerHTML += '<p class="muted small">Customer portal sync did not run — ' + (r.reason === "no-auth" ? "you are not signed in." : "sync failed.") + ' The item is still saved in the driver portal.</p>';
         });
       }
     }).catch(function(e){ $("scanErr").textContent = "Add failed: " + e.message; });
