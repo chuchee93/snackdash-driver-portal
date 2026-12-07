@@ -8491,8 +8491,9 @@ function shopperSaveItemEdit(orderId, idx){
   var aisleChanged = newAisle !== aisleFor(it.name, it.id);
   if(!priceChanged && !aisleChanged){ openShopperList(orderId); return; }
   var saveJob;
-  if(p && p.chain === "gas" && prodId){
-    /* Gas is Firebase-only by design (same as the Menu-section edit). */
+  if(p && (p.chain === "gas" || p.cat === "gas") && prodId){
+    /* Gas is Firebase-only by design (same as the Menu-section edit).
+       Match on cat too — raw menu/added entries carry cat, not chain. */
     var gasPatch = { aisle: newAisle };
     if(newPrice != null) gasPatch.price = Math.round(newPrice*100)/100;
     saveJob = ref("snackdash-added-items/" + prodId).update(gasPatch).then(function(){ return { ok: true }; }).catch(function(e){ return { ok: false, reason: e && e.message ? e.message : "save failed" }; });
@@ -8501,7 +8502,11 @@ function shopperSaveItemEdit(orderId, idx){
     if(newPrice != null) updFF.price = Math.round(newPrice*100)/100;
     saveJob = menuApiSyncUpdates("fastfood", [updFF]);
   } else if(prodId){
-    var store = (p && p.chain === "foodlion") ? "foodlion" : "walmart";
+    /* v55 fix (harness-caught): resolve the store with menuApiStoreOf,
+       like the teach path does — the old code keyed off p.chain, which
+       Food Lion items don't carry, so a Food Lion edit was saved under
+       the "walmart" store. */
+    var store = menuApiStoreOf(p);
     var upd = { id: prodId };
     if(newPrice != null) upd.price = Math.round(newPrice*100)/100;
     upd.aisle = newAisle;
@@ -9580,6 +9585,7 @@ function init(){
   $("arrivedBtn").onclick = function(){
     if(nav.orderId){
       if(!arriveGateOpenFor(state.orders[nav.orderId])) return; // gated until within 500 ft (or a test order)
+      hideStopMarkPrompt(); // arrived at the store — the "Stop sign here?" question is answered, dismiss it
       updateOrder(nav.orderId, { deliveryStep: "arrived_at_store" }).then(function(){ flipLeg(); });
       show($("arrivedBtn"), false); show($("paidBtn"), paidGateOpenFor(state.orders[nav.orderId])); // pressed at once — don't wait for the Firebase echo or the geocode; "I've paid" only shows once everything is scanned
       speak("Arrived");
