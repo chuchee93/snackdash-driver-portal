@@ -34,7 +34,7 @@
       "cat": "foodlion",
       "name": "Seedless Green Grapes",
       "size": "apx 1/2 lb",
-      "price": 1,
+      "price": 1.2,
       "aisle": null,
       "aisleLabel": "Produce",
       "img": "https://i5.peapod.com/c/S9/S9AY8.jpg",
@@ -35752,7 +35752,6 @@
       "img": "https://i5.peapod.com/c/PO/POBFX.png",
       "sub": "drinks",
       "store": "foodlion",
-      "oos": true,
       "upc": "068274432279"
     },
     {
@@ -76456,7 +76455,8 @@
       "img": "https://i5.peapod.com/c/JY/JY5OU.png",
       "sub": "produce",
       "store": "foodlion",
-      "upc": "762357101990"
+      "upc": "762357101990",
+      "oos": true
     },
     {
       "id": "fl-evolution-fresh-organic-super-fruit-greens-cold-pressed-fruit-veg-smoothie",
@@ -98156,7 +98156,8 @@
       "img": "https://i5.peapod.com/c/K5/K5YTF.png",
       "sub": "candies",
       "store": "foodlion",
-      "upc": "071570022013"
+      "upc": "071570022013",
+      "oos": true
     },
     {
       "id": "fl-jolly-rancher-original-fruit-flavored-hard-candy",
@@ -118956,7 +118957,6 @@
       "img": "https://i5.peapod.com/c/PG/PGU9B.png",
       "sub": "drinks",
       "store": "foodlion",
-      "oos": true,
       "upc": "050000247318"
     },
     {
@@ -135949,7 +135949,8 @@
       "img": "https://i5.peapod.com/c/5M/5M4WO.png",
       "sub": "pantry",
       "store": "foodlion",
-      "upc": "850054108548"
+      "upc": "850054108548",
+      "oos": true
     },
     {
       "id": "fl-barebells-peanut-butter-20g-protein-bar",
@@ -207280,7 +207281,8 @@
       "img": "https://i5.peapod.com/c/KH/KHEN9.png",
       "sub": "pantry",
       "store": "foodlion",
-      "upc": "010900232739"
+      "upc": "010900232739",
+      "oos": true
     },
     {
       "id": "fl-reynolds-wrap-heavy-duty-aluminum-foil-12-inch-wide-2",
@@ -238129,7 +238131,8 @@
       "img": "https://i5.peapod.com/c/8M/8MM8B.png",
       "sub": "bakery",
       "store": "foodlion",
-      "upc": "074893000508"
+      "upc": "074893000508",
+      "oos": true
     },
     {
       "id": "fl-bass-farm-souse",
