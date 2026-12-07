@@ -909,7 +909,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v67 · Dec 7, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v68 · Dec 7, 2026</footer>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
     <div id="newOrderPopup" class="hidden">
       <div class="nop-offer" id="nopOffer">
@@ -936,14 +936,12 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
         <div class="nop-meta" id="dropoffPhotoMeta"></div>
         <p class="small" style="color:#c8d3e0;margin-top:8px">Take the delivery photo to finish this drop-off — no need to open the order card.</p>
         <button id="dropoffTakePhotoBtn" type="button" class="nop-accept cd-btn">📷 Take delivery photo</button>
-        <button id="dropoffNotYetBtn" type="button" class="nop-back">Not yet</button>
       </div>
       <div class="nop-confirm hidden" id="dropoffCompleteScreen">
         <div class="nop-confirm-q">Delivery photo saved ✓</div>
         <div class="nop-summary" id="dropoffSummary"></div>
         <button id="dropoffCompleteBtn" type="button" class="nop-accept cd-btn">Complete order</button>
         <button id="dropoffRetakeBtn" type="button" class="nop-back">Retake photo</button>
-        <button id="dropoffCloseBtn" type="button" class="nop-back">Close</button>
       </div>
     </div>
     <div id="drawerScrim" class="hidden"></div>
@@ -956,7 +954,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v67</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v68</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1013,7 +1011,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v67 · Dec 7, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v68 · Dec 7, 2026</p>
           </div>
         </div>
       </div>
@@ -1115,7 +1113,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v67 =================
+/* ================= Carolina Dasher Driver Portal — browser build v68 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -23221,7 +23219,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v67 · Dec 7, 2026";
+var BUILD_VERSION = "browser v68 · Dec 7, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -26524,7 +26522,13 @@ function initDropoffPopup(){
     show($("dropoffPopup"), false); // photo modal is z-100, under the z-300 popup — hide the popup while the camera is up; the save hook brings the Complete screen back
     openPhotoModal(id);
   });
-  $("dropoffNotYetBtn").addEventListener("click", function(){ hideDropoffPopup(); }); // dismiss — never completes, never re-fires (flag was set at fire time)
+  /* v68: the "Not yet" dismiss and the Complete-screen "Close" are GONE
+     (nick, Dec 7 2026) — same rule as the shopping menu: no menu closes
+     early on him. The photo screen's only way forward is Take delivery
+     photo (closing the camera without saving brings this screen back);
+     the Complete screen's only way forward is Complete order (Retake
+     just re-opens the camera). The popup never re-fires for the same
+     order — the once-per-order flag was set at fire time. */
   $("dropoffCompleteBtn").addEventListener("click", function(){
     var id = dropoffPopupOrderId; if(!id) return;
     hideDropoffPopup();
@@ -26535,7 +26539,6 @@ function initDropoffPopup(){
     show($("dropoffPopup"), false); // same camera hand-off as Take photo — the save hook brings the Complete screen back
     openPhotoModal(id);
   });
-  $("dropoffCloseBtn").addEventListener("click", function(){ hideDropoffPopup(); }); // close without completing — photo stays saved, order stays open
 }
 /* ---------- v64: smooth dot (nick, Dec 7 2026 — "the dot only updates
    once per second, it jumps; why isn't it real time like Apple Maps") ---
@@ -27162,6 +27165,8 @@ function wireSheet(kind, body){
   if(kind === "order"){
     bindOrderButtons(body);
     bindChat(body);
+    var bto = body.querySelector("#sheetBackToOrderBtn");
+    if(bto) bto.onclick = function(){ backToOrderView(); }; // v68: backup reopen — Order Details -> active order view
   }
   if(kind === "voice"){
     var modes = body.querySelectorAll("[data-vmode]");
@@ -31755,9 +31760,16 @@ function shopperItemCard(o, it, i){
 }
 function sheetShopperListHTML(){
   var o = shopperOrder();
-  if(!o) return '<div class="sheetTitle"><span>Shopping list</span><button type="button" id="sheetClose">Done</button></div><p class="muted">No active order.</p>';
+  /* v68: NO Done button on this sheet (nick, Dec 7 2026) — he pressed it
+     mid-shop on SD-9S77V8 and again on the 38-item SD-RGKYX6, and the
+     shopping menu vanished with no way back. The list stays open until
+     shopping is actually finished; the finish path is the "Orders are
+     separated" button below (gated on every item Found/Refunded). The
+     sheet can still be left via the sheet handle swipe, and Order
+     Details has a "Back to order" button to pull it back up. */
+  if(!o) return '<div class="sheetTitle"><span>Shopping list</span></div><p class="muted">No active order.</p>';
   var c = shopperCountsFor(o);
-  var h = '<div class="sheetTitle"><span>Shopping list</span><button type="button" id="sheetClose">Done</button></div>';
+  var h = '<div class="sheetTitle"><span>Shopping list</span></div>';
   h += '<div class="shopTabs"><button type="button" class="shopTab' + (shopperTab === "toshop" ? " sel" : "") + '" data-shop-tab="toshop">To shop (' + c.todo + ')</button><button type="button" class="shopTab' + (shopperTab === "done" ? " sel" : "") + '" data-shop-tab="done">Done (' + c.done + ')</button></div>';
   var groups = [], byKey = {};
   (o.items || []).forEach(function(it, i){
@@ -32480,7 +32492,46 @@ function renderHistory(){
     if(o.status === "declined" && (o.declineReason || o.reason)) h += '<p class="small muted">Reason: ' + esc(o.declineReason || o.reason) + '</p>';
     h += '</div>';
   });
+  if(done.length){
+    /* v68: Clear history (nick, Dec 7 2026) — a deliberate clear at the
+       bottom of the list. It is a .setRow so the v57 tap dispatcher
+       governs it: arm on pointerdown, fire on pointerup only if the
+       finger barely moved (< 8px), so a scroll drag past it never fires
+       it. Two-tap confirm on top (same pattern as Clear all reports).
+       The armed label survives a re-render (a state sync between the
+       two taps) via _clearHistoryArmedAt. */
+    var _armed68 = _clearHistoryArmedAt && (Date.now() - _clearHistoryArmedAt < 5000);
+    h += '<p class="muted small" id="historyClearMsg">' + (_armed68 ? "This removes every completed and declined order from this list. Active orders are untouched, and tax history is kept." : "") + '</p>';
+    h += '<button type="button" class="setRow" id="historyClearBtn"><span class="rowIco">🗑️</span><span>' + (_armed68 ? "Tap again to clear history" : "Clear history") + '</span></button>';
+  }
   el.innerHTML = h;
+  var _hcb = $("historyClearBtn");
+  if(_hcb) _hcb.onclick = function(){ clearHistory(); };
+}
+/* v68: Clear history (nick, Dec 7 2026). Two-tap confirm: the first tap
+   arms the button ("Tap again to clear history"), the second deletes
+   every FINISHED order (completed + declined) from the live order list.
+   Active orders (pending / accepted) are never touched. Tax history
+   (/snackdash-history) is a SEPARATE node and is never touched — the
+   money record survives; only the finished-order list is emptied. (The
+   existing Clear-all-declined button in the orders tab is declined-only;
+   this one clears the whole finished list from the history view.) */
+var _clearHistoryArmedAt = 0;
+function clearHistory(){
+  var btn = $("historyClearBtn"), msg = $("historyClearMsg");
+  var now = Date.now();
+  if(!_clearHistoryArmedAt || now - _clearHistoryArmedAt > 5000){
+    _clearHistoryArmedAt = now;
+    if(btn) btn.innerHTML = '<span class="rowIco">🗑️</span><span>Tap again to clear history</span>';
+    if(msg) msg.textContent = "This removes every completed and declined order from this list. Active orders are untouched, and tax history is kept.";
+    return;
+  }
+  _clearHistoryArmedAt = 0;
+  var ids = orderList().filter(function(o){ return o.status === "completed" || o.status === "declined"; }).map(function(o){ return o._id || o.orderId; });
+  if(!ids.length){ renderHistory(); return; }
+  Promise.all(ids.map(function(id){ return orderRef(id).remove(); }))
+    .then(function(){ renderHistory(); })
+    .catch(function(e){ alert("Clear failed: " + e.message); });
 }
 function renderEarnings(){
   var list = $("earnListView"), wk = $("earnWeekView"), dy = $("earnDayView");
@@ -32674,10 +32725,26 @@ function sheetChatHTML(){
   _sheetChatOrderId = o.orderId || o._id;
   return '<div class="sheetTitle"><span>Messages — ' + esc(o.orderId || o._id || "") + '</span><button type="button" id="sheetClose">Done</button></div>' + chatHtml(o);
 }
+/* v68: "Back to order" (nick, Dec 7 2026) — the backup reopen. Order
+   Details is read-only since v67, and nick got stuck there with no way
+   back to the shopping menu after the Done button closed it (SD-9S77V8,
+   then again on the 38-item SD-RGKYX6). This button sits at the bottom
+   of the Order Details screen and takes him straight back to the active
+   order view: the shopping list while shopping, the delivery view on the
+   delivery / paid leg. It works for any active (accepted) order — the
+   route is picked from the order's deliveryStep, never from one fixed
+   state. */
+function backToOrderView(){
+  var o = activeOrder(); if(!o) return;
+  var id = o._id || o.orderId;
+  if(o.deliveryStep === "paid" || o.deliveryStep === "on_the_way") openShopperDelivery(id);
+  else openShopperList(id);
+}
 function sheetOrderHTML(){
   var o = activeOrder();
   if(!o) return '<div class="sheetTitle"><span>Order</span><button type="button" id="sheetClose">Done</button></div><p class="muted">No active delivery right now.</p>';
-  return '<div class="sheetTitle"><span>Order ' + esc(o.orderId || o._id || "") + '</span><button type="button" id="sheetClose">Done</button></div>' + orderCard(o, true);
+  return '<div class="sheetTitle"><span>Order ' + esc(o.orderId || o._id || "") + '</span><button type="button" id="sheetClose">Done</button></div>' + orderCard(o, true)
+    + '<button type="button" class="sheetRow danger" id="sheetBackToOrderBtn"><span class="rowIco">🛒</span><span>Back to order<span class="rowSub">Reopen the shopping list / delivery view</span></span></button>';
 }
 function refreshOrderSheet(){
   if(navSheetKind !== "order") return;
@@ -32795,7 +32862,7 @@ function init(){
            still goes through the normal zone checks, so recenter and the
            rest keep firing by geometry exactly as before. */
         var _popBtns = ["nopAccept", "nopDeclinePill", "nopShopPill", "nopConfirmDecline", "nopBackToOffer",
-          "dropoffTakePhotoBtn", "dropoffNotYetBtn", "dropoffCompleteBtn", "dropoffRetakeBtn", "dropoffCloseBtn"]; // v67: the drop-off popup is the same z-300 sheet — its buttons need the same pass-through, or the dispatcher arms the map button geometrically beneath them and the echo swallow eats their click (caught by the v67 harness: "Not yet" silently did nothing)
+          "dropoffTakePhotoBtn", "dropoffCompleteBtn", "dropoffRetakeBtn"]; // v67: the drop-off popup is the same z-300 sheet — its buttons need the same pass-through, or the dispatcher arms the map button geometrically beneath them and the echo swallow eats their click (caught by the v67 harness: "Not yet" silently did nothing). v68: "Not yet" / "Close" are gone — the popup has no dismiss buttons now.
         for(i = 0; i < _popBtns.length; i++){
           var _pb = $(_popBtns[i]);
           if(!_pb || _pb.classList.contains("hidden")) continue;
