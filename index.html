@@ -194,7 +194,7 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
   --nav-dir-right:96px;
   --nav-sheet-right:64px;
   --nav-bar-right:68px;
-  --nav-update-top:64px;
+  --nav-update-top:50%;   /* v70 (nick, Dec 7 2026): the update pill moved from the top to vertical centre — 50% + translate(-50%,-50%) on #updatePill */
   --nav-speed-top-fs:33px;
   --nav-miles-top-fs:151px;
   --nav-chat-top-fs:95px;
@@ -571,9 +571,23 @@ footer{margin-top:28px;color:#999;font-size:12px;text-align:center}
    <button> targets and the pill is a div whose pointer events bubble
    straight to #navBox. */
 #lookingPill{position:absolute;left:50%;bottom:calc(var(--nav-clear-b) + var(--nav-pill-b));transform:translateX(-50%);z-index:var(--z-pill);display:flex;align-items:center;background:#111928;color:#fff;border:1px solid rgba(255,65,70,.85);border-radius:999px;padding:13px 16px;white-space:nowrap;max-width:calc(100vw - 110px);animation:lookingGlow 2s ease-in-out infinite}
+/* v70 order-arrival flash (nick, Dec 7 2026): the chime sometimes stays
+   silent on iOS when the AudioContext re-suspends after idle — this red
+   screen-edge border pulses WITH the chirp so an order can't be missed.
+   Fixed, pointer-events:none (never blocks a tap), same layer as the
+   offer popup (Z_OFFER) but placed before it in the DOM so the popup
+   paints above it. Shown by startNewOrderChirp, hidden by
+   stopNewOrderChirp — never lingers after the offer closes. */
+#orderFlash{position:fixed;inset:0;z-index:var(--z-offer);pointer-events:none;border:6px solid #DE0202;border-radius:18px;box-sizing:border-box;animation:orderFlashPulse 1s ease-in-out infinite}
+@keyframes orderFlashPulse{0%,100%{opacity:.25}50%{opacity:1}}
 /* v41 stale-build guard pill: only ever shown when a newer build is live
-   than the copy this phone is running. One tap reloads to the new build. */
-#updatePill{position:absolute;top:var(--nav-update-top);left:50%;transform:translateX(-50%);z-index:var(--z-nav-buttons);background:#01193D;color:#fff;border:1px solid #DE0202;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.45)}
+   than the copy this phone is running. One tap reloads to the new build.
+   v70 (nick, Dec 7 2026): sits at vertical centre now, not the top —
+   top:50% + translate(-50%,-50%) centres it both ways. Same navy pill,
+   same red border, same tap behaviour. Layer unchanged (Z_NAV_BUTTONS):
+   it floats above the map and below toasts/menus, and it is a <button>,
+   so the tap guard treats it like any other main-screen button. */
+#updatePill{position:absolute;top:var(--nav-update-top);left:50%;transform:translate(-50%,-50%);z-index:var(--z-nav-buttons);background:#01193D;color:#fff;border:1px solid #DE0202;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.45)}
 .lookingTxt{font-size:17px;font-weight:600;letter-spacing:.01em}
 .lookingDots{display:flex;align-items:center;margin-left:14px}
 .lookingDots span{width:8px;height:8px;border-radius:50%;background:#FF4146;margin-left:7px;animation:lookingDot .66s ease-in-out infinite}
@@ -909,7 +923,9 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v69 · Dec 7, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v70 · Dec 7, 2026</footer>
+    <!-- v70 order-arrival flash (nick, Dec 7 2026): the chime sometimes stays silent on iOS when the AudioContext re-suspends after idle — this red screen-edge border pulses WITH the chirp so an order can't be missed. pointer-events:none, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. -->
+    <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
     <div id="newOrderPopup" class="hidden">
       <div class="nop-offer" id="nopOffer">
@@ -954,7 +970,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v69</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v70</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -977,6 +993,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="setRow" id="setSoundsBtn"><span class="setIcon">🔊</span><span>Sounds<span class="rowSub">Voice controls — muted, alerts only, unmuted</span></span></button>
           <button type="button" class="setRow" id="setReportBtn"><span class="setIcon">!</span><span>Report<span class="rowSub">Hazards and road incidents</span></span></button>
           <button type="button" class="setRow" id="setGoAvailableBtn"><span class="setIcon">⏻</span><span><span id="setGoAvailableLabel">Go available</span><span class="rowSub" id="setGoAvailableSub">Back online — pill returns, ready for orders</span></span></button>
+          <button type="button" class="setRow hidden" id="setReturnToOrderBtn"><span class="setIcon">↩️</span><span>Return to order<span class="rowSub">Back to the active delivery — navigation, shopping list, or drop-off</span></span></button>
           <div id="cat-navigator-extra"></div>
         </div>
         <div class="settingsCat" id="cat-menu" hidden></div>
@@ -994,7 +1011,9 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
         </div>
         <div class="settingsCat" id="cat-money" hidden></div>
         <div class="settingsCat" id="cat-history" hidden></div>
-        <div class="settingsCat" id="cat-safety" hidden></div>
+        <div class="settingsCat" id="cat-safety" hidden>
+          <button type="button" class="setRow" id="setEnableSoundsBtn"><span class="setIcon">🔔</span><span>Tap to enable sounds<span class="rowSub">Wakes the audio up and plays the new-order chirp once</span></span></button>
+        </div>
         <div class="settingsCat" id="cat-account" hidden></div>
         <div class="settingsCat" id="cat-messages" hidden>
           <button type="button" class="setRow" id="setChatBgBtn"><span class="setIcon">🖼️</span><span>Chat background photo<span class="rowSub">Pick a photo — it shows behind the chat here and on the customer side</span></span></button>
@@ -1011,7 +1030,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v69 · Dec 7, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v70 · Dec 7, 2026</p>
           </div>
         </div>
       </div>
@@ -1113,7 +1132,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v69 =================
+/* ================= Carolina Dasher Driver Portal — browser build v70 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -23219,7 +23238,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v69 · Dec 7, 2026";
+var BUILD_VERSION = "browser v70 · Dec 7, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -23659,6 +23678,8 @@ function renderStatus(){
     var gavLab = $("setGoAvailableLabel"); if(gavLab) gavLab.textContent = (state.status === "available") ? "Go offline" : "Go available";
     var gavSub = $("setGoAvailableSub"); if(gavSub) gavSub.textContent = (state.status === "available") ? "Stop taking orders" : "Back online — pill returns, ready for orders";
   }
+  var rto = $("setReturnToOrderBtn"); // v70: only when an active order exists — hidden on an idle screen with nothing to return to
+  if(rto) show(rto, !!activeOrder());
   updateEarningsPill(); // the pill flips between "This week" and "This dash" with status
   updateLookingPill(); // the looking pill follows availability too
 }
@@ -24217,6 +24238,19 @@ function acceptAfterCapture(id, wasStripe){
   var finishAccept = function(){
     updateOrder(id, acceptUpdate).then(function(){
       return ref("snackdash-state").update({ status: "on_delivery", availability: false });
+    }).then(function(){
+      /* v70: the Navigator MUST open on accept (nick, Dec 7 2026 —
+         SD-G5Q27J: accepted after an update-pill reload, the screen
+         stayed on the map with no directions to the store). The old
+         path waited for the Firebase echo + a paymentConfirmed gate,
+         which never fired for test / Venmo orders (accept only sets
+         paymentConfirmed for Stripe captures). Start the navigator
+         explicitly right here, once the accept write has landed — no
+         echo wait, no payment gate. A nav failure must never surface
+         as an accept failure, so it is wrapped. The state listener
+         still re-syncs afterwards; updateNavigatorForOrders no-ops
+         while this navigator is already active for the order. */
+      try{ if(state.orders[id]) startNavigator(id); }catch(e){}
     }).catch(function(e){ alert("Accept failed: " + e.message); });
   };
   var applyOverride = function(ov){
@@ -26373,7 +26407,20 @@ function clearNavigatorUI(){
 }
 function updateNavigatorForOrders(){
   var a = activeOrder();
-  if(a && a.paymentConfirmed){
+  /* v70 (nick, Dec 7 2026 — SD-G5Q27J): navigation starts for ANY
+     accepted order, not only paymentConfirmed ones. The old gate
+     required paymentConfirmed, which accept only sets for Stripe
+     captures — so a test / Venmo order accepted after a reload sat
+     on the map with no directions until the separate Confirm-payment
+     tap. Payment confirmation is still recorded separately (the
+     confirmpay button / badge); only the navigation trigger changed.
+     This also covers the accept-before-load race (the echo brings
+     the order and navigation starts) and a reload with an already-
+     accepted order sitting there (refreshLiveStateFromServer calls
+     this on load). The hand-ended-route guard stays: a route ended
+     by hand is never auto-restarted by a state event — only an
+     explicit Return to order / accept restarts it. */
+  if(a){
     // Real orders carry no orderId field — the Firebase key is _id.
     // (Bare a.orderId was undefined, so startNavigator() early-returned
     // and the navigator never activated from a real order.)
@@ -30740,13 +30787,71 @@ function playNewOrderChirp(){
   beep(1568, .12, "triangle", .4*g, .13);
   beep(1975, .16, "triangle", .4*g, .26);
 }
+/* v70 chime diagnostics (nick, Dec 7 2026 — the chime sometimes never
+   starts on his iPhone): every order-arrival chime attempt is logged
+   here and to console, so a silent failure is visible instead of
+   invisible. window.__chimeLog holds the last 40 lines; the harness
+   reads it. */
+window.__chimeLog = [];
+function chimeLog(msg){
+  try{
+    var line = "[" + new Date().toISOString().slice(11, 19) + "] " + msg;
+    window.__chimeLog.push(line);
+    if(window.__chimeLog.length > 40) window.__chimeLog.shift();
+    console.log("[chime] " + msg);
+  }catch(e){}
+}
+var _chimeRetryTimer = null;
+function startChimeRetryLoop(){
+  /* v70 BULLETPROOF CHIME (nick, Dec 7 2026): iOS re-suspends the
+     AudioContext after idle, and a resume() call from a Firebase event
+     (not a user gesture) is ignored — so beep()'s own ~300ms retries
+     were not enough and the chirp stayed silent until he tapped
+     something. Front-load the attempts: every 500ms for up to 5s,
+     resume first, then play, and stop the moment a note actually lands
+     on a RUNNING context (__beepPlayed increased with __beepPlayedCtx
+     "running"). The regular 2.5s chirp interval keeps going for the
+     whole 60s offer window afterwards, so a late unlock still sounds.
+     Skipped entirely when voice is off / muted — silence is the setting
+     then, not a failure. */
+  try{
+    if(_chimeRetryTimer) clearInterval(_chimeRetryTimer);
+    if(!settings.voice || voiceMode() === "muted"){ chimeLog("muted — no retry loop"); return; }
+    var tries = 0;
+    var lastBeeps = window.__beepPlayed || 0;
+    chimeLog("order arrived — retry loop start (ctx=" + (audioCtx ? audioCtx.state : "none") + ", beeps=" + lastBeeps + ")");
+    _chimeRetryTimer = setInterval(function(){
+      try{
+        if((window.__beepPlayed || 0) > lastBeeps && window.__beepPlayedCtx === "running"){
+          clearInterval(_chimeRetryTimer); _chimeRetryTimer = null;
+          chimeLog("sounded (beeps=" + window.__beepPlayed + ") — loop stops");
+          return;
+        }
+        tries++;
+        if(tries > 10){
+          clearInterval(_chimeRetryTimer); _chimeRetryTimer = null;
+          chimeLog("gave up after 10 attempts (5s) — regular 2.5s chirp continues");
+          return;
+        }
+        lastBeeps = window.__beepPlayed || 0;
+        try{ audioWarmUp(); }catch(e){}
+        playNewOrderChirp();
+        chimeLog("attempt " + tries + " ctx=" + (audioCtx ? audioCtx.state : "none"));
+      }catch(e){}
+    }, 500);
+  }catch(e){}
+}
 function startNewOrderChirp(){
   stopNewOrderChirp();
+  var _fl = $("orderFlash"); if(_fl) show(_fl, true); // v70 visual backup: red screen-edge flash fires WITH the chirp
   playNewOrderChirp();
   _newOrderChirpTimer = setInterval(playNewOrderChirp, NEW_ORDER_CHIRP_MS);
+  startChimeRetryLoop();
 }
 function stopNewOrderChirp(){
   if(_newOrderChirpTimer){ clearInterval(_newOrderChirpTimer); _newOrderChirpTimer = null; }
+  if(_chimeRetryTimer){ clearInterval(_chimeRetryTimer); _chimeRetryTimer = null; }
+  var _fl = $("orderFlash"); if(_fl) show(_fl, false); // flash never lingers after the offer closes
 }
 function announceNewOrder(){
   /* Spoken ONCE when the popup appears, never repeated (the chirp is the
@@ -32761,12 +32866,24 @@ function sheetChatHTML(){
    order view: the shopping list while shopping, the delivery view on the
    delivery / paid leg. It works for any active (accepted) order — the
    route is picked from the order's deliveryStep, never from one fixed
-   state. */
+   state.
+   v70: the SAME routing now also serves the "Return to order" button in
+   the Navigator section of the sidebar (nick, Dec 7 2026 — the order
+   screen closed on him again and he had no way back). One routing
+   function, no second copy. Extended for the third stage: while still
+   navigating to the store (no deliveryStep yet) the order screen IS the
+   navigator map, so it closes every overlay and (re)starts the
+   navigator — an explicit return overrides a hand-ended route. The
+   settings view / drawer are closed first so the sheet or map never
+   sits behind the settings overlay (no-op when called from the Order
+   Details sheet). Never changes order state — navigation only. */
 function backToOrderView(){
   var o = activeOrder(); if(!o) return;
   var id = o._id || o.orderId;
+  closeSettingsView(); closeDrawer();
   if(o.deliveryStep === "paid" || o.deliveryStep === "on_the_way") openShopperDelivery(id);
-  else openShopperList(id);
+  else if(o.deliveryStep === "arrived_at_store") openShopperList(id);
+  else { closeNavSheet(); nav.routeEndedFor = null; try{ startNavigator(id); }catch(e){} }
 }
 function sheetOrderHTML(){
   var o = activeOrder();
@@ -33002,6 +33119,8 @@ function init(){
   var ssn = $("setSoundsBtn"); if(ssn) ssn.onclick = function(){ closeSettingsView(); openNavSheet("voice"); };
   var srp = $("setReportBtn"); if(srp) srp.onclick = function(){ closeSettingsView(); openNavSheet("report"); };
   var gav2 = $("setGoAvailableBtn"); if(gav2) gav2.onclick = function(){ closeSettingsView(); setStatus(state.status === "available" ? "offline" : "available"); }; // v69 availability toggle (nick, Dec 7 2026): one button under Navigator, flips both ways — replaces the sidebar Recenter row (the map crosshair recenter is untouched). Manual override, never gated on order state, one tap, no confirm.
+  var rto2 = $("setReturnToOrderBtn"); if(rto2) rto2.onclick = function(){ backToOrderView(); }; // v70 "Return to order" (nick, Dec 7 2026): persistent Navigator button — same routing as the v68 Order Details "Back to order", no second copy. One tap, no confirm, never changes order state.
+  var esb = $("setEnableSoundsBtn"); if(esb) esb.onclick = function(){ try{ audioWarmUp(); }catch(e){} playNewOrderChirp(); chimeLog("enable sounds tapped (ctx=" + (audioCtx ? audioCtx.state : "none") + ")"); }; // v70 "Tap to enable sounds" (nick, Dec 7 2026): Safety section — one tap wakes the AudioContext and plays the chirp once, so he hears it work. A tap IS a gesture, so it both unlocks audio and proves the chirp. Stays there to tap anytime sounds feel asleep. Settings stay open — the chime is audio-only, nothing to navigate to.
   var gob = $("goOnlineBtn"); if(gob) gob.onclick = function(){ setStatus("available"); };
   var qcb = $("quickChatBtn"); if(qcb) qcb.onclick = function(){ var ao = activeOrder(); var id = ao && (ao.orderId || ao._id); if(!id) return; openChatSheet(id); }; // v51: quick-access chat — opens the current order's chat (openChatSheet marks it seen)
   initShopperPhoto(); // v51: shelf / substitute / receipt photo modal
@@ -33293,7 +33412,7 @@ window.NAV_LAYOUT = {
     quickChatBtn:   {slot:"top-right",      anchor:"top var(--nav-safe-t)+95px fullscreen / 72px card; right 10px"},
     milesBadge:     {slot:"top-right",      anchor:"top var(--nav-safe-t)+151px fullscreen / 128px card; right 10px"},
     dirBanner:      {slot:"top-left",       anchor:"top var(--nav-safe-t)+12px fullscreen / 10px card; left 64px; right 96px"},
-    updatePill:     {slot:"top-center",     anchor:"top 64px; centred"},
+    updatePill:     {slot:"center",        anchor:"top 50%; centred vertically + horizontally (translate -50%,-50%); v70 moved from top 64px"},
     roadNamePill:   {slot:"map",            anchor:"positioned by JS at the road point; layer Z_PILL"},
     pinMenu:        {slot:"map",            anchor:"positioned by JS at the pin; layer Z_NAV_BUTTONS"},
     lookingPill:    {slot:"bottom-center",  anchor:"bottom calc(var(--nav-clear-b) + 16px); centred"},
