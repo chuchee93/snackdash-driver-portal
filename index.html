@@ -105,8 +105,13 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
    yielding to top-left below the hamburger while navigating; hamburger
    top-left; earnings pill top-center; speed badge top-right safe-top+33;
    miles badge safe-top+151; quick-chat safe-top+95; turn banner left 64
-   safe-top+12; looking pill / GO ONLINE bottom-center clear-b+16; recenter
-   bottom-left clear-b+10; shield bottom-right clear-b+10; Arrived/paid bar
+   safe-top+12; looking pill / GO ONLINE bottom-center clear-b+10
+   (v73: same line as the corners; v74: LOCKED to nick's 6:07 PM
+   screenshot — the 40px empty space below the row at clear-b 30 is the
+   anchor, and navGapLock() restores it if the layout ever tries to fill
+   the whole screen and collapse it); recenter bottom-left clear-b+10;
+   shield bottom-right clear-b+10 (glyph nudged 1px down inside its
+   circle, v74 — the box never moves); Arrived/paid bar
    clear-b+120; "Stop sign here?" card clear-b+500; ETA pill clear-b+8;
    route options clear-b+10; chat toast clear-b+124; update/blocked pills
    top 64.
@@ -179,7 +184,8 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
   --nav-gap:12px;
   --nav-edge:10px;
   --nav-corner-b:10px;   /* recenter / shield bottom offset above clear-b */
-  --nav-pill-b:10px;     /* looking pill / GO ONLINE bottom offset — v73: same line as the corner buttons (bottom-row alignment, nick Dec 7 2026) */
+  --nav-pill-b:10px;     /* looking pill / GO ONLINE bottom offset — v73: same line as the corner buttons (bottom-row alignment, nick Dec 7 2026). v74: LOCKED to nick's 6:07 PM screenshot — do not change; the gap below the row (clear-b + 10px = 40px at clear-b 30) is the anchor. */
+  --nav-vv-b:0px;        /* v74 bottom-row gap lock (nick, Dec 7 2026): live lift set by navGapLock() in relayoutNav — raises the bottom row by the shortfall when the visual gap below it collapses (layout trying to fill the whole screen). 0px = the anchored v73 geometry, byte-identical. Never negative. */
   --nav-bar-b:68px;     /* Arrived/paid bar bottom offset — v64: measured ETA pill is 48px tall at 390x844, so 8 + 48 + 12 = 68 puts a 12px gap to the ETA pill (was 120px: a 64px empty band) */
   --nav-stop-b:500px;    /* "Stop sign here?" card bottom offset */
   --nav-eta-b:8px;       /* ETA pill bottom offset */
@@ -613,7 +619,7 @@ footer{margin-top:28px;color:#999;font-size:12px;text-align:center}
 #earningsPill.online #earningsPillAmt{color:#4ade80}
 #earningsPill.online #earningsPillSub{color:#fff}
 #navSection.navFullscreen #earningsPill{top:calc(var(--nav-safe-t) + var(--nav-gap))}
-#goOnlineBtn{position:absolute;left:50%;bottom:calc(var(--nav-clear-b) + var(--nav-pill-b));transform:translateX(-50%);z-index:var(--z-nav-buttons);background:#DE0202;color:#fff;border:2px solid #fff;border-radius:999px;padding:11px 30px;font-size:18px;line-height:22px;font-weight:800;min-width:190px;box-shadow:0 4px 14px rgba(0,0,0,.5)} /* v73 bottom-row alignment (nick, Dec 7 2026): 11px padding + 22px line-height = 48px tall, exactly the recenter / shield height, so all three share one center (790) and one baseline (814) on the idle row. Was 14px padding / 53px tall, sitting 8.5px high. */
+#goOnlineBtn{position:absolute;left:50%;bottom:calc(var(--nav-clear-b) + var(--nav-pill-b) + var(--nav-vv-b,0px));transform:translateX(-50%);z-index:var(--z-nav-buttons);background:#DE0202;color:#fff;border:2px solid #fff;border-radius:999px;padding:11px 30px;font-size:18px;line-height:22px;font-weight:800;min-width:190px;box-shadow:0 4px 14px rgba(0,0,0,.5)} /* v73 bottom-row alignment (nick, Dec 7 2026): 11px padding + 22px line-height = 48px tall, exactly the recenter / shield height, so all three share one center (790) and one baseline (814) on the idle row. Was 14px padding / 53px tall, sitting 8.5px high. v74: + var(--nav-vv-b,0px) gap lock — 0px normally, lifts the row only if the visual gap collapses. */
 /* "Looking for offers" pill (nick, Dec 6 2026) — live DOM, not his GIF.
    Bottom-center, the same slot the GO ONLINE button vacates once he is
    online. Dark navy #111928, white text, three red dots in a staggered
@@ -627,7 +633,7 @@ footer{margin-top:28px;color:#999;font-size:12px;text-align:center}
    map panning or taps, because the map's pan handler only excludes
    <button> targets and the pill is a div whose pointer events bubble
    straight to #navBox. */
-#lookingPill{position:absolute;left:50%;bottom:calc(var(--nav-clear-b) + var(--nav-pill-b));transform:translateX(-50%);z-index:var(--z-pill);display:flex;align-items:center;background:#111928;color:#fff;border:1px solid rgba(255,65,70,.85);border-radius:999px;padding:13px 16px;white-space:nowrap;max-width:calc(100vw - 110px);animation:lookingGlow 2s ease-in-out infinite}
+#lookingPill{position:absolute;left:50%;bottom:calc(var(--nav-clear-b) + var(--nav-pill-b) + var(--nav-vv-b,0px));transform:translateX(-50%);z-index:var(--z-pill);display:flex;align-items:center;background:#111928;color:#fff;border:1px solid rgba(255,65,70,.85);border-radius:999px;padding:13px 16px;white-space:nowrap;max-width:calc(100vw - 110px);animation:lookingGlow 2s ease-in-out infinite} /* v74: + var(--nav-vv-b,0px) gap lock (see #goOnlineBtn). */
 /* v73 order-arrival flash (nick, Dec 7 2026 — restyled): the chime
    sometimes stays silent on iOS when the AudioContext re-suspends
    after idle — this red screen-edge border pulses WITH the chirp so an
@@ -677,8 +683,15 @@ body.flash-on #navSheet{top:6px;left:6px;right:6px;bottom:6px;max-height:none;bo
    old spot), looking pill stays bottom-center. The v41 24px-gap stack is
    retired: recenter and shield are on opposite corners now, so a tap aimed
    at one can no longer clip the other. */
-#recenterBtn{left:var(--nav-edge);bottom:calc(var(--nav-clear-b) + var(--nav-corner-b))}
-#safetyQuickBtn{right:var(--nav-edge);bottom:calc(var(--nav-clear-b) + var(--nav-corner-b));background:#DE0202;border-color:#DE0202}
+#recenterBtn{left:var(--nav-edge);bottom:calc(var(--nav-clear-b) + var(--nav-corner-b) + var(--nav-vv-b,0px))} /* v74: + var(--nav-vv-b,0px) gap lock (see #goOnlineBtn). */
+#safetyQuickBtn{right:var(--nav-edge);bottom:calc(var(--nav-clear-b) + var(--nav-corner-b) + var(--nav-vv-b,0px));background:#DE0202;border-color:#DE0202} /* v74: + var(--nav-vv-b,0px) gap lock (see #goOnlineBtn). */
+/* v74 (nick, Dec 7 2026): the shield GLYPH sits ~1px high in its circle
+   next to the recenter crosshair and the pill text (measured from his
+   6:07 PM screenshot: glyph centres 748.8 pill text / 750.3 shield /
+   751.2 crosshair). The button BOX is already aligned (v73) and never
+   moves — only the glyph drops 1px inside it, so the anchor, the gap
+   and the tap target are untouched. */
+.shieldGlyph{display:inline-block;transform:translateY(1px)}
 /* Tap targets (nick, Dec 6 2026): the small round map buttons get an
    invisible 12px ring around them, so a tap lands even if a finger is a
    little off the picture — the ring is part of the button, so it fires the
@@ -906,7 +919,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
         <div id="lookingPill" class="hidden" aria-live="polite"><span class="lookingTxt">Looking for offers</span><span class="lookingDots"><span></span><span></span><span></span></span></div>
         <button id="updatePill" type="button" class="hidden" title="Reload to the newest driver build">New driver update ready — tap to reload</button>
         <button id="recenterBtn" type="button" title="Recenter">&#x2316;</button>
-        <button id="safetyQuickBtn" type="button" title="Safety">&#x1f6e1;</button>
+        <button id="safetyQuickBtn" type="button" title="Safety"><span class="shieldGlyph">&#x1f6e1;</span></button>
         <button id="compassMapBtn" type="button" title="Compass: off"><span class="cDial" id="compassMapDial"><span class="cTick" style="--a:0deg"></span><span class="cTick" style="--a:30deg"></span><span class="cTick" style="--a:60deg"></span><span class="cTick" style="--a:90deg"></span><span class="cTick" style="--a:120deg"></span><span class="cTick" style="--a:150deg"></span><span class="cTick" style="--a:180deg"></span><span class="cTick" style="--a:210deg"></span><span class="cTick" style="--a:240deg"></span><span class="cTick" style="--a:270deg"></span><span class="cTick" style="--a:300deg"></span><span class="cTick" style="--a:330deg"></span><span class="cLetter cN" style="--a:0deg">N</span><span class="cLetter" style="--a:90deg">E</span><span class="cLetter" style="--a:180deg">S</span><span class="cLetter" style="--a:270deg">W</span></span></button>
         <div id="roadNamePill" class="hidden"></div>
         <div id="routeOptions" class="hidden"></div>
@@ -1009,7 +1022,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v73 · Dec 7, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v74 · Dec 7, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1056,7 +1069,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v73</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v74</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1116,7 +1129,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v73 · Dec 7, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v74 · Dec 7, 2026</p>
           </div>
         </div>
       </div>
@@ -1218,7 +1231,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v73 =================
+/* ================= Carolina Dasher Driver Portal — browser build v74 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -23324,7 +23337,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v73 · Dec 7, 2026";
+var BUILD_VERSION = "browser v74 · Dec 7, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -33751,10 +33764,10 @@ window.NAV_LAYOUT = {
     updatePill:     {slot:"center",        anchor:"top 50%; centred vertically + horizontally (translate -50%,-50%); v70 moved from top 64px"},
     roadNamePill:   {slot:"map",            anchor:"positioned by JS at the road point; layer Z_PILL"},
     pinMenu:        {slot:"map",            anchor:"positioned by JS at the pin; layer Z_NAV_BUTTONS"},
-    lookingPill:    {slot:"bottom-center",  anchor:"bottom calc(var(--nav-clear-b) + 16px); centred"},
-    goOnlineBtn:    {slot:"bottom-center",  anchor:"bottom calc(var(--nav-clear-b) + 16px); centred"},
-    recenterBtn:    {slot:"bottom-left",    anchor:"bottom calc(var(--nav-clear-b) + 10px); left 10px"},
-    safetyQuickBtn: {slot:"bottom-right",   anchor:"bottom calc(var(--nav-clear-b) + 10px); right 10px"},
+    lookingPill:    {slot:"bottom-center",  anchor:"bottom calc(var(--nav-clear-b) + 10px + var(--nav-vv-b,0px)); centred — v74: locked to the 6:07 PM screenshot (gap 40px at clear-b 30)"},
+    goOnlineBtn:    {slot:"bottom-center",  anchor:"bottom calc(var(--nav-clear-b) + 10px + var(--nav-vv-b,0px)); centred — v74: locked to the 6:07 PM screenshot (gap 40px at clear-b 30)"},
+    recenterBtn:    {slot:"bottom-left",    anchor:"bottom calc(var(--nav-clear-b) + 10px + var(--nav-vv-b,0px)); left 10px"},
+    safetyQuickBtn: {slot:"bottom-right",   anchor:"bottom calc(var(--nav-clear-b) + 10px + var(--nav-vv-b,0px)); right 10px — glyph nudged 1px down inside its circle (v74), box never moves"},
     navButtons:     {slot:"bottom",         anchor:"bottom calc(var(--nav-clear-b) + 68px); centred (left 50% + translateX(-50%), width 100% - 78px; v64: was left 10px / right 68px, 29px off-centre, and 120px up, a 64px gap to the ETA pill)"},
     stopMarkPrompt: {slot:"upper-middle",   anchor:"bottom calc(var(--nav-clear-b) + 500px); centred"},
     etaPill:        {slot:"bottom-center",  anchor:"bottom calc(var(--nav-clear-b) + 8px); centred"},
@@ -33867,6 +33880,51 @@ function updateMapBtnPositions(){
    override back to plain 100dvh. */
 window.__navRelayoutCount = 0;
 var _relayoutTimer = null;
+/* ---------- v74 bottom-row gap lock (nick, Dec 7 2026) ----------
+   The 6:07 PM screenshot is the reference: the bottom empty space below
+   the row (~40px at clear-b 30 + offset 10) is INTENTIONAL — it is what
+   keeps the row anchored. When the layout tries to fill the whole screen
+   the gap collapses to zero and the buttons get chopped / taps shift
+   (v61 fixed the visualViewport.offsetTop case by resizing navBox, but
+   any other viewport divergence — a stale height override, a toolbar
+   change no trigger catches, a zoom state — can still collapse it).
+   This lock measures the LIVE visual gap below the visible bottom-row
+   pill (looking pill or GO ONLINE, whichever is showing) on every
+   relayoutNav run and, if it is smaller than the anchored gap, lifts
+   the whole row by the shortfall via --nav-vv-b so the gap is restored.
+   The anchored gap is read from the pill's own resolved bottom offset
+   (clear-b + pill-b, with the current lift subtracted back out), so it
+   needs no @property support and no hardcoded clear-b. It never pushes
+   the row DOWN (clamped at 0, and 0 = byte-identical to v73), never
+   moves it when the gap is already correct, and is capped at 120px so
+   a bad read can never fling the row. The row's boxes, the anchor and
+   every tap target are untouched — only the lift varies. */
+function navGapLock(){
+  try{
+    var pill = null;
+    var lp = document.getElementById("lookingPill");
+    var go = document.getElementById("goOnlineBtn");
+    if(lp && !lp.classList.contains("hidden")) pill = lp;
+    else if(go && !go.classList.contains("hidden")) pill = go;
+    if(!pill) return;
+    var r = pill.getBoundingClientRect();
+    if(!r || r.height <= 0) return;
+    var cs = window.getComputedStyle(pill);
+    var authoredBottom = parseFloat(cs.bottom) || 0; /* resolved calc: clear-b + pill-b + current lift */
+    var root = document.documentElement;
+    var cur = parseFloat(window.getComputedStyle(root).getPropertyValue("--nav-vv-b")) || 0;
+    var anchoredGap = authoredBottom - cur; /* the gap with the lift at 0: clear-b + pill-b */
+    if(!(anchoredGap > 0)) return;
+    var measured = window.innerHeight - r.bottom;
+    var next = cur + (anchoredGap - measured);
+    if(next < 0) next = 0;
+    if(next > 120) next = 120;
+    if(Math.abs(next - cur) >= 0.5){
+      root.style.setProperty("--nav-vv-b", next.toFixed(1) + "px");
+      void pill.offsetHeight; /* reflow so auditButtons measures the corrected rects */
+    }
+  }catch(e){}
+}
 function relayoutNav(reason){
   var box = null;
   try{
@@ -33904,6 +33962,7 @@ function relayoutNav(reason){
       }catch(e2){}
     })();
     if(box) void box.offsetHeight; // force a reflow (see the note above)
+    navGapLock(); // v74: restore the anchored bottom gap if the layout collapsed it
     if(typeof scheduleRender === "function") scheduleRender();
     if(typeof auditButtons === "function") auditButtons();
   }catch(e){}
