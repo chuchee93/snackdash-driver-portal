@@ -893,7 +893,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v65 · Dec 7, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v66 · Dec 7, 2026</footer>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
     <div id="newOrderPopup" class="hidden">
       <div class="nop-offer" id="nopOffer">
@@ -920,7 +920,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v65</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v66</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -975,7 +975,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v65 · Dec 7, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v66 · Dec 7, 2026</p>
           </div>
         </div>
       </div>
@@ -1077,7 +1077,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v65 =================
+/* ================= Carolina Dasher Driver Portal — browser build v66 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -23183,7 +23183,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v65 · Dec 7, 2026";
+var BUILD_VERSION = "browser v66 · Dec 7, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -23838,31 +23838,41 @@ function sectionFor(itemName, itemId){
 }
 function renderOrders(){
   var list = $("ordersList"); if(!list) return;
-  // Preserve a chat draft + focus across the rebuild (the list HTML is
-  // replaced wholesale, so an in-progress message would otherwise vanish).
-  var focusId = null, focusSel = null;
-  var ae = document.activeElement;
-  if(ae && ae.getAttribute && ae.getAttribute("data-chat-input")){
-    focusId = ae.getAttribute("data-chat-input");
-    try{ focusSel = ae.selectionStart; }catch(e){ focusSel = null; }
-    chatDrafts[focusId] = ae.value;
-  }
+  /* v66 (nick, Dec 7 2026 — PROVED on his iPhone, order SD-GJZX33):
+     typing in a chat came out SCRAMBLED in the order-sheet input and
+     VANISHED in the Messages-sheet input. v65 "fixed" this by saving
+     the focused input node and re-attaching it after the innerHTML
+     rebuild — node identity survived in headless Chromium, but on a
+     real iPhone detaching a focused input tears down the keyboard's
+     editing session, so keystrokes during/after the swap land garbled
+     or in a detached node the driver can't see. The 5-second
+     driver-location writes fire this rebuild constantly during a
+     delivery, so it broke mid-sentence. THE RULE NOW: never rebuild a
+     container that holds a focused chat input, and never detach /
+     re-attach a focused input at all. While he is typing in ANY chat
+     (focused input, or a dictation/IME composition in progress), skip
+     this rebuild entirely for this cycle — the card goes stale for a
+     few seconds at most (the next Firebase event rebuilds it once he
+     blurs), and new messages still paint live through paintChatMsgs,
+     which only touches the message list and never the input. Drafts
+     survive as TEXT in chatDrafts (restored by bindChat), not through
+     node preservation. */
+  var _ae66 = document.activeElement;
+  var _composing66 = !!(_ae66 && _ae66.getAttribute && _ae66.getAttribute("data-chat-input"));
+  if(!_composing66){ for(var _ck66 in chatComposing){ if(chatComposing[_ck66]){ _composing66 = true; break; } } }
+  if(_composing66){ syncChatSubs(); updateQuickChatBtn(); return; }
   // Preserve each chat's scroll spot across the rebuild (the list HTML is
   // replaced wholesale, so a fresh .chatMsgs node would otherwise read
   // scrollTop 0 and sit at the TOP — the 2026-12-02 bounce-to-top bug).
   // Pinned chats come back pinned to the newest message; a chat the user
   // scrolled up in comes back at the same distance from the bottom.
-  // v65: ALSO preserve the chat input NODES themselves (same rebuild).
-  // The old code only saved the draft text + focus and recreated the
-  // element — that killed iOS dictation (tied to the exact element) and
-  // jumped the scroll. The kept nodes are re-attached after the rebuild
-  // below, so the element the driver is typing / dictating into never
-  // changes identity.
-  var keptChatInputs = {};
+  /* v66: drafts are saved as TEXT only (chatDrafts) — the v65 kept-node
+     re-attach is gone (see the guard above: detaching a focused input
+     breaks the iOS keyboard session, and node preservation cannot fix
+     that). bindChat restores the draft into the fresh input. */
   list.querySelectorAll("[data-chat-input]").forEach(function(inp){
     var _cid = inp.getAttribute("data-chat-input");
     chatDrafts[_cid] = inp.value;
-    keptChatInputs[_cid] = inp;
   });
   list.querySelectorAll("[data-chat-msgs]").forEach(function(box){
     var id = box.getAttribute("data-chat-msgs");
@@ -23911,17 +23921,8 @@ function renderOrders(){
   list.innerHTML = html;
   bindOrderButtons();
   bindChat();
-  /* v65: put the ORIGINAL chat inputs back in place of the fresh nodes
-     bindChat just wired. The kept nodes carry the live draft, their
-     handlers (bound by an earlier bindChat, still on the node), and any
-     in-progress iOS dictation session — a fresh node would have none of
-     those. The fresh Send buttons stay (they are separate nodes, bound
-     fresh above). */
-  Object.keys(keptChatInputs).forEach(function(cid){
-    var fresh = list.querySelector('[data-chat-input="' + cid + '"]');
-    var kept = keptChatInputs[cid];
-    if(fresh && kept && fresh !== kept && fresh.parentNode) fresh.parentNode.replaceChild(kept, fresh);
-  });
+  /* v66: no node re-attach here anymore — see the guard at the top. The
+     fresh inputs bindChat just wired carry the draft from chatDrafts. */
   updateQuickChatBtn(); // quick-chat button follows the active order (v51)
   refreshOrderSheet(); // the order sheet shows a live copy — refresh it when the list rebuilds (v38)
   // Restore each chat's scroll spot on its fresh node (see the capture
@@ -23949,13 +23950,9 @@ function renderOrders(){
     }
   });
   syncChatSubs();
-  if(focusId){
-    var inp = list.querySelector('[data-chat-input="' + focusId + '"]');
-    if(inp && document.activeElement !== inp){
-      try{ inp.focus({ preventScroll: true }); }catch(e){ inp.focus(); } // v65: preventScroll — restoring focus must never move the page scroll
-      try{ var p = (focusSel == null ? inp.value.length : focusSel); inp.setSelectionRange(p, p); }catch(e){}
-    }
-  }
+  /* v66: no focus restore here anymore — a rebuild never runs while a
+     chat input is focused (see the guard at the top), so there is
+     nothing to restore. */
 }
 /* Receipt line (nick, Dec 4 2026): masked receipt only — last 4
    + expiry for cards, Cash App Pay for Cash App. Never a full
@@ -26741,6 +26738,16 @@ var navSheetKind = null;
 function openNavSheet(kind){
   navSheetKind = kind;
   var sheet = $("navSheet");
+  /* v66: never destroy a focused input by rebuilding the sheet under
+     it — on iOS that tears down the keyboard session and the next
+     focus lands in a zombie state (nick's phone, SD-GJZX33: the
+     Messages-sheet input stayed empty while "Test" showed in the
+     keyboard's autocomplete bar). Blur first so iOS tears the session
+     down cleanly, then rebuild; the chat sheet re-focuses its fresh
+     input 350ms later (wireSheet). Only the sheet's own focus is
+     blurred — a chat input in the orders list keeps its keyboard. */
+  var _ae66 = document.activeElement;
+  if(_ae66 && _ae66.blur && sheet.contains(_ae66)){ try{ _ae66.blur(); }catch(e){} }
   sheet.innerHTML = '<div class="sheetHandle" id="sheetHandle"></div><div class="sheetBody" id="sheetBody"></div>';
   var body = $("sheetBody");
   if(kind === "route") body.innerHTML = sheetRouteHTML();
@@ -26769,6 +26776,11 @@ function openNavSheet(kind){
   updateQuickChatBtn(); // the quick-chat button hides while any sheet is open (incl. the chat sheet) and returns when it closes
 }
 function closeNavSheet(){
+  /* v66: same rule as openNavSheet — blur a focused input inside the
+     sheet before wiping its DOM, so iOS tears the keyboard session
+     down cleanly instead of losing it to a removal. */
+  var _ae66 = document.activeElement;
+  if(_ae66 && _ae66.blur){ var _sh66 = $("navSheet"); if(_sh66 && _sh66.contains(_ae66)){ try{ _ae66.blur(); }catch(e){} } }
   navSheetKind = null;
   _clearReportsArmedAt = 0; // a half-armed Clear-all never survives the sheet closing
   show($("navScrim"), false);
@@ -30022,7 +30034,19 @@ var chatScrollTop = {}; // orderId -> exact scrollTop captured before a rebuild 
    in iOS Safari): the ORIGINAL input node is preserved across rebuilds
    (see renderOrders / refreshOrderSheet), and while it is focused or a
    composition is in progress the message list is never auto-scrolled and
-   the page scroll is never moved. chatComposing tracks that state. */
+   the page scroll is never moved. chatComposing tracks that state.
+   v66 (nick, Dec 7 2026 — PROVED on his iPhone, order SD-GJZX33): the
+   v65 node-preservation did NOT hold on a real iPhone. Typing came out
+   SCRAMBLED in the order-sheet input and VANISHED in the Messages-sheet
+   input (keyboard autocomplete showed the word, the input stayed
+   empty). Detaching a focused input — even to re-attach the SAME node
+   a moment later — tears down iOS's keyboard editing session, and no
+   headless check of node identity can catch that. v66 therefore never
+   rebuilds a container holding a focused chat input (renderOrders /
+   refreshOrderSheet skip the cycle while composing) and never
+   detaches/re-attaches a focused input at all; sheet switches blur
+   first (openNavSheet / closeNavSheet) so the session ends cleanly
+   before the DOM is rebuilt. Drafts survive as TEXT in chatDrafts. */
 var chatComposing = {}; // orderId -> true while the chat input is focused or a dictation/IME composition is in progress
 function chatIsComposing(id){
   if(chatComposing[id]) return true;
@@ -32443,20 +32467,23 @@ function refreshOrderSheet(){
   var o = activeOrder();
   if(!o){ closeNavSheet(); return; }
   var body = $("sheetBody"); if(!body) return;
-  /* v65: same input-stability rule as renderOrders — the order sheet
-     holds a second copy of this order's chat, and refreshOrderSheet runs
-     on every list rebuild. Preserve that input's node (and focus) across
-     the sheet rebuild, or dictation in the sheet dies the same way. */
-  var _keptInp = null, _keptId = null, _wasFocused = false;
+  /* v66: same rule as renderOrders — never rebuild the sheet while its
+     chat input is focused (or a dictation/IME composition is in
+     progress for this order). The v65 detach/re-attach broke the iOS
+     keyboard session on nick's phone (SD-GJZX33: scrambled input).
+     Skip this cycle; the next renderOrders after he blurs refreshes
+     it. New messages still paint live through paintChatMsgs. */
+  var _ae66 = document.activeElement;
+  var _composing66 = !!(_ae66 && _ae66.getAttribute && _ae66.getAttribute("data-chat-input"));
+  if(!_composing66 && chatComposing[o.orderId || o._id]) _composing66 = true;
+  if(_composing66) return;
+  /* v66: drafts are saved as TEXT only — the v65 kept-node re-attach is
+     gone (see the guard above). bindChat restores the draft into the
+     fresh input. */
   var _oldInp = body.querySelector("[data-chat-input]");
-  if(_oldInp){ _keptId = _oldInp.getAttribute("data-chat-input"); chatDrafts[_keptId] = _oldInp.value; _keptInp = _oldInp; _wasFocused = (document.activeElement === _oldInp); }
+  if(_oldInp) chatDrafts[_oldInp.getAttribute("data-chat-input")] = _oldInp.value;
   body.innerHTML = sheetOrderHTML();
   wireSheet("order", body);
-  if(_keptInp){
-    var _fresh = body.querySelector('[data-chat-input="' + _keptId + '"]');
-    if(_fresh && _fresh !== _keptInp && _fresh.parentNode) _fresh.parentNode.replaceChild(_keptInp, _fresh);
-    if(_wasFocused){ try{ _keptInp.focus({ preventScroll: true }); }catch(e){ _keptInp.focus(); } }
-  }
 }
 
 /* ---------- wiring ---------- */
