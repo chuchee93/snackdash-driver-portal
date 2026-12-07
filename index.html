@@ -893,7 +893,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v64 · Dec 7, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v65 · Dec 7, 2026</footer>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
     <div id="newOrderPopup" class="hidden">
       <div class="nop-offer" id="nopOffer">
@@ -920,7 +920,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v64</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v65</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -975,7 +975,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v64 · Dec 7, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v65 · Dec 7, 2026</p>
           </div>
         </div>
       </div>
@@ -996,6 +996,17 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
         <button class="secondary" id="scanCloseBtn">Close scanner</button>
       </div>
       <div id="scanResult"></div>
+      <!-- v65 DoorDash scan confirm (nick, Dec 7 2026): the scanner ends
+           with DoorDash's two-button bottom sheet — red "Barcode was
+           scanned" confirms the barcode that just scanned and goes back
+           to the shopping list, dark "Can't scan barcode" falls back to
+           the item's manual options (Mark found / Out of stock) instead
+           of stranding him. Neither button touches the scan/auto-link
+           flow — a scan already counted stays counted. -->
+      <div class="row" id="scanConfirmRow" style="margin-top:12px">
+        <button id="scanConfirmedBtn" style="flex:1;background:#DE0202;color:#fff;font-weight:800;font-size:16px;padding:14px 8px">Barcode was scanned</button>
+        <button class="secondary" id="scanCantBtn" style="flex:1;font-size:16px;padding:14px 8px">Can't scan barcode</button>
+      </div>
       <div id="teachBox" class="hidden" style="margin-top:12px">
         <h3>Teach / link barcode</h3>
         <p class="small muted">No match for this barcode. Link it to a menu item, or add it as a new item.</p>
@@ -1066,7 +1077,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v64 =================
+/* ================= Carolina Dasher Driver Portal — browser build v65 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -23172,7 +23183,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v64 · Dec 7, 2026";
+var BUILD_VERSION = "browser v65 · Dec 7, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -23814,6 +23825,17 @@ function aisleFor(itemName, itemId){
   if(p && p.aisle != null) return p.aisle;
   return null;
 }
+/* v65: section label for the shopping list (DoorDash groups by location).
+   Only ~80 of ~21k menu items carry a numeric aisle; the section
+   (aisleLabel: Meat, Beverages, Produce…) is the location signal that
+   actually exists, so the list groups by aisle number when it has one
+   and by section otherwise — never "No aisle listed" for an item whose
+   section is known. */
+function sectionFor(itemName, itemId){
+  var p = null; PRODUCTS.forEach(function(x){ if(x.id === itemId) p = x; });
+  if(p && p.aisleLabel) return p.aisleLabel;
+  return null;
+}
 function renderOrders(){
   var list = $("ordersList"); if(!list) return;
   // Preserve a chat draft + focus across the rebuild (the list HTML is
@@ -23830,10 +23852,23 @@ function renderOrders(){
   // scrollTop 0 and sit at the TOP — the 2026-12-02 bounce-to-top bug).
   // Pinned chats come back pinned to the newest message; a chat the user
   // scrolled up in comes back at the same distance from the bottom.
+  // v65: ALSO preserve the chat input NODES themselves (same rebuild).
+  // The old code only saved the draft text + focus and recreated the
+  // element — that killed iOS dictation (tied to the exact element) and
+  // jumped the scroll. The kept nodes are re-attached after the rebuild
+  // below, so the element the driver is typing / dictating into never
+  // changes identity.
+  var keptChatInputs = {};
+  list.querySelectorAll("[data-chat-input]").forEach(function(inp){
+    var _cid = inp.getAttribute("data-chat-input");
+    chatDrafts[_cid] = inp.value;
+    keptChatInputs[_cid] = inp;
+  });
   list.querySelectorAll("[data-chat-msgs]").forEach(function(box){
     var id = box.getAttribute("data-chat-msgs");
     chatStick[id] = (box.scrollHeight - box.scrollTop - box.clientHeight) < 60;
     chatDistBottom[id] = box.scrollHeight - box.scrollTop;
+    chatScrollTop[id] = box.scrollTop; // v65: exact spot, for the composing branch below
   });
   // Preserve each customer note's open state + unsaved draft across the
   // rebuild (same family as the chat scroll bug: a plain <details> is
@@ -23876,28 +23911,48 @@ function renderOrders(){
   list.innerHTML = html;
   bindOrderButtons();
   bindChat();
+  /* v65: put the ORIGINAL chat inputs back in place of the fresh nodes
+     bindChat just wired. The kept nodes carry the live draft, their
+     handlers (bound by an earlier bindChat, still on the node), and any
+     in-progress iOS dictation session — a fresh node would have none of
+     those. The fresh Send buttons stay (they are separate nodes, bound
+     fresh above). */
+  Object.keys(keptChatInputs).forEach(function(cid){
+    var fresh = list.querySelector('[data-chat-input="' + cid + '"]');
+    var kept = keptChatInputs[cid];
+    if(fresh && kept && fresh !== kept && fresh.parentNode) fresh.parentNode.replaceChild(kept, fresh);
+  });
   updateQuickChatBtn(); // quick-chat button follows the active order (v51)
   refreshOrderSheet(); // the order sheet shows a live copy — refresh it when the list rebuilds (v38)
   // Restore each chat's scroll spot on its fresh node (see the capture
   // above). Chats with no prior state (just appeared) pin to the bottom.
   // One rAF re-pin covers mobile layout settling after the rebuild.
+  // v65: while the driver is composing in a chat, NEVER pin it to the
+  // newest message — keep the exact reading spot instead, and skip the
+  // rAF re-pin too. A new message arriving mid-draft must not yank the
+  // scroll (or the page) anywhere.
   list.querySelectorAll("[data-chat-msgs]").forEach(function(box){
     var id = box.getAttribute("data-chat-msgs");
-    if(chatStick[id] !== false) box.scrollTop = box.scrollHeight;
+    if(chatIsComposing(id)){
+      // v65: composing — the viewport stays exactly where it was (same
+      // rule as paintOneChatBox: restore the captured scrollTop verbatim,
+      // never re-pin to the newest and never recompute from distBottom).
+      if(chatScrollTop[id] != null) box.scrollTop = chatScrollTop[id];
+    } else if(chatStick[id] !== false) box.scrollTop = box.scrollHeight;
     else if(chatDistBottom[id] != null) box.scrollTop = Math.max(0, box.scrollHeight - chatDistBottom[id]);
     box.setAttribute("data-painted", "1");
-    if(chatStick[id] !== false){
+    if(chatStick[id] !== false && !chatIsComposing(id)){
       requestAnimationFrame(function(){
         var b = list.querySelector('[data-chat-msgs="' + id + '"]');
-        if(b && chatStick[id] !== false) b.scrollTop = b.scrollHeight;
+        if(b && chatStick[id] !== false && !chatIsComposing(id)) b.scrollTop = b.scrollHeight;
       });
     }
   });
   syncChatSubs();
   if(focusId){
     var inp = list.querySelector('[data-chat-input="' + focusId + '"]');
-    if(inp){
-      inp.focus();
+    if(inp && document.activeElement !== inp){
+      try{ inp.focus({ preventScroll: true }); }catch(e){ inp.focus(); } // v65: preventScroll — restoring focus must never move the page scroll
       try{ var p = (focusSel == null ? inp.value.length : focusSel); inp.setSelectionRange(p, p); }catch(e){}
     }
   }
@@ -24313,6 +24368,7 @@ function bindOrderButtons(root){
         updateOrder(id, { paymentConfirmed: true, paymentConfirmedAt: Date.now() }).catch(function(e){ alert("Confirm payment failed: " + e.message); });
       } else if(act === "arrived"){
         updateOrder(id, { deliveryStep: "arrived_at_store" }).catch(function(e){ alert(e.message); });
+        openShopperList(id); // v65: same DoorDash arrival flow as the map's Arrived button — the shopping list is the primary view
       } else if(act === "paid"){
         updateOrder(id, { deliveryStep: "paid", shoppingStatus: "paid" }).catch(function(e){ alert(e.message); });
       } else if(act === "scan"){
@@ -26735,10 +26791,19 @@ function sheetRouteHTML(){
   } else {
     stopRow = '<button type="button" class="sheetRow" id="sheetAddStop"><span class="rowIco">+</span><span>Add Stop</span></button><div id="sheetStopForm" class="hidden" style="margin:8px 0"><input type="text" id="sheetStopInput" placeholder="Stop address, e.g. 123 Main St, Clinton, NC"><div class="row" style="margin-top:8px"><button type="button" id="sheetStopGo">Add this stop</button></div><p class="muted small" id="sheetStopMsg"></p></div>';
   }
+  /* v65: once the order is paid the driver is on the delivery leg — the
+     route sheet offers the Delivery view (name, deliver-by, Call /
+     Message, address, instructions, Directions, Complete + photo) one
+     tap from the map, without going through checkout again. */
+  var delRow = "";
+  if(o && (o.deliveryStep === "paid" || o.deliveryStep === "on_the_way")){
+    delRow = '<button type="button" class="sheetRow" id="sheetDeliveryRow"><span class="rowIco">🏠</span><span>Delivery<span class="rowSub">Deliver to ' + esc(o.custName || "customer") + ' — call, message, directions, complete</span></span></button>';
+  }
   return '<div class="sheetTitle"><span>Route</span><button type="button" id="sheetClose">Done</button></div>'
     + (eta ? '<div class="etaTop"><div><div class="etaNum">' + eta.arrive + '</div><div class="etaLbl">arrival</div></div><div><div class="etaNum">' + eta.min + '</div><div class="etaLbl">min</div></div><div><div class="etaNum">' + eta.mi + '</div><div class="etaLbl">mi</div></div></div>' : "")
     + '<button type="button" class="sheetRow" id="sheetDestRow"><span class="rowIco">📍</span><span>' + esc(dest) + '<span class="rowSub">Destination — tap for details</span></span></button>'
     + (nav.orderId ? '<button type="button" class="sheetRow" id="sheetOrderRow"><span class="rowIco">🧾</span><span>Order details<span class="rowSub">' + esc(nav.orderId) + ' — items, refund, complete</span></span></button>' : "")
+    + delRow
     + stopRow
     + '<div class="sheetRow"><span class="rowIco">↗</span><span>Share ETA<span class="rowSub">' + esc(share) + '</span></span></div>'
     + '<button type="button" class="sheetRow" id="sheetReportRow"><span class="rowIco">!</span><span>Report an Incident</span></button>'
@@ -26875,6 +26940,8 @@ function wireSheet(kind, body){
     if(vr) vr.onclick = function(){ openNavSheet("voice"); };
     var or = body.querySelector("#sheetOrderRow");
     if(or) or.onclick = function(){ openNavSheet("order"); };
+    var dlr = body.querySelector("#sheetDeliveryRow");
+    if(dlr) dlr.onclick = function(){ openShopperDelivery(nav.orderId); };
     var er = body.querySelector("#sheetEndRoute");
     if(er) er.onclick = function(){ endNavigation(); };
     var ab = body.querySelector("#sheetAddStop");
@@ -26983,7 +27050,7 @@ function wireSheet(kind, body){
     body.querySelectorAll("[data-shop-unrefund]").forEach(function(b){
       b.onclick = function(){ var i = +b.getAttribute("data-shop-unrefund"); shopperMenuIdx = null; refundItemByIdx(id, i, "unrefund").then(function(){ openShopperList(id); }); };
     });
-    var co = body.querySelector("#shopCheckoutBtn");
+    var co = body.querySelector("#shopSeparatedBtn") || body.querySelector("#shopCheckoutBtn"); // v65: "Orders are separated" is the button now; the old id is kept as a fallback only
     if(co) co.onclick = function(){ openShopperCheckout(id); };
   }
   if(kind === "shopper-edit"){
@@ -27059,6 +27126,10 @@ function wireSheet(kind, body){
     if(mb) mb.onclick = function(){ openChatSheet(shopperOrderId); };
     var db = body.querySelector("#shopDelDirBtn");
     if(db) db.onclick = function(){ closeNavSheet(); if(nav.leg === 1) flipLeg(); };
+    var dpb = body.querySelector("#shopDelPhotoBtn");
+    if(dpb) dpb.onclick = function(){ openPhotoModal(shopperOrderId); };
+    var dcp = body.querySelector("#shopDelCompleteBtn");
+    if(dcp) dcp.onclick = function(){ completeOrder(shopperOrderId); };
   }
 }
 /* End Route: ends guidance for this trip. The order itself stays open on
@@ -28099,6 +28170,7 @@ function upcItemIds(code){
 }
 function openScanner(mode, orderId, targetIdx){
   scanMode = mode; scanOrderId = orderId || null;
+  scanLastCode = ""; scanLastAt = 0; // v65: fresh session — the "Barcode was scanned" button must only confirm a code scanned THIS time, never a stale one
   /* v55 seamless scan: which item Nick tapped Scan on (so the one-tap
      confirm and the "not the correct item" message can name it). Null
      when the scanner was opened without a specific item. */
@@ -29938,6 +30010,25 @@ var chatSubs = {};     // orderId -> {msgs: ref, typing: ref}
 var chatDrafts = {};   // orderId -> in-progress input text (survives re-render)
 var chatStick = {};    // orderId -> true = pin to bottom on paint/rebuild (default); false = user scrolled up to read history
 var chatDistBottom = {}; // orderId -> px from the bottom of the scroll area (restores the exact reading spot across re-renders)
+var chatScrollTop = {}; // orderId -> exact scrollTop captured before a rebuild (v65: the composing branch restores this verbatim — see paintOneChatBox for why a distBottom recomputation is wrong)
+/* v65 chat input stability (nick, Dec 7 2026 — chat scrolls away while
+   typing, and iOS voice typing dies mid-dictation): renderOrders() used
+   to rebuild the whole order list on every Firebase event, DESTROYING
+   the focused chat input and recreating it. Focus was restored
+   programmatically, but the page scroll jumped — and iOS dictation,
+   which lives on the exact input element, was cancelled outright, so
+   nothing the driver dictated ever landed. The fix is input stability,
+   not a new speech engine (Web Speech / SpeechRecognition does not exist
+   in iOS Safari): the ORIGINAL input node is preserved across rebuilds
+   (see renderOrders / refreshOrderSheet), and while it is focused or a
+   composition is in progress the message list is never auto-scrolled and
+   the page scroll is never moved. chatComposing tracks that state. */
+var chatComposing = {}; // orderId -> true while the chat input is focused or a dictation/IME composition is in progress
+function chatIsComposing(id){
+  if(chatComposing[id]) return true;
+  var inp = document.querySelector('[data-chat-input="' + id + '"]');
+  return !!(inp && document.activeElement === inp);
+}
 var noteOpen = {};     // orderId -> true once the user opened the customer note (survives re-render; the <details> is otherwise recreated closed on every Firebase event)
 var noteDrafts = {};   // orderId -> unsaved note text being typed (survives re-render)
 var chatTypingSentAt = {}; // orderId -> ms of last typing=true write
@@ -29996,6 +30087,7 @@ function paintOneChatBox(box, id){
   var painted = box.getAttribute("data-painted") === "1";
   var nearBottom = painted ? (box.scrollHeight - box.scrollTop - box.clientHeight) < 60 : (chatStick[id] !== false);
   var distBottom = painted ? (box.scrollHeight - box.scrollTop) : (chatDistBottom[id] != null ? chatDistBottom[id] : 0);
+  var topBefore = box.scrollTop; // v65: the EXACT spot before the paint — the composing branch restores this, not a distBottom recomputation (scrollHeight - distBottom can exceed the browser's scroll clamp and land at the bottom anyway)
   var msgs = chatSortedMsgs(id);
   var h = "";
   if(!msgs.length) h = '<div class="chatEmpty">No messages yet — say hello.</div>';
@@ -30005,6 +30097,21 @@ function paintOneChatBox(box, id){
   });
   box.innerHTML = h;
   box.setAttribute("data-painted", "1");
+  /* v65: a new message arriving while the driver is composing must NOT
+     yank the message list — the viewport stays exactly where it was.
+     Messages only ever append at the bottom, so restoring the exact
+     scrollTop keeps the same messages in view. (A distBottom
+     recomputation is wrong here: when the old list was shorter than the
+     viewport, scrollHeight - distBottom exceeds the browser's scroll
+     clamp and lands at the bottom — the very yank this fix exists to
+     prevent.) Auto-scroll to the newest happens only when a new message
+     arrives AND the user is already at the bottom AND is not composing
+     (the branch below). */
+  if(chatIsComposing(id)){
+    box.scrollTop = topBefore;
+    chatStick[id] = nearBottom;
+    return;
+  }
   if(nearBottom) box.scrollTop = box.scrollHeight;
   else box.scrollTop = Math.max(0, box.scrollHeight - distBottom);
   chatStick[id] = nearBottom;
@@ -30703,9 +30810,18 @@ function bindChat(root){
   });
   scope.querySelectorAll("[data-chat-input]").forEach(function(inp){
     var id = inp.getAttribute("data-chat-input");
-    if(chatDrafts[id] != null) inp.value = chatDrafts[id];
+    /* v65: never clobber the value of a focused input — it IS the live
+       draft (oninput keeps chatDrafts in sync), and assigning .value
+       mid-dictation can cancel the iOS dictation session. */
+    if(chatDrafts[id] != null && document.activeElement !== inp) inp.value = chatDrafts[id];
     inp.oninput = function(){ chatDrafts[id] = inp.value; if((inp.value||"").trim()) chatSetTyping(id, true); else chatSetTyping(id, false); };
-    inp.onblur = function(){ setTimeout(function(){ chatSetTyping(id, false); }, 800); };
+    inp.onfocus = function(){ chatComposing[id] = true; };
+    inp.onblur = function(){ chatComposing[id] = false; setTimeout(function(){ chatSetTyping(id, false); }, 800); };
+    /* v65: a dictation/IME composition in progress counts as composing
+       even across a blur edge — the flag, not just focus, gates the
+       scroll re-pin in renderOrders / paintOneChatBox. */
+    inp.addEventListener("compositionstart", function(){ chatComposing[id] = true; });
+    inp.addEventListener("compositionend", function(){ chatComposing[id] = false; });
     inp.onkeydown = function(e){ if(e.key === "Enter"){ e.preventDefault(); chatSend(id); } };
   });
   scope.querySelectorAll("[data-chat-send]").forEach(function(btn){
@@ -31390,6 +31506,8 @@ function shopperItemCard(o, it, i){
   var p = productForItem(it);
   var img = (p && p.img) ? p.img : null;
   var size = it.detail || (p && p.size) || "";
+  var _aisleForCard = aisleFor(it.name, it.id); // v65: aisle on the card itself (DoorDash: "Aisle 14 | Position 4 | Shelf 4") — the group header already carries it, the card now does too; section label when no aisle number exists
+  var _locForCard = (_aisleForCard != null) ? ("Aisle " + _aisleForCard) : sectionFor(it.name, it.id);
   var stt = shopperItemState(o, it, i);
   var counts = shopperScanCounts[shopperOrderKey(o)] || {};
   var got = counts[it.name] || 0, need = +it.qty || 1;
@@ -31401,7 +31519,7 @@ function shopperItemCard(o, it, i){
   /* v53: a confirmed substitute shows its price on the list card. */
   var _sub = ((o.substitutes||{})[i]) || {};
   var _subNote = (_sub.status === "substituted" && typeof _sub.subPrice === "number") ? ' · Substitute: ' + esc(_sub.subName || "") + ' ' + money(_sub.subPrice) + ((_sub.topUp && _sub.topUp.status === "paid") || _sub.topUpPaid ? ' (top-up paid)' : '') : "";
-  h += '<div class="shopMeta">' + need + '×' + (size ? ' | ' + esc(size) : '') + ' | ' + money((+it.price || 0) * (+it.qty || 1)) + _subNote + (stt === "toshop" && got > 0 ? ' · scanned ' + Math.min(got, need) + '/' + need : '') + '</div>';
+  h += '<div class="shopMeta">' + (_locForCard ? esc(_locForCard) + ' · ' : '') + need + '×' + (size ? ' | ' + esc(size) : '') + ' | ' + money((+it.price || 0) * (+it.qty || 1)) + _subNote + (stt === "toshop" && got > 0 ? ' · scanned ' + Math.min(got, need) + '/' + need : '') + '</div>';
   /* v54: the customer's per-item note, with a Chat button — same box on the To shop and Done tabs. */
   h += shopperNoteHTML(it, true, i);
   /* v55: a corrected shelf price, with what it means for the charge. */
@@ -31412,7 +31530,11 @@ function shopperItemCard(o, it, i){
        keeps Scan, with "Mark found" in the "..." menu as the fallback
        for a damaged / unscannable barcode. */
     var _isProduce = p && (p.cat === "produce" || p.sub === "produce");
-    h += '<div class="row"><button type="button" class="secondary" data-shop-scan="' + i + '" style="flex:1">Scan</button>' + (_isProduce ? '<button type="button" class="secondary" data-shop-found="' + i + '" style="flex:1">Mark found</button>' : '') + '<button type="button" class="secondary" data-shop-menu="' + i + '" style="flex:0 0 48px">…</button></div>';
+    /* v65: the Scan button is the big red primary on the card (DoorDash
+       puts a big Scan button on every item card) — it was a grey
+       secondary sharing the row with the "..." menu. Same data-shop-scan
+       handler, same scanner — only the surface changed. */
+    h += '<div class="row"><button type="button" data-shop-scan="' + i + '" style="flex:1;font-size:17px;padding:14px 12px">Scan</button>' + (_isProduce ? '<button type="button" class="secondary" data-shop-found="' + i + '" style="flex:1">Mark found</button>' : '') + '<button type="button" class="secondary" data-shop-menu="' + i + '" style="flex:0 0 48px">…</button></div>';
     if(shopperMenuIdx === i){
       h += '<div class="shopMenu"><button type="button" data-shop-oos="' + i + '">Out of stock</button><button type="button" data-shop-refund="' + i + '">Mark refunded</button><button type="button" data-shop-edit="' + i + '">Edit aisle / price</button><button type="button" data-shop-found="' + i + '">Mark found</button></div>';
     }
@@ -31433,11 +31555,12 @@ function sheetShopperListHTML(){
   var groups = [], byKey = {};
   (o.items || []).forEach(function(it, i){
     var a = aisleFor(it.name, it.id);
-    var key = (a != null) ? ("Aisle " + a) : "No aisle listed";
+    var sec = sectionFor(it.name, it.id); // v65: section fallback — see sectionFor; groups read "Meat — 1 item" instead of "No aisle listed" when the section is known
+    var key = (a != null) ? ("Aisle " + a) : (sec || "No aisle listed");
     if(!byKey[key]){ byKey[key] = { key: key, aisle: a, items: [] }; groups.push(byKey[key]); }
     byKey[key].items.push({ it: it, i: i });
   });
-  groups.sort(function(x, y){ if(x.aisle == null && y.aisle == null) return 0; if(x.aisle == null) return 1; if(y.aisle == null) return -1; return x.aisle - y.aisle; });
+  groups.sort(function(x, y){ if(x.aisle != null && y.aisle != null) return x.aisle - y.aisle; if(x.aisle != null) return -1; if(y.aisle != null) return 1; if(x.key === "No aisle listed") return 1; if(y.key === "No aisle listed") return -1; return x.key < y.key ? -1 : (x.key > y.key ? 1 : 0); });
   groups.forEach(function(g){
     var rows = g.items.filter(function(e){ var s = shopperItemState(o, e.it, e.i); return shopperTab === "done" ? s !== "toshop" : s === "toshop"; });
     if(!rows.length) return;
@@ -31446,8 +31569,18 @@ function sheetShopperListHTML(){
   });
   if(shopperTab === "done" && c.done === 0) h += '<p class="muted">Nothing done yet — scanned and refunded items show up here.</p>';
   if(shopperAllDone(o)){
-    h += '<div class="shopDoneBanner">✓ Everything is found or refunded.<br><span class="muted small">Make sure the items are separated before checking out.</span></div>';
-    h += '<button type="button" class="sheetRow danger" id="shopCheckoutBtn">Proceed to checkout</button>';
+    /* v65 DoorDash separated-orders confirmation (nick, Dec 7 2026):
+       after shopping, the list shows Found / Refunded counts and the
+       driver confirms the order is separated before checkout — a
+       per-order confirmation (Carolina Dasher runs one delivery at a
+       time, never DoorDash's multi-order separation). The old "Proceed
+       to checkout" button went straight to the register steps with no
+       confirmation; "Orders are separated" is the same door, now with
+       the check in front of it. */
+    var _foundN = 0, _refN = 0;
+    (o.items || []).forEach(function(_it, _i){ var _s = shopperItemState(o, _it, _i); if(_s === "found") _foundN++; else if(_s === "refunded") _refN++; });
+    h += '<div class="shopDoneBanner">✓ Everything is found or refunded.<br>Found ' + _foundN + ' · Refunded ' + _refN + '<br><span class="muted small">Make sure the orders are separated before checking out.</span></div>';
+    h += '<button type="button" class="sheetRow danger" id="shopSeparatedBtn">Orders are separated</button>';
   }
   return h;
 }
@@ -31589,6 +31722,7 @@ function sheetShopperDeliveryHTML(){
   var t = itemTotals(o);
   var tel = o.custPhone ? telHref(o.custPhone) : null;
   var notes = o.deliveryNotes || o.instructions || o.note || "";
+  if(!notes){ var _dn = (driverPrivate.notes && driverPrivate.notes[o.orderId || o._id]) || null; if(_dn && _dn.text) notes = _dn.text; }
   var h = '<div class="sheetTitle"><span>Delivery</span><button type="button" id="sheetClose">Done</button></div>';
   h += '<p style="font-size:20px;font-weight:800;margin:4px 0">Deliver to ' + esc(o.custName || "Customer") + '</p>';
   h += '<p class="muted" style="margin:0 0 8px">by ' + esc(arrive) + '</p>';
@@ -31600,6 +31734,12 @@ function sheetShopperDeliveryHTML(){
     return '<div>' + esc(it.name) + ' ×' + (+it.qty || 1) + (isRef ? ' <span class="badge red">Refunded</span>' : '') + '</div>';
   }).join("") + '<div style="margin-top:6px">Subtotal ' + money(t.subtotal) + ' · Fee ' + money(t.fee) + ' · Total <b>' + money(t.total) + '</b></div></div>';
   h += '<button type="button" class="sheetRow danger" id="shopDelDirBtn">Directions</button>';
+  /* v65 JOB 4: Complete + drop-off photo are one tap away ON the delivery
+     view — no digging through the bottom pill / order status. Same
+     handlers as the order card (completeOrder / openPhotoModal), only
+     surfaced here. The sheet only ever opens for an active order, so
+     these buttons never exist while idle. */
+  h += '<div class="row"><button type="button" class="sheetRow" id="shopDelPhotoBtn" style="flex:1;justify-content:center">📷 Take delivery photo</button><button type="button" class="sheetRow danger" id="shopDelCompleteBtn" style="flex:1;justify-content:center">Complete order</button></div>';
   return h;
 }
 
@@ -32303,8 +32443,20 @@ function refreshOrderSheet(){
   var o = activeOrder();
   if(!o){ closeNavSheet(); return; }
   var body = $("sheetBody"); if(!body) return;
+  /* v65: same input-stability rule as renderOrders — the order sheet
+     holds a second copy of this order's chat, and refreshOrderSheet runs
+     on every list rebuild. Preserve that input's node (and focus) across
+     the sheet rebuild, or dictation in the sheet dies the same way. */
+  var _keptInp = null, _keptId = null, _wasFocused = false;
+  var _oldInp = body.querySelector("[data-chat-input]");
+  if(_oldInp){ _keptId = _oldInp.getAttribute("data-chat-input"); chatDrafts[_keptId] = _oldInp.value; _keptInp = _oldInp; _wasFocused = (document.activeElement === _oldInp); }
   body.innerHTML = sheetOrderHTML();
   wireSheet("order", body);
+  if(_keptInp){
+    var _fresh = body.querySelector('[data-chat-input="' + _keptId + '"]');
+    if(_fresh && _fresh !== _keptInp && _fresh.parentNode) _fresh.parentNode.replaceChild(_keptInp, _fresh);
+    if(_wasFocused){ try{ _keptInp.focus({ preventScroll: true }); }catch(e){ _keptInp.focus(); } }
+  }
 }
 
 /* ---------- wiring ---------- */
@@ -32567,6 +32719,10 @@ function init(){
       if(!arriveGateOpenFor(state.orders[nav.orderId])) return; // gated until within 500 ft (or a test order)
       hideStopMarkPrompt(); // arrived at the store — the "Stop sign here?" question is answered, dismiss it
       updateOrder(nav.orderId, { deliveryStep: "arrived_at_store" }).then(function(){ flipLeg(); });
+      /* v65 DoorDash arrival flow (nick, Dec 7 2026): tapping Arrive pulls
+         the shopping list up at once — it is the PRIMARY view while
+         shopping, not a card buried under the bottom pill / order status. */
+      openShopperList(nav.orderId);
       show($("arrivedBtn"), false); show($("paidBtn"), paidGateOpenFor(state.orders[nav.orderId])); // pressed at once — don't wait for the Firebase echo or the geocode; "I've paid" only shows once everything is scanned
       speak("Arrived");
     }
@@ -32639,6 +32795,31 @@ function init(){
   $("scanEditBtn").onclick = function(){ openScanner("edit"); };
   $("scanAddBtn").onclick = function(){ openScanner("add"); };
   $("scanCloseBtn").onclick = function(){ stopScanner(); show($("scannerModal"), false); };
+  /* v65 DoorDash scan confirm: "Barcode was scanned" closes the scanner
+     and goes back to the shopping list — the scan itself already counted
+     through the existing auto-link flow, this is only the confirmation
+     step. With nothing scanned yet it says so instead of closing on an
+     empty scan. "Can't scan barcode" drops to the item's manual options:
+     the "..." menu for the item he tapped Scan on (Mark found / Out of
+     stock / Edit), the substitute screen for a substitute scan, or the
+     shopping list when there was no single target. */
+  $("scanConfirmedBtn").onclick = function(){
+    if(!scanLastCode){ $("scanErr").textContent = "Nothing scanned yet — point the camera at a barcode first, then tap this."; return; }
+    stopScanner(); show($("scannerModal"), false);
+    if((scanMode === "order" || scanMode === "substitute") && scanOrderId) openShopperList(scanOrderId);
+  };
+  $("scanCantBtn").onclick = function(){
+    stopScanner(); show($("scannerModal"), false);
+    if(scanMode === "substitute"){
+      if(scanOrderId && shopperSubScanIdx != null) openShopperSub(shopperSubScanIdx);
+      else if(scanOrderId) openShopperList(scanOrderId);
+      return;
+    }
+    if(scanMode === "order" && scanOrderId){
+      if(scanTargetIdx != null) shopperMenuIdx = scanTargetIdx; // re-open the list with this item's "..." menu open
+      openShopperList(scanOrderId);
+    }
+  };
   $("manualScanBtn").onclick = function(){
     var code = $("manualBarcode").value.replace(/\D/g,"");
     if(!code){ $("scanErr").textContent = "Type the barcode number first."; return; }
