@@ -355,6 +355,22 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 #newOrderPopup .nop-confirm{padding:16px 14px 14px;overflow-y:auto;touch-action:pan-y;flex:1 1 auto;min-height:0}
 #newOrderPopup .nop-confirm-q{font-size:24px;font-weight:800;line-height:1.25}
 #newOrderPopup .nop-back{display:block;width:100%;border:0;border-radius:999px;padding:15px 0;margin-top:12px;cursor:pointer;background:rgba(255,255,255,.16);color:#fff;font-weight:800;font-size:18px}
+/* v67: auto drop-off photo popup (nick, Dec 7 2026) — same sheet geometry
+   as the new-order offer (fixed, Z_OFFER, above the drawer), own IDs so
+   the offer popup's timers/buttons are untouched. */
+#dropoffPopup{position:fixed;left:var(--nav-edge);right:var(--nav-edge);bottom:calc(var(--nav-clear-b) + var(--nav-offer-b));z-index:var(--z-offer);max-height:82%;display:flex;flex-direction:column;background:rgba(1,25,61,.97);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:18px;overflow:hidden;box-shadow:0 6px 28px rgba(0,0,0,.65)}
+#dropoffPopup .nop-offer{padding:14px 14px 14px;overflow-y:auto;touch-action:pan-y;flex:1 1 auto;min-height:0}
+#dropoffPopup .nop-total{font-size:28px;font-weight:800;line-height:1.15}
+#dropoffPopup .nop-meta{font-size:16px;font-weight:700;margin-top:6px;color:#c8d3e0}
+#dropoffPopup .nop-summary{padding:10px 0 2px;font-size:14px}
+#dropoffPopup .nop-summary .cart-line{display:flex;justify-content:space-between;gap:8px;padding:3px 0}
+#dropoffPopup .nop-summary .totals div{display:flex;justify-content:space-between;padding:2px 0}
+#dropoffPopup .nop-summary .grand{font-weight:800}
+#dropoffPopup .cd-btn{position:relative;display:block;width:100%;border:0;border-radius:999px;padding:16px 0;margin-top:12px;cursor:pointer;overflow:hidden;font-weight:800;font-size:19px;color:#fff}
+#dropoffPopup .nop-accept{background:#146C31}
+#dropoffPopup .nop-confirm{padding:16px 14px 14px;overflow-y:auto;touch-action:pan-y;flex:1 1 auto;min-height:0}
+#dropoffPopup .nop-confirm-q{font-size:24px;font-weight:800;line-height:1.25}
+#dropoffPopup .nop-back{display:block;width:100%;border:0;border-radius:999px;padding:15px 0;margin-top:12px;cursor:pointer;background:rgba(255,255,255,.16);color:#fff;font-weight:800;font-size:18px}
 /* Item list preview (nick, Dec 6 2026): pre-accept quick view of what he
    would shop for. NOT the shopping screen; the offer timer keeps running
    while it is open. */
@@ -893,7 +909,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v66 · Dec 7, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v67 · Dec 7, 2026</footer>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
     <div id="newOrderPopup" class="hidden">
       <div class="nop-offer" id="nopOffer">
@@ -910,6 +926,26 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
         <button id="nopBackToOffer" type="button" class="nop-back">View offer details</button>
       </div>
     </div>
+    <!-- v67: auto drop-off photo popup (nick, Dec 7 2026) — pops up by
+         itself when the driver is within 50 ft of the drop-off on the
+         delivery leg. Photo screen first, then a Complete-order screen
+         with the items / total / tip summary. Fires once per order. -->
+    <div id="dropoffPopup" class="hidden">
+      <div class="nop-offer" id="dropoffPhotoScreen">
+        <div class="nop-total">You're at the drop-off 📍</div>
+        <div class="nop-meta" id="dropoffPhotoMeta"></div>
+        <p class="small" style="color:#c8d3e0;margin-top:8px">Take the delivery photo to finish this drop-off — no need to open the order card.</p>
+        <button id="dropoffTakePhotoBtn" type="button" class="nop-accept cd-btn">📷 Take delivery photo</button>
+        <button id="dropoffNotYetBtn" type="button" class="nop-back">Not yet</button>
+      </div>
+      <div class="nop-confirm hidden" id="dropoffCompleteScreen">
+        <div class="nop-confirm-q">Delivery photo saved ✓</div>
+        <div class="nop-summary" id="dropoffSummary"></div>
+        <button id="dropoffCompleteBtn" type="button" class="nop-accept cd-btn">Complete order</button>
+        <button id="dropoffRetakeBtn" type="button" class="nop-back">Retake photo</button>
+        <button id="dropoffCloseBtn" type="button" class="nop-back">Close</button>
+      </div>
+    </div>
     <div id="drawerScrim" class="hidden"></div>
     <div id="settingsDrawer" aria-label="Settings">
       <div class="drawerHeader">
@@ -920,12 +956,13 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v66</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v67</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="earnings"><span class="drawerIcon">💰</span>Earnings<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="money"><span class="drawerIcon">🧾</span>Tax/Expense<span class="drawerChev">›</span></button>
+      <button type="button" class="drawerRow" data-cat="history" id="drawerHistoryBtn"><span class="drawerIcon">📋</span>Completed / Declined<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="safety"><span class="drawerIcon">🛡️</span>Safety<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" id="drawerReseedBtn"><span class="drawerIcon">🔄</span>Re-seed menu<span class="small muted" id="reseedStatus" style="margin-left:auto"></span></button>
       <div class="drawerSep"></div>
@@ -958,6 +995,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <div id="earnDayView" class="hidden"></div>
         </div>
         <div class="settingsCat" id="cat-money" hidden></div>
+        <div class="settingsCat" id="cat-history" hidden></div>
         <div class="settingsCat" id="cat-safety" hidden></div>
         <div class="settingsCat" id="cat-account" hidden></div>
         <div class="settingsCat" id="cat-messages" hidden>
@@ -975,7 +1013,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v66 · Dec 7, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v67 · Dec 7, 2026</p>
           </div>
         </div>
       </div>
@@ -1077,7 +1115,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v66 =================
+/* ================= Carolina Dasher Driver Portal — browser build v67 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -23183,7 +23221,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v66 · Dec 7, 2026";
+var BUILD_VERSION = "browser v67 · Dec 7, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -23925,6 +23963,9 @@ function renderOrders(){
      fresh inputs bindChat just wired carry the draft from chatDrafts. */
   updateQuickChatBtn(); // quick-chat button follows the active order (v51)
   refreshOrderSheet(); // the order sheet shows a live copy — refresh it when the list rebuilds (v38)
+  /* v67: the history list is live too — a finish lands there as soon as
+     the state syncs, if the section is open. */
+  try{ var _hc = $("cat-history"); if(_hc && !_hc.classList.contains("hidden")) renderHistory(); }catch(e){}
   // Restore each chat's scroll spot on its fresh node (see the capture
   // above). Chats with no prior state (just appeared) pin to the bottom.
   // One rAF re-pin covers mobile layout settling after the rebuild.
@@ -24004,8 +24045,10 @@ function orderCard(o, isAccepted, compact){
     var aisle = aisleFor(it.name, it.id);
     h += '<tr><td class="' + (isRef?"strike":"") + '">' + esc(it.name) + (it.detail ? '<br><span class="muted small">' + esc(it.detail) + '</span>' : '') + (aisle!=null ? ' <span class="muted">· aisle ' + aisle + '</span>' : '')
       + (isRef ? ' <span class="badge red">Refunded</span>' : '') + '</td><td>×' + (+it.qty||1) + '</td><td style="text-align:right">' + money((+it.price||0)*(+it.qty||1)) + '</td>';
-    if(isAccepted && !isRef) h += '<td><button class="secondary small" data-act="refund" data-idx="' + i + '">Mark refunded</button></td>';
-    if(isAccepted && isRef) h += '<td><button class="secondary small" data-act="unrefund" data-idx="' + i + '">Undo refund</button></td>';
+    /* v67 (nick, Dec 7 2026): the per-item "Mark refunded" / "Undo refund"
+       buttons are GONE from this screen — refunds live in the shopping /
+       substitute flow now, not here. A refunded item still shows its
+       Refunded badge above, as information only. */
     h += '</tr>';
   });
   h += '</tbody></table>';
@@ -24024,7 +24067,14 @@ function orderCard(o, isAccepted, compact){
       // Manual "Confirm payment received" button removed entirely (nick,
       // Dec 5 2026): Stripe orders confirm automatically via the
       // customer portal verify, which fires the Navigator with no tap.
-      h += '<div class="row" style="margin-top:8px"><button class="secondary" data-act="scan">Scan items</button><button class="secondary" data-act="photo">Take delivery photo</button><button class="secondary" data-act="shop">Start shopping</button></div>';
+      /* v67 (nick, Dec 7 2026): this screen is a READ-ONLY summary now.
+         The six delivery-action buttons are gone — Scan items, Take
+         delivery photo, Start shopping, I've arrived / I've paid, and
+         Complete order. The automated flow handles all of it (arrive at
+         the store on the map pill, shop in the shopping list, auto
+         drop-off photo popup within 50 ft → Complete screen). What
+         stays: order number, badges, card details, name, address,
+         phone, items + totals, chat, note, blacklist/delete. */
       // CONFIRM VENMO PAYMENT (nick, Dec 5 2026): Venmo has no hold and
       // no auto-confirm, so the driver taps this when he sees the Venmo
       // deposit land — it sets paymentConfirmed and the Navigator
@@ -24043,16 +24093,21 @@ function orderCard(o, isAccepted, compact){
       /* Step buttons render from the persisted deliveryStep (nick, Dec 4
          2026): a pressed step stays pressed across a reload — the card
          re-renders from state on every sync, so the ✓ state comes back
-         with it. A done button is disabled, so it can't be double-tapped. */
+         with it. v67: the step BUTTONS are gone from this screen (the
+         map's Arrived / I've paid pills drive the steps now); the step
+         itself still shows below as read-only text. */
       var _step = o.deliveryStep || "";
-      var _arrDone = (_step === "arrived_at_store" || _step === "shopping" || _step === "paid" || _step === "on_the_way");
-      var _arrGated = !_arrDone && !arriveGateOpenFor(o); // 500-ft gate (nick, Dec 4 2026) — grayed out until his dot is at the pickup store
-      var _paidDone = (_step === "paid" || _step === "on_the_way");
-      var _paidGated = !_paidDone && !paidGateOpenFor(o); // scan gate (nick, Dec 6 2026) — "I've paid" stays grayed out until everything is scanned (test orders bypass)
-      h += '<div class="row" style="margin-top:8px"><button class="secondary" data-act="arrived"' + ((_arrDone || _arrGated) ? ' disabled' : '') + '>' + (_arrDone ? "Arrived ✓" : "I've arrived") + '</button><button class="secondary" data-act="paid"' + ((_paidDone || _paidGated) ? ' disabled' : '') + '>' + (_paidDone ? "Paid ✓" : "I've paid") + '</button></div>';
       h += '<p class="small muted">Delivery step: ' + esc(o.deliveryStep||"—") + ' · Shopping: ' + esc(o.shoppingStatus||"—") + '</p>';
-      if(o.deliveredAt) h += '<p class="small" style="color:#7dd87d">Delivered ✓ ' + esc(new Date(o.deliveredAt).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})) + ' · photo saved' + (o.deliveryAccuracyM!=null ? ' · GPS ±' + Math.round(o.deliveryAccuracyM) + ' m' : (o.deliveryLat!=null ? ' · GPS from last position' : '')) + ' — tap "Take delivery photo" to retake.</p>';
-      h += '<div style="margin-top:8px"><button class="secondary" data-act="complete">Complete order</button></div>';
+      if(o.deliveredAt) h += '<p class="small" style="color:#7dd87d">Delivered ✓ ' + esc(new Date(o.deliveredAt).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})) + ' · photo saved' + (o.deliveryAccuracyM!=null ? ' · GPS ±' + Math.round(o.deliveryAccuracyM) + ' m' : (o.deliveryLat!=null ? ' · GPS from last position' : '')) + ' — retake it from the drop-off photo entry below.</p>';
+      /* v67: the ONE manual entry on this screen (delivery leg only) —
+         the fallback when the auto popup never fired (GPS off, out of
+         range). Opens the same photo → Complete sequence as the auto
+         popup. Not shown while shopping — the shopping list is the view
+         there. */
+      if(_step === "paid" || _step === "on_the_way"){
+        h += '<div style="margin-top:8px"><button class="secondary" data-act="dropoff">📷 Drop-off photo &amp; complete</button></div>';
+        h += '<p class="small muted">Opens the delivery photo, then the Complete order screen — the same steps that pop up automatically within 50 ft of the drop-off.</p>';
+      }
       h += chatHtml(o);
     }
     var noteId = o.orderId||o._id;
@@ -24372,6 +24427,15 @@ function bindOrderButtons(root){
         openScanner("order", id);
       } else if(act === "photo"){
         openPhotoModal(id);
+      } else if(act === "dropoff"){
+        /* v67: the ONE manual entry on the read-only order summary — opens
+           the same photo → Complete sequence as the auto popup (same
+           screens, same Complete button). The fallback when the auto
+           popup never fired (GPS off, out of range). Manual opens never
+           set the once-per-order flag, so the auto popup can still fire
+           later if the driver gets within 50 ft. */
+        closeNavSheet();
+        showDropoffPopup(id, true);
       } else if(act === "shop"){
         openShopperArrival(id);
       } else if(act === "refund" || act === "unrefund"){
@@ -25980,6 +26044,7 @@ function applyLeg2Dest(geo, source){
   if(source === "override") updateOrder(nav.orderId, { pinOverride: { lat: geo.lat, lng: geo.lng, updatedAt: Date.now() } }).catch(function(){});
   if(nav.gps) fetchRoute(nav.gps, nav.dest);
   fetchHouseOutline(geo.lat, geo.lng, true);
+  checkDropoffPopup(); // v67: already within 50 ft when the leg-2 pin lands — fire without waiting for the next GPS fix
   scheduleRender();
 }
 /* Shared leg-1 destination setup. source "override" = a stored (locked)
@@ -26362,6 +26427,116 @@ function updateArrivedGate(){
   b.disabled = false;
   if(open !== wasOpen) renderOrders(); // the order-card button follows the same gate
 }
+/* ---------- v67: auto drop-off photo popup (nick, Dec 7 2026) ----------
+   On the DELIVERY leg, when the driver's live dot comes within 50 ft of
+   the drop-off pin, a screen pops up BY ITSELF: first the "Take delivery
+   photo" screen (the existing photo modal — no second camera path), then,
+   once the photo is saved, a "Complete order" screen with the items, the
+   total and the tip, which he taps to finish. Completing is never
+   automatic. Fires ONCE per order — the flag is set at fire time and
+   persisted in localStorage, so a dismiss, a reload or a re-login never
+   re-fires it for the same order. Test orders use the REAL 50-ft distance
+   (no test bypass, unlike the 500-ft arrival gate).
+   DELIVERY-LEG NOTE: the step is "paid" OR "on_the_way" — nothing in the
+   portal ever WRITES "on_the_way" (every paid write sets "paid"), so
+   gating on "on_the_way" alone would never fire. "paid" and "on_the_way"
+   are the same leg everywhere else in this file (restoreNavStep, the
+   Delivery row, the shopper delivery view), and this check follows them.
+   Anchor: nav.dest on leg 2 — the drop-off pin (geocoded house, or the
+   locked override pin he placed last time), so a pin correction moves
+   the popup with it. Noisy fixes (accuracy worse than ~30 m) are
+   ignored so a bad fix cannot fire it early. */
+var DROPOFF_GATE_M = 15.24; // 50 feet
+var DROPOFF_GPS_MAX_ACCURACY_M = 30; // ignore fixes worse than this
+var dropoffPopupOrderId = null; // order the popup is currently armed/showing for
+var dropoffPopupFired = {}; // orderId -> 1, once fired never again (memory + localStorage)
+try{ dropoffPopupFired = JSON.parse(localStorage.getItem("snackdash-dropoff-popup-fired") || "{}") || {}; }catch(e){ dropoffPopupFired = {}; }
+function dropoffPopupMarkFired(orderId){
+  dropoffPopupFired[orderId] = 1;
+  try{ localStorage.setItem("snackdash-dropoff-popup-fired", JSON.stringify(dropoffPopupFired)); }catch(e){}
+}
+function dropoffOnDeliveryLeg(o){
+  if(!o) return false;
+  return o.deliveryStep === "paid" || o.deliveryStep === "on_the_way";
+}
+function dropoffSummaryHtml(o){
+  var t = itemTotals(o);
+  var h = "";
+  (o.items || []).forEach(function(it, i){
+    var isRef = o.refundedItems && o.refundedItems[i];
+    h += '<div class="cart-line"><span>' + esc(it.name) + ' ×' + (+it.qty || 1) + (isRef ? ' <span style="color:#ff9a9a">(refunded)</span>' : '') + '</span><span>' + money((+it.price || 0) * (+it.qty || 1)) + '</span></div>';
+  });
+  h += '<div class="totals" style="margin-top:6px"><div><span>Subtotal</span><span>' + money(t.subtotal) + '</span></div>'
+    + '<div><span>Delivery fee</span><span>' + money(t.fee) + '</span></div>'
+    + '<div><span>Tip</span><span>' + money(t.tip) + '</span></div>'
+    + '<div class="grand"><span>Total</span><span>' + money(t.total) + '</span></div></div>';
+  return h;
+}
+function showDropoffPopup(orderId, manual){
+  var o = state.orders[orderId]; if(!o) return;
+  dropoffPopupOrderId = orderId;
+  $("dropoffPhotoMeta").textContent = "Order " + orderId + " · " + (o.custName || "customer") + " · " + (o.custAddr || "");
+  // Photo already saved (manual retake earlier, or a reload after the
+  // save)? Skip straight to the Complete screen — no second photo needed.
+  var hasPhoto = !!(pendingPhoto[orderId] || o.deliveryPhotoDataUrl);
+  if(hasPhoto) showDropoffCompleteScreen(orderId);
+  else {
+    show($("dropoffCompleteScreen"), false);
+    show($("dropoffPhotoScreen"), true);
+    show($("dropoffPopup"), true);
+  }
+  if(!manual) dropoffPopupMarkFired(orderId); // auto fire: once, ever, for this order — a manual open never sets the flag
+}
+function showDropoffCompleteScreen(orderId){
+  var o = state.orders[orderId];
+  if(!o || o.status !== "accepted"){ hideDropoffPopup(); return; } // order gone/completed meanwhile — nothing to complete
+  dropoffPopupOrderId = orderId;
+  $("dropoffSummary").innerHTML = dropoffSummaryHtml(o);
+  show($("dropoffPhotoScreen"), false);
+  show($("dropoffCompleteScreen"), true);
+  show($("dropoffPopup"), true);
+}
+function hideDropoffPopup(){
+  show($("dropoffPopup"), false);
+  dropoffPopupOrderId = null;
+}
+function checkDropoffPopup(){
+  if(!nav.active || nav.leg !== 2 || !nav.dest || !nav.gps) return;
+  var orderId = nav.orderId; if(!orderId) return;
+  if(dropoffPopupFired[orderId]) return; // once per order, ever
+  if(dropoffPopupOrderId === orderId) return; // already showing/armed for this order
+  var o = state.orders[orderId]; if(!o || o.status !== "accepted") return;
+  if(!dropoffOnDeliveryLeg(o)) return; // delivery leg only — never while shopping, never idle
+  if(nav.gps.accuracy != null && nav.gps.accuracy > DROPOFF_GPS_MAX_ACCURACY_M) return; // noisy fix — cannot fire early
+  if(distM(nav.gps, nav.dest) > DROPOFF_GATE_M) return; // real 50 ft — test orders included
+  showDropoffPopup(orderId, false);
+}
+/* Called from the photo modal's save-success path (initPhoto): when the
+   photo just saved belongs to the order the drop-off popup is armed for,
+   the popup moves to its Complete screen. Manual photo saves (order card
+   / Delivery view) leave the popup alone unless it is armed. */
+function onDeliveryPhotoSaved(orderId){
+  if(dropoffPopupOrderId === orderId) showDropoffCompleteScreen(orderId);
+}
+function initDropoffPopup(){
+  $("dropoffTakePhotoBtn").addEventListener("click", function(){
+    var id = dropoffPopupOrderId; if(!id) return;
+    show($("dropoffPopup"), false); // photo modal is z-100, under the z-300 popup — hide the popup while the camera is up; the save hook brings the Complete screen back
+    openPhotoModal(id);
+  });
+  $("dropoffNotYetBtn").addEventListener("click", function(){ hideDropoffPopup(); }); // dismiss — never completes, never re-fires (flag was set at fire time)
+  $("dropoffCompleteBtn").addEventListener("click", function(){
+    var id = dropoffPopupOrderId; if(!id) return;
+    hideDropoffPopup();
+    completeOrder(id); // never automatic — only this tap
+  });
+  $("dropoffRetakeBtn").addEventListener("click", function(){
+    var id = dropoffPopupOrderId; if(!id) return;
+    show($("dropoffPopup"), false); // same camera hand-off as Take photo — the save hook brings the Complete screen back
+    openPhotoModal(id);
+  });
+  $("dropoffCloseBtn").addEventListener("click", function(){ hideDropoffPopup(); }); // close without completing — photo stays saved, order stays open
+}
 /* ---------- v64: smooth dot (nick, Dec 7 2026 — "the dot only updates
    once per second, it jumps; why isn't it real time like Apple Maps") ---
    ROOT CAUSE: the dot only moved when a new GPS fix arrived (~1 Hz on
@@ -26471,7 +26646,7 @@ function startDotSmoother(){
   nav._smoothRaf = requestAnimationFrame(dotSmoothTick);
 }
 function onGps(pos){
-  var p = { lat: pos.coords.latitude, lng: pos.coords.longitude, speed: pos.coords.speed, heading: pos.coords.heading };
+  var p = { lat: pos.coords.latitude, lng: pos.coords.longitude, speed: pos.coords.speed, heading: pos.coords.heading, accuracy: pos.coords.accuracy };
   // wobble-proof: ignore a big jump unless the next fix confirms travel
   if(nav.gps && distM(nav.gps, p) > 120 && nav._jumpPending){
     var first = nav._jumpPending; nav._jumpPending = null;
@@ -26481,6 +26656,7 @@ function onGps(pos){
   }
   nav.gps = p;
   updateArrivedGate(); // "I've arrived" unlocks within 500 ft of the pickup store
+  checkDropoffPopup(); // v67: drop-off photo popup within 50 ft on the delivery leg
   /* GPS course is only meaningful while moving — parked, it is 0 or stale
      from an earlier drive, and it used to paint a fake north (or stale NE)
      heading. Trust it only above ~1 m/s; clear it at a stop. */
@@ -26814,7 +26990,7 @@ function sheetRouteHTML(){
   return '<div class="sheetTitle"><span>Route</span><button type="button" id="sheetClose">Done</button></div>'
     + (eta ? '<div class="etaTop"><div><div class="etaNum">' + eta.arrive + '</div><div class="etaLbl">arrival</div></div><div><div class="etaNum">' + eta.min + '</div><div class="etaLbl">min</div></div><div><div class="etaNum">' + eta.mi + '</div><div class="etaLbl">mi</div></div></div>' : "")
     + '<button type="button" class="sheetRow" id="sheetDestRow"><span class="rowIco">📍</span><span>' + esc(dest) + '<span class="rowSub">Destination — tap for details</span></span></button>'
-    + (nav.orderId ? '<button type="button" class="sheetRow" id="sheetOrderRow"><span class="rowIco">🧾</span><span>Order details<span class="rowSub">' + esc(nav.orderId) + ' — items, refund, complete</span></span></button>' : "")
+    + (nav.orderId ? '<button type="button" class="sheetRow" id="sheetOrderRow"><span class="rowIco">🧾</span><span>Order details<span class="rowSub">' + esc(nav.orderId) + ' — items, totals, contact</span></span></button>' : "")
     + delRow
     + stopRow
     + '<div class="sheetRow"><span class="rowIco">↗</span><span>Share ETA<span class="rowSub">' + esc(share) + '</span></span></div>'
@@ -28142,6 +28318,7 @@ function initPhoto(){
     savePhoto(photoOrderId, photo).then(function(){
       $("photoMsg").textContent = "Photo saved as delivery proof.";
       show($("photoModal"), false);
+      onDeliveryPhotoSaved(photoOrderId); // v67: the drop-off popup moves to its Complete screen
     }).catch(function(e){
       // failure path: no delivered mark, photo kept client-side, Retry
       $("photoMsg").textContent = "Save failed — the photo is kept on this phone. Tap Save photo again to Retry. (" + (e && e.message ? e.message : e) + ")";
@@ -28149,7 +28326,13 @@ function initPhoto(){
       $("photoSaveBtn").textContent = "Retry save";
     });
   });
-  $("photoCloseBtn").addEventListener("click", function(){ show($("photoModal"), false); });
+  $("photoCloseBtn").addEventListener("click", function(){ show($("photoModal"), false);
+    /* v67: closed the camera without saving while the drop-off popup is
+       armed — bring its photo screen back, so the driver is not left
+       with no way forward (the flag was already set at fire time, so
+       this re-show is the same popup, never a re-fire). */
+    if(dropoffPopupOrderId && !pendingPhoto[dropoffPopupOrderId] && !(state.orders[dropoffPopupOrderId] || {}).deliveryPhotoDataUrl) showDropoffPopup(dropoffPopupOrderId, true);
+  });
 }
 
 /* ---------- barcode scanning ---------- */
@@ -31928,12 +32111,13 @@ function doRecenter(){
 /* ---------- drawer + settings view ---------- */
 function openDrawer(){ show($("drawerScrim"), true); $("settingsDrawer").classList.add("open"); }
 function closeDrawer(){ show($("drawerScrim"), false); $("settingsDrawer").classList.remove("open"); setTimeout(auditButtons, 350); }
-var SETTINGS_TITLES = { navigator: "Navigator", menu: "Menu", earnings: "Earnings", money: "Tax/Expense", safety: "Safety", account: "Account", help: "Help", messages: "Chat settings" };
+var SETTINGS_TITLES = { navigator: "Navigator", menu: "Menu", earnings: "Earnings", money: "Tax/Expense", history: "Completed / Declined", safety: "Safety", account: "Account", help: "Help", messages: "Chat settings" };
 function openSettings(cat){
   closeDrawer();
   document.querySelectorAll(".settingsCat").forEach(function(c){ show(c, false); });
   var el = $("cat-" + cat); if(el) show(el, true);
   var t = $("settingsViewTitle"); if(t) t.textContent = SETTINGS_TITLES[cat] || "Settings";
+  if(cat === "history") renderHistory(); // fresh list every time it opens
   show($("settingsView"), true);
 }
 function closeSettingsView(){ show($("settingsView"), false); setTimeout(auditButtons, 150); }
@@ -32265,6 +32449,39 @@ function settingsBack(){
   }
   closeSettingsView(); openDrawer();
 }
+function renderHistory(){
+  /* v67: Completed / Declined history (nick, Dec 7 2026) — the sidebar
+     section right under Tax/Expense. Finished orders only, newest
+     first, separate from active deliveries. Read-only: no actions here.
+     Source is the same live order list as the orders tab, so a finish
+     lands here as soon as the state syncs. Completed orders have their
+     customer name/address/phone wiped at completion, so the name line
+     only shows when the record still carries one (declined orders). */
+  var el = $("cat-history"); if(!el) return;
+  var done = orderList().filter(function(o){ return o.status === "completed" || o.status === "declined"; });
+  done.sort(function(a, b){ return (b.createdAt || 0) - (a.createdAt || 0); });
+  var comp = 0, dec = 0;
+  done.forEach(function(o){ if(o.status === "completed") comp++; else dec++; });
+  var h = '<h2>Completed / Declined</h2>';
+  h += '<p class="muted small">' + comp + ' completed · ' + dec + ' declined — finished orders only.</p>';
+  if(!done.length){
+    h += '<p class="muted">No finished orders yet — completed and declined orders will list here.</p>';
+  }
+  done.forEach(function(o){
+    var t = itemTotals(o);
+    var d = o.createdAt ? new Date(o.createdAt).toLocaleDateString([], { month: "short", day: "numeric" }) + ' ' + new Date(o.createdAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
+    var names = (o.items || []).map(function(it){ return it.name + ' ×' + (+it.qty || 1); });
+    var itemsTxt = names.slice(0, 3).join(', ') + (names.length > 3 ? ' … +' + (names.length - 3) + ' more' : '');
+    var badge = o.status === "completed" ? '<span class="badge green">Completed</span>' : '<span class="badge red">Declined</span>';
+    h += '<div class="card"><div class="row"><b>' + esc(o.orderId || o._id) + '</b>' + badge + '<span class="muted small">' + esc(d) + '</span></div>';
+    if(o.custName) h += '<p class="small"><b>' + esc(o.custName) + '</b></p>';
+    if(itemsTxt) h += '<p class="small muted">' + esc(itemsTxt) + '</p>';
+    h += '<p class="small">Total <b>' + money(t.total) + '</b>' + (o.status === "completed" ? ' · Tip ' + money(t.tip) : '') + '</p>';
+    if(o.status === "declined" && (o.declineReason || o.reason)) h += '<p class="small muted">Reason: ' + esc(o.declineReason || o.reason) + '</p>';
+    h += '</div>';
+  });
+  el.innerHTML = h;
+}
 function renderEarnings(){
   var list = $("earnListView"), wk = $("earnWeekView"), dy = $("earnDayView");
   if(list) show(list, earnView.level === "list");
@@ -32577,7 +32794,8 @@ function init(){
            popup's box (blank area, or a nav button's spot beneath it)
            still goes through the normal zone checks, so recenter and the
            rest keep firing by geometry exactly as before. */
-        var _popBtns = ["nopAccept", "nopDeclinePill", "nopShopPill", "nopConfirmDecline", "nopBackToOffer"];
+        var _popBtns = ["nopAccept", "nopDeclinePill", "nopShopPill", "nopConfirmDecline", "nopBackToOffer",
+          "dropoffTakePhotoBtn", "dropoffNotYetBtn", "dropoffCompleteBtn", "dropoffRetakeBtn", "dropoffCloseBtn"]; // v67: the drop-off popup is the same z-300 sheet — its buttons need the same pass-through, or the dispatcher arms the map button geometrically beneath them and the echo swallow eats their click (caught by the v67 harness: "Not yet" silently did nothing)
         for(i = 0; i < _popBtns.length; i++){
           var _pb = $(_popBtns[i]);
           if(!_pb || _pb.classList.contains("hidden")) continue;
@@ -32865,6 +33083,7 @@ function init(){
   };
   applyShareToggle();
   initPhoto();
+  initDropoffPopup(); // v67: auto drop-off photo popup buttons
   window.addEventListener("scroll", function(){
     $("toTop").style.display = window.scrollY > 400 ? "block" : "none";
   });
