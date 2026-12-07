@@ -199,6 +199,24 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
   --nav-miles-top-fs:151px;
   --nav-chat-top-fs:95px;
   --nav-compass-nav-top-fs:68px;
+  /* v72 (nick, Dec 7 2026): turn-by-turn pill owns the FULL top while
+     navigating — the sidebar + compass and the speed + chat jump down
+     together below the banner, in two neat columns. The banner's height
+     is measured live (it wraps to two lines on long street names), so the
+     jump tops ride on --nav-banner-h, set from JS in applyNavLayout:
+     --nav-jump-* is the top of both jumped columns; the left column stacks
+     hamburger (44px) then compass below it, the right column stacks speed
+     (50px) then chat (44px) then miles, keeping the idle stack rhythm
+     (speed->chat 62px, chat->miles 56px) so the columns stay in line. */
+  --nav-banner-h:0px;        /* measured turn-banner height while navigating; 0 idle */
+  --nav-hamb-h:44px;         /* hamburger button height */
+  --nav-speed-h:50px;        /* speed badge height (24px num + lbl + padding + border) */
+  --nav-chat-h:44px;         /* quick-chat button height */
+  /* --nav-jump-fs / --nav-jump-card live on #navBox.nav-navigating (see
+     the v72 block below), NOT here: a calc stored in a :root var freezes
+     its inner var(--nav-banner-h) to :root's 0px — the jump vars must be
+     specified on #navBox itself, where --nav-banner-h is set inline, so
+     they ride the measured height. */
 }
 /* Reserved overflow zone (v57): mid-left edge, vertically centred, clear of
    every locked slot. pointer-events:none on the zone itself so the map
@@ -281,6 +299,31 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
    right edge stays a clean stack with no overlaps.) This SUPERSEDES
    the 1d80140 placement. */
 #navSection.navFullscreen #dirBanner{top:calc(var(--nav-safe-t) + var(--nav-gap));left:var(--nav-dir-left)}
+/* ---------- v72 nav-navigating jump (nick, Dec 7 2026) ----------
+   While a navigation is live the turn-by-turn pill owns the FULL top
+   (left/right = edge) so long street names stretch as far as they need.
+   The idle layout is untouched — these rules only apply under
+   .nav-navigating, which applyNavLayout toggles on #navBox while
+   nav.active (or homeActive). The sidebar + compass jump down together
+   as the left column (compass below the hamburger) and the speed limit +
+   chat jump down together as the right column (chat below speed, miles
+   below chat), all riding on the measured banner height, so the columns
+   stay together and in line. The short top transition makes the jump
+   feel deliberate instead of glitchy. When navigation ends the class
+   comes off and every control returns to its idle spot. */
+#navBox.nav-navigating #dirBanner{left:var(--nav-edge); right:var(--nav-edge);}
+#navBox.nav-navigating{--nav-jump-fs:calc(var(--nav-safe-t) + var(--nav-gap) + var(--nav-banner-h) + var(--nav-gap)); --nav-jump-card:calc(var(--nav-top-card) + var(--nav-banner-h) + var(--nav-gap));}
+#navBox.nav-navigating #hamburgerBtn{top:var(--nav-jump-card); transition:top .18s ease;}
+#navBox.nav-navigating #compassMapBtn.navActive{top:calc(var(--nav-jump-card) + var(--nav-hamb-h) + var(--nav-gap));}
+#navBox.nav-navigating #speedBadge{top:var(--nav-jump-card); transition:top .18s ease;}
+#navBox.nav-navigating #quickChatBtn{top:calc(var(--nav-jump-card) + var(--nav-speed-h) + var(--nav-gap)); transition:top .18s ease;}
+#navBox.nav-navigating #milesBadge{top:calc(var(--nav-jump-card) + var(--nav-speed-h) + var(--nav-gap) + var(--nav-chat-h) + var(--nav-gap)); transition:top .18s ease;}
+#navSection.navFullscreen #navBox.nav-navigating #dirBanner{left:var(--nav-edge); right:var(--nav-edge);}
+#navSection.navFullscreen #navBox.nav-navigating #hamburgerBtn{top:var(--nav-jump-fs);}
+#navSection.navFullscreen #navBox.nav-navigating #compassMapBtn.navActive{top:calc(var(--nav-jump-fs) + var(--nav-hamb-h) + var(--nav-gap));}
+#navSection.navFullscreen #navBox.nav-navigating #speedBadge{top:var(--nav-jump-fs);}
+#navSection.navFullscreen #navBox.nav-navigating #quickChatBtn{top:calc(var(--nav-jump-fs) + var(--nav-speed-h) + var(--nav-gap));}
+#navSection.navFullscreen #navBox.nav-navigating #milesBadge{top:calc(var(--nav-jump-fs) + var(--nav-speed-h) + var(--nav-gap) + var(--nav-chat-h) + var(--nav-gap));}
 #navSection.navFullscreen #speedBadge{top:calc(var(--nav-safe-t) + var(--nav-speed-top-fs))}
 #navSection.navFullscreen #milesBadge{top:calc(var(--nav-safe-t) + var(--nav-miles-top-fs))}
 #navSection.navFullscreen #routeOptions{bottom:calc(var(--nav-clear-b) + var(--nav-route-b))}
@@ -923,7 +966,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v71 · Dec 7, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v72 · Dec 7, 2026</footer>
     <!-- v70 order-arrival flash (nick, Dec 7 2026): the chime sometimes stays silent on iOS when the AudioContext re-suspends after idle — this red screen-edge border pulses WITH the chirp so an order can't be missed. pointer-events:none, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -970,7 +1013,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v71</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v72</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1030,7 +1073,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v71 · Dec 7, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v72 · Dec 7, 2026</p>
           </div>
         </div>
       </div>
@@ -1132,7 +1175,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v71 =================
+/* ================= Carolina Dasher Driver Portal — browser build v72 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -23238,7 +23281,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v71 · Dec 7, 2026";
+var BUILD_VERSION = "browser v72 · Dec 7, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -24839,10 +24882,29 @@ function offlineOpenDB(){
       tiles.createIndex("bySaved", "savedAt", { unique: false });
       db.createObjectStore("meta", { keyPath: "k" });
     };
-    req.onsuccess = function(){ OFFLINE.db = req.result; resolve(OFFLINE.db); };
+    req.onsuccess = function(){ OFFLINE.db = req.result; offlineRequestPersist(); resolve(OFFLINE.db); };
     req.onerror = function(){ reject(req.error); };
   });
   return OFFLINE.dbReady;
+}
+/* Persistent storage (nick, Dec 7 2026): the tiles live in IndexedDB
+   ("snackdash-tiles"), but the code never asked the browser to keep
+   them — on iOS, storage the browser calls "best effort" can be evicted
+   when space runs low, which would silently wipe his 378 MB offline
+   map. navigator.storage.persist() asks the browser to mark this site's
+   storage persistent so it won't be cleaned up. Guarded: older browsers
+   without the API skip it silently, and a rejection (or a "not granted"
+   answer on first ask) never breaks the DB open — the tiles still work,
+   they just stay best-effort. The answer is kept on
+   OFFLINE.persistGranted (true / false / null = not asked yet) for
+   diagnostics. Called from offlineOpenDB's success path, so it runs on
+   portal load (offlineInit opens the DB) and on any later first open. */
+function offlineRequestPersist(){
+  try{
+    if(!navigator.storage || typeof navigator.storage.persist !== "function") return;
+    var p = navigator.storage.persist();
+    if(p && typeof p.then === "function") p.then(function(g){ OFFLINE.persistGranted = !!g; try{ console.info("[offline] storage persist granted: " + !!g); }catch(e){} }, function(){ OFFLINE.persistGranted = false; });
+  }catch(e){ /* older browser or a throw — tiles still work, just best-effort */ }
 }
 function offlineGetTile(key){
   return offlineOpenDB().then(function(db){
@@ -24999,21 +25061,24 @@ function offlineSetStatus(text, detail){
   if(s) s.textContent = text;
   if(d && detail !== undefined) d.textContent = detail;
 }
-/* Update-map 30-day lockdown (nick, Dec 4 2026): after an update the
-   button turns red and locks for 30 days from the pack's completion
+/* Update-map 6-month lockdown (nick, Dec 4 2026 — 30 days; nick,
+   Dec 7 2026 — bumped to about 6 months / 180 days): after an update the
+   button turns red and locks for 180 days from the pack's completion
    time, then turns green and is pressable again. The clock reads the
    pack meta's updatedAt (written at completion, done:true) — the
-   lockdown counts from the last update, so his pack finished Dec 4
-   ~00:54 ET lands red with 29 days left, unlocking Jan 3, 2027. The
+   lockdown counts from the last update, so his pack finished Dec 7
+   ~17:00 ET lands red with 180 days left, unlocking June 5, 2027. The
    button text stays "Update map" in both states; the locked date +
-   days left ride in the status detail line. */
-var OFFLINE_UPDATE_LOCK_MS = 30*24*60*60*1000;
+   days left ride in the status detail line. daysLeft rounds UP, so a
+   fresh lock reads the full 180 (a partial day still counts as a day
+   left — the old floor read 29 on a fresh 30-day lock). */
+var OFFLINE_UPDATE_LOCK_MS = 180*24*60*60*1000;
 function offlineUpdateLockInfo(updatedAt){
   if(!updatedAt) return { locked: false, unlockAt: 0, daysLeft: 0 };
   var unlockAt = (+updatedAt) + OFFLINE_UPDATE_LOCK_MS;
   var left = unlockAt - Date.now();
   if(left <= 0) return { locked: false, unlockAt: unlockAt, daysLeft: 0 };
-  return { locked: true, unlockAt: unlockAt, daysLeft: Math.max(1, Math.floor(left / (24*60*60*1000))) };
+  return { locked: true, unlockAt: unlockAt, daysLeft: Math.max(1, Math.ceil(left / (24*60*60*1000))) };
 }
 function offlineLockDate(ms){
   var d = new Date(ms);
@@ -25274,7 +25339,8 @@ async function offlineRefreshStatus(knownKeys){
    instead of dying silently. */
 function offlineResumePack(){
   if(!OFFLINE.running){
-    /* Locked update (30-day lockdown, nick Dec 4 2026): a complete pack
+    /* Locked update (6-month lockdown, nick Dec 4 2026 — 30 days at
+       first, bumped to 180 days Dec 7 2026): a complete pack
        can't be re-downloaded until the lock lifts. The button is disabled
        while locked, so this only fires if the disabled state is bypassed.
        Finishing an incomplete pack is never locked. */
@@ -27383,9 +27449,7 @@ function wireSheet(kind, body){
     var rc = body.querySelector("#shopCoReceiptBtn");
     if(rc) rc.onclick = function(){ openShopperPhoto("receipt", null); };
     var kp = body.querySelector("#shopCoKeepBtn");
-    if(kp) kp.onclick = function(){ shopperSetStep(cid, "bags"); };
-    var bg = body.querySelector("#shopCoBagsBtn");
-    if(bg) bg.onclick = function(){ shopperSetStep(cid, "done"); };
+    if(kp) kp.onclick = function(){ shopperSetStep(cid, "done"); }; /* v72: "Mark the bags" is gone — Continue on the receipt step goes straight to delivery-ready */
     var dv = body.querySelector("#shopCoDeliveryBtn");
     if(dv) dv.onclick = function(){ openShopperDelivery(cid); };
   }
@@ -31175,8 +31239,8 @@ function bindChat(root){
 }
 
 /* ================= v51: photo-to-chat, chat background, quick chat, shopper flow =================
-   Single order only — no DoorDash 2-order batching. No Red Card — pay at
-   the register + the existing "I've paid" confirm. */
+   Single order only — no DoorDash 2-order batching. Pay with your Stripe
+   card at the register + the existing "I've paid" confirm. */
 
 /* Photo messages: shelf + substitute photos go to the customer as image
    messages in the SAME chat node (/snackdash-chats/{orderId}/messages),
@@ -32037,22 +32101,23 @@ function sheetShopperCheckoutHTML(){
   var o = shopperOrder();
   if(!o) return '<div class="sheetTitle"><span>Checkout</span><button type="button" id="sheetClose">Done</button></div><p class="muted">No active order.</p>';
   var step = o.shopperStep || "lane";
-  var order = ["lane", "register", "pay", "receipt", "keep", "bags", "done"];
+  var order = ["lane", "register", "pay", "receipt", "keep", "done"];
   var steps = [
     ["lane", "Go to a cashier lane", "NOT self-checkout — use a staffed lane."],
     ["register", "Scan items at the register", "Ring up every item you found."],
-    ["pay", "Pay at the register", "No Red Card — pay at the register, then confirm below."],
+    ["pay", "Pay at the register", "Pay with your Stripe card at the register, then confirm below."],
     ["receipt", "Take a receipt photo", "Include the whole receipt showing item prices and total payment."],
-    ["keep", "Keep the receipt with you", "Do NOT put the receipt in the bag. You may need it for returns — the customer gets a digital receipt."],
-    ["bags", "Mark the bags", "Label the bag with the order."],
+    ["keep", "Put the receipt in the bag", "Keep the receipt in the bag."],
     ["done", "Ready for delivery", "Head to the customer."]
   ];
   var curIdx = order.indexOf(step); if(curIdx < 0) curIdx = 0;
   /* v71: no Done button on the checkout steps sheet — tapping it closed
-     the sheet mid-flow and Nick lost his place in the 7 steps (same bug
+     the sheet mid-flow and Nick lost his place in the steps (same bug
      class as the v68 shopping-menu Done). The per-step buttons advance
-     the flow and the final step's "Go to delivery" exits it. */
-  var h = '<div class="sheetTitle"><span>Checkout — step ' + (curIdx + 1) + ' of 7</span></div>';
+     the flow and the final step's "Go to delivery" exits it.
+     v72 (nick, Dec 7 2026): 6 steps now — "Mark the bags" is gone
+     (alcohol reference), so the "keep" step goes straight to "done". */
+  var h = '<div class="sheetTitle"><span>Checkout — step ' + (curIdx + 1) + ' of 6</span></div>';
   h += '<p class="muted small">Tell the cashier you\'re checking out 1 order.</p>';
   steps.forEach(function(s, i){
     h += '<div class="shopStep' + (i < curIdx ? " done" : i === curIdx ? " cur" : "") + '">' + (i < curIdx ? "✓ " : i === curIdx ? "● " : "○ ") + '<b>' + s[1] + '</b><span class="muted small"> — ' + s[2] + '</span></div>';
@@ -32066,7 +32131,6 @@ function sheetShopperCheckoutHTML(){
     if(o.receiptPhotoDataUrl) h += '<p class="ok">✓ Receipt photo saved.</p>';
   }
   else if(step === "keep") h += '<button type="button" class="sheetRow danger" id="shopCoKeepBtn">Continue</button>';
-  else if(step === "bags") h += '<p>Write this on the bag: <b>' + esc(o.orderId || o._id) + ' — ' + esc(o.custName || "") + '</b></p><button type="button" class="sheetRow danger" id="shopCoBagsBtn">Bags marked</button>';
   else if(step === "done") h += '<p class="ok">✓ Checkout complete — order is ready for delivery.</p><button type="button" class="sheetRow danger" id="shopCoDeliveryBtn">Go to delivery</button>';
   return h;
 }
@@ -32972,6 +33036,37 @@ function init(){
     function inZone(x, y, r, tol){
       return x >= r.left - tol && x <= r.right + tol && y >= r.top - tol && y <= r.bottom + tol;
     }
+    /* v72 (nick, Dec 7 2026): arm from the browser's OWN hit test FIRST.
+       The drawer + settings rows live in fixed subtrees whose
+       getBoundingClientRect is stale on his phone (visualViewport
+       offsetTop -53: the live rects sit one row BELOW the visual rows, so
+       the geometry loop arms the row below the finger — "Report" arms
+       "Go offline", and "Go offline" arms nothing). elementFromPoint
+       does the hit test in the SAME coordinate space the pointer event
+       arrives in, so it is immune to stale rects and viewport offsets:
+       the element under the finger IS the element under the finger.
+       Walk up from it to the nearest actionable row/pill. The reflow
+       read first forces Safari to recompute fixed-element geometry (same
+       trick as relayoutNav). The rect-geometry loop stays as the
+       fallback for taps in gaps or where elementFromPoint can't see,
+       so nothing that worked before stops working. The map zone is
+       NOT changed — its geometry path is proven on his phone. */
+    function armAtPoint(x, y, want){
+      var el = null;
+      try{ void portal.offsetHeight; /* forced reflow — recompute fixed geometry */ }catch(e){}
+      try{ el = document.elementFromPoint(x, y); }catch(e){}
+      var n = el;
+      while(n && n !== portal){
+        if(n.classList){
+          if(want === "drawer" && n.classList.contains("drawerRow")) return n;
+          if(want === "drawer" && (n.id === "drawerAccountBtn" || n.id === "drawerTestModeBtn")) return n;
+          if(want === "settings" && n.classList.contains("setRow")) return n;
+          if(want === "settings" && n.id === "settingsBackBtn") return n;
+        }
+        n = n.parentElement;
+      }
+      return null;
+    }
     /* The echo click: the browser fires a click for the same tap right after
        pointerdown. By then an overlay the tap opened (drawer, settings) may
        have slid over the tap point, so the click's target is the scrim or
@@ -33028,6 +33123,8 @@ function init(){
            option the instant nick touched it. No stopPropagation /
            preventDefault here either, so the drawer can scroll. */
         if(drawerOpen){
+          var _hit = armAtPoint(x, y, "drawer");
+          if(_hit){ armTap(_hit, x, y); return; }
           var rows = drawer.querySelectorAll(".drawerRow");
           for(i=0;i<rows.length;i++){
             r = vvShiftRect(rows[i].getBoundingClientRect()); /* v61: visual-viewport coords, not layout coords */
@@ -33045,6 +33142,8 @@ function init(){
         /* Settings zones: only when a settings view is open. Same
            arm-on-down / fire-on-up deferral as the drawer. */
         if(svOpen){
+          var _shit = armAtPoint(x, y, "settings");
+          if(_shit){ armTap(_shit, x, y); return; }
           var srows = sv.querySelectorAll(".setRow");
           for(i=0;i<srows.length;i++){
             r = vvShiftRect(srows[i].getBoundingClientRect()); /* v61 */
@@ -33449,21 +33548,53 @@ window.applyNavLayout = function(){
     el = document.getElementById(id);
     if(el) el.setAttribute("data-nav-slot", slots[id].slot);
   }
+  /* v72 (nick, Dec 7 2026): the turn-by-turn pill owns the FULL top while
+     a navigation is live, and the controls jump down together below it.
+     The jump gates on navigation state (nav.active OR homeActive — the
+     banner shows on home trips too), NOT on the banner being visible at
+     this instant, so the controls never flick up and down while the route
+     loads or a GPS wobble briefly hides the banner. The banner's height
+     is measured live (it wraps to two lines on long street names); the
+     last measured height holds while the banner is briefly hidden so the
+     columns stay put, with a 96px default before the first measure. The
+     class + var land on #navBox, the positioned ancestor of every nav
+     control, so the --nav-jump-* rules ride the measured height. When
+     navigation ends the class comes off and everything returns to its
+     idle spot — the idle layout is never touched. */
+  var navigating = !!(typeof nav !== "undefined" && (nav.active || nav.homeActive));
+  var box = document.getElementById("navBox");
+  var banner = document.getElementById("dirBanner");
+  /* The class goes on FIRST, then the height is measured: with the class
+     off the banner is squeezed to 230px wide and measures ~139px tall,
+     but at full width the same text is ~81px — measuring before the
+     toggle reserves the tall height and the controls overshoot, then
+     settle. Toggling first makes offsetHeight read the true full-width
+     height (the read forces the reflow with the new class applied). */
+  if(box) box.classList.toggle("nav-navigating", navigating);
+  if(banner && navigating && !banner.classList.contains("hidden")){
+    var bh = banner.offsetHeight || 0; /* reading offsetHeight forces the reflow — the height is live */
+    if(bh > 0) window.__navBannerH = bh;
+  }
+  var jumpH = window.__navBannerH || 96;
+  if(box){
+    box.style.setProperty("--nav-banner-h", (navigating ? jumpH : 0) + "px");
+  }
   var cb = document.getElementById("compassMapBtn");
-  if(cb) cb.classList.toggle("navActive", !!(typeof nav !== "undefined" && nav.active));
+  if(cb) cb.classList.toggle("navActive", navigating);
   return true;
 };
 /* updateMapBtnPositions (v38, revived v56, routed through the contract v57):
    the compass lives top-right in the idle map, but during navigation the
-   speed badge + chat button own that corner. While nav.active, the compass
-   yields to top-left below the hamburger (the .navActive rules); when
-   idle, the class comes off and the CSS top-right position applies again.
-   Called by renderTiles and by the navigation teardown, so it
+   speed badge + chat button own that corner. While a navigation is live
+   (nav.active or homeActive — the banner shows on home trips too), the
+   compass yields to top-left below the hamburger (the .navActive rules);
+   when idle, the class comes off and the CSS top-right position applies
+   again. Called by renderTiles and by the navigation teardown, so it
    self-corrects on every map render. */
 function updateMapBtnPositions(){
   if(typeof window.applyNavLayout === "function"){ window.applyNavLayout(); return; }
   var cb = $("compassMapBtn"); if(!cb) return;
-  cb.classList.toggle("navActive", !!nav.active);
+  cb.classList.toggle("navActive", !!(typeof nav !== "undefined" && (nav.active || nav.homeActive)));
 }
 /* relayoutNav (v58 — resume/reflow fix; v59 — also called from doRecenter,
    because recenter mutates the tile layer with no relayout after it, which
