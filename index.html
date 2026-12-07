@@ -1022,7 +1022,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v74 · Dec 7, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v75 · Dec 7, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1069,7 +1069,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v74</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v75</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1129,7 +1129,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v74 · Dec 7, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v75 · Dec 7, 2026</p>
           </div>
         </div>
       </div>
@@ -1231,7 +1231,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v74 =================
+/* ================= Carolina Dasher Driver Portal — browser build v75 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -1280,10 +1280,10 @@ var WALMART = { lat: 34.9883263, lng: -78.3520072, name: "Walmart #2580" };
    Orders placed before multi-store carry no store — they fall back to Walmart. */
 var PICKUP_STORES = {
   walmart:{name:"Walmart Supercenter #2580", short:"Walmart", lat:34.9883263, lng:-78.3520072},
-  mcdonalds:{name:"McDonald's — 418 Southeast Blvd", short:"McDonald's", lat:34.998259, lng:-78.309804},
-  wendys:{name:"Wendy's — 106 Southeast Blvd", short:"Wendy's", lat:35.0052, lng:-78.31221},
-  tacobell:{name:"Taco Bell — 1410 Sunset Ave", short:"Taco Bell", lat:34.991986, lng:-78.351795},
-  wafflehouse:{name:"Waffle House — 1308 Sunset Ave", short:"Waffle House", lat:34.99199, lng:-78.34847},
+  mcdonalds:{name:"McDonald's — 418 Southeast Blvd", short:"McDonald's", lat:34.998259, lng:-78.309804, phone:"9105928484"},
+  wendys:{name:"Wendy's — 106 Southeast Blvd", short:"Wendy's", lat:35.0052, lng:-78.31221, phone:"9105928648"},
+  tacobell:{name:"Taco Bell — 1410 Sunset Ave", short:"Taco Bell", lat:34.991986, lng:-78.351795, phone:"9105921269"},
+  wafflehouse:{name:"Waffle House — 1308 Sunset Ave", short:"Waffle House", lat:34.99199, lng:-78.34847, phone:"9102393414"},
   hotspot:{name:"Han-Dee Hugo's — 926 Sunset Ave", short:"Han-Dee Hugo's", lat:34.994686, lng:-78.339083},
   foodlion:{name:"Food Lion — 347 North Blvd", short:"Food Lion", lat:35.017187, lng:-78.330093}
 };
@@ -1301,6 +1301,153 @@ function pickupKeyFor(o){
    items with no verifiable official photo have no img (see needsPhoto). */
 var FF_CHAINS = ["mcdonalds", "wendys", "tacobell", "wafflehouse"];
 var FF_CHAIN_NAMES = { mcdonalds: "McDonald's", wendys: "Wendy's", tacobell: "Taco Bell", wafflehouse: "Waffle House" };
+/* ---------- v75: FAST-FOOD PICKUP FLOW (nick, Dec 7 2026) ----------
+   DoorDash-style pickup for fast-food orders ONLY (McDonald's, Wendy's,
+   Taco Bell, Waffle House) — the restaurant makes the food, Nick picks
+   up the bag. Modeled exactly on the DoorDash flow Nick screen-recorded
+   Dec 7 (Ruby Tuesday pickup, three videos): arrival screen -> Start
+   pickup -> Scan receipt + Verify items -> normal delivery leg.
+   Grocery (Walmart / Food Lion) orders NEVER see this flow — they keep
+   the v65 shopping flow (scan shelves, checkout steps) untouched.
+   EXCLUDED by Nick: the "Make this delivery count — This customer tends
+   to leave higher tips and ratings" element is NOT built. NO ratings
+   language anywhere in this flow (standing no-ratings rule) — the wait
+   reporter below never mentions on-time rates.
+   The physical receipt still goes IN THE BAG (v72 rule). The scan is a
+   photo of it before it goes in the bag, and the photo shows on the
+   customer's order landing page (like the drop-off photo) — nick, Dec 7
+   2026. It is NOT sent as a chat message. */
+var FF_PICKUP_NOTES = {
+  mcdonalds: "Walk in and check the pickup shelf near the counter — if the bag isn't there, ask a team member at the counter.",
+  wendys: "Walk in and ask a team member at the counter for the pickup order.",
+  tacobell: "Walk in and ask a team member at the counter for the pickup order.",
+  wafflehouse: "Walk in and speak to a team member at the counter — they will tell you where to pick up."
+};
+function isFastFoodOrder(o){
+  if(!o) return false;
+  if(FF_CHAINS.indexOf(o.store) !== -1) return true;
+  if(o.store === "fastfood"){
+    var items = o.items || [];
+    return items.length > 0 && items.every(function(it){ var p = productForItem(it); return p && isFastFoodCat(p.cat); });
+  }
+  return false;
+}
+function ffShortCustomerName(o){
+  var n = (o && o.custName) || "Customer";
+  var parts = String(n).trim().split(/\s+/);
+  if(parts.length < 2) return parts[0] || "Customer";
+  return parts[0] + " " + parts[parts.length - 1].charAt(0);
+}
+function ffOrderSummary(o){
+  var items = (o && o.items) || [];
+  var n = 0, drinks = 0;
+  items.forEach(function(it){
+    n += (+it.qty || 1);
+    var p = productForItem(it);
+    if(p && p.kind === "drink") drinks += (+it.qty || 1);
+  });
+  var s = n + (n === 1 ? " item" : " items");
+  if(drinks) s += " · " + drinks + (drinks === 1 ? " drink" : " drinks");
+  return s;
+}
+function ffPickupByTime(o){
+  /* The order carries no promised pickup time — the portal's own
+     "by" time is the live delivery ETA (same value the Delivery view
+     shows as "by {arrive}"). "—" until the leg-2 route lands. */
+  var e = null; try{ e = etaSummary(); }catch(err){}
+  return e ? e.arrive : "—";
+}
+function ffRefreshPickupBy(){
+  if(navSheetKind !== "fastfood-pickup") return;
+  var el = $("ffPickupBy"); if(!el) return;
+  var o = shopperOrder(); if(o) el.textContent = ffPickupByTime(o);
+}
+function ffPickupComplete(o){
+  if(!o || !o.ffReceiptPhotoDataUrl) return false;
+  var items = o.items || [];
+  if(!items.length) return false;
+  var v = o.ffVerified || {};
+  for(var i = 0; i < items.length; i++){ if(!v[i]) return false; }
+  return true;
+}
+function openFastFoodFlow(id){
+  shopperOrderId = id;
+  var o = state.orders[id];
+  /* After "Go to delivery" the pickup is done — reopening the order goes
+     to the normal delivery view (v65), not back to the pickup steps. */
+  if(o && (o.deliveryStep === "paid" || o.shoppingStatus === "paid")) openNavSheet("shopper-delivery");
+  else if(o && o.ffPickupStarted) openNavSheet("fastfood-steps");
+  else openNavSheet("fastfood-pickup");
+}
+function ffStartPickup(){
+  var o = shopperOrder(); if(!o) return;
+  var id = o.orderId || o._id;
+  updateOrder(id, { ffPickupStarted: true }).catch(function(){});
+  openNavSheet("fastfood-steps");
+}
+function ffSetWaitReason(reason){
+  var o = shopperOrder(); if(!o) return;
+  var id = o.orderId || o._id;
+  updateOrder(id, { ffWaitReason: reason, ffWaitAt: Date.now() }).catch(function(){});
+  var msg = $("ffWaitMsg"); if(msg) msg.textContent = "✓ Noted — " + reason + ".";
+}
+function ffChatText(id, text){
+  if(!id || !db || !text) return Promise.resolve(false);
+  var mid = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  return db.ref(CHAT_NODE + "/" + id + "/messages/" + mid).set({
+    id: mid, sender: "driver", text: text, createdAt: firebase.database.ServerValue.TIMESTAMP
+  }).catch(function(){ return false; });
+}
+var ffReportIdx = null, ffReportKind = null, ffReportDetailsDraft = "";
+function ffSubmitReport(){
+  var o = shopperOrder(); if(!o || ffReportIdx == null || !ffReportKind) return;
+  var id = o.orderId || o._id;
+  var it = (o.items || [])[ffReportIdx]; if(!it) return;
+  var details = ($("ffReportDetails") ? $("ffReportDetails").value.trim() : "");
+  var reps = {};
+  var cur = o.ffReports || {};
+  Object.keys(cur).forEach(function(k){ reps[k] = cur[k]; });
+  reps[ffReportIdx] = { kind: ffReportKind, details: details || null, at: Date.now() };
+  updateOrder(id, { ffReports: reps }).catch(function(){});
+  /* Notify the customer in the order's in-portal chat. */
+  var label = ffReportKind === "substituted" ? "was substituted" : "is unavailable";
+  var msg = "Item update: " + it.name + " " + label + "." + (details ? " " + details : "");
+  ffChatText(id, msg);
+  ffReportIdx = null; ffReportKind = null; ffReportDetailsDraft = "";
+  openNavSheet("fastfood-pickup");
+}
+function ffToggleVerify(idx){
+  var o = shopperOrder(); if(!o) return;
+  var id = o.orderId || o._id;
+  var v = {};
+  var cur = o.ffVerified || {};
+  Object.keys(cur).forEach(function(k){ v[k] = cur[k]; });
+  if(v[idx] === "verified") delete v[idx];
+  else v[idx] = "verified";
+  updateOrder(id, { ffVerified: v }).catch(function(){});
+  openNavSheet("fastfood-steps");
+}
+function ffSealBag(){
+  var o = shopperOrder(); if(!o) return;
+  var id = o.orderId || o._id;
+  var v = {};
+  var cur = o.ffVerified || {};
+  (o.items || []).forEach(function(it, i){ v[i] = cur[i] || "sealed"; });
+  updateOrder(id, { ffVerified: v }).catch(function(){});
+  openNavSheet("fastfood-steps");
+}
+function ffGoToDelivery(){
+  var o = shopperOrder(); if(!o || !ffPickupComplete(o)) return;
+  var id = o.orderId || o._id;
+  /* Same transition as the grocery "I've paid" button: the delivery leg
+     runs off deliveryStep "paid" (v67 note) — drop-off popup, delivery
+     view, drop-off photo, Complete all follow from here unchanged. */
+  updateOrder(id, { deliveryStep: "paid", shoppingStatus: "paid" }).catch(function(){});
+  show($("arrivedBtn"), false); show($("paidBtn"), false);
+  $("navStatus").textContent = "Paid — on the way to the customer.";
+  speak("Paid, on the way to the customer");
+  closeNavSheet();
+}
 var FF_SUBCAT_FIELD = { mcdonalds: "mcdCat", wendys: "wenCat", tacobell: "tacCat", wafflehouse: "wafSec" };
 var CUSTOM_TOGGLES = ["ketchup", "mayonnaise", "mustard", "pickles", "onions", "tomatoes", "lettuce", "cheese"];
 /* Navigator default zoom (nick, Dec 4 2026): 16.5 is the level nick pinches
@@ -23337,7 +23484,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v74 · Dec 7, 2026";
+var BUILD_VERSION = "browser v75 · Dec 7, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -24666,6 +24813,7 @@ function completeOrder(id, opts){
       custName: "", custPhone: "", custAddr: "", // personal details destroyed at completion (nick, Dec 4 2026): visible during delivery, erased after — tax record keeps money, miles, items, dates, payment receipt only
       driverPaidAt: o.driverPaidAt||null, uid: (o.uid||null),
       deliveryPhotoDataUrl: dataUrl, // tuck-away photo (JPEG data URL); NO Storage URL in this build
+      ffReceiptPhotoDataUrl: (o.ffReceiptPhotoDataUrl || null), // v75: fast-food receipt photo — shows on the customer's order page next to the drop-off photo
       deliveryPhotoUrl: null,
       deliveredAt: (dataUrl && atMs) ? new Date(atMs).toISOString() : null,
       deliveryLat: gps ? gps.lat : null,
@@ -27120,6 +27268,7 @@ function etaSummary(){
   return { arrive: h12 + ":" + String(mm).padStart(2, "0") + " " + ampm, min: Math.max(0, Math.round(remMin)), mi: nav.milesShown.toFixed(1) };
 }
 function updateEtaPill(){
+  try{ ffRefreshPickupBy(); }catch(e){} // v75: the pickup screen's "Pick up by" time follows the live ETA
   var pill = $("etaPill"); if(!pill) return false;
   if(nav.overview){ show(pill, false); return false; } // the route options card owns the bottom of the map in overview
   var eta = etaSummary();
@@ -27262,6 +27411,9 @@ function openNavSheet(kind){
   else if(kind === "shopper-sub") body.innerHTML = sheetShopperSubHTML();
   else if(kind === "shopper-checkout") body.innerHTML = sheetShopperCheckoutHTML();
   else if(kind === "shopper-delivery") body.innerHTML = sheetShopperDeliveryHTML();
+  else if(kind === "fastfood-pickup") body.innerHTML = sheetFastFoodPickupHTML();
+  else if(kind === "fastfood-steps") body.innerHTML = sheetFastFoodStepsHTML();
+  else if(kind === "fastfood-report") body.innerHTML = sheetFastFoodReportHTML();
   wireSheet(kind, body);
   show($("navScrim"), true); show(sheet, true);
   var handle = $("sheetHandle");
@@ -27686,6 +27838,47 @@ function wireSheet(kind, body){
     if(dpb) dpb.onclick = function(){ openPhotoModal(shopperOrderId); };
     var dcp = body.querySelector("#shopDelCompleteBtn");
     if(dcp) dcp.onclick = function(){ completeOrder(shopperOrderId); };
+  }
+  /* ---------- v75: fast-food pickup sheets ---------- */
+  if(kind === "fastfood-pickup"){
+    var tg = body.querySelector("#ffItemsToggle");
+    if(tg) tg.onclick = function(){
+      var l = $("ffItemsList"); if(!l) return;
+      var nowHidden = l.classList.toggle("hidden");
+      var n = +tg.getAttribute("data-ff-count") || 0;
+      tg.textContent = n + " item" + (n === 1 ? "" : "s") + (nowHidden ? " ▾" : " ▴");
+    };
+    body.querySelectorAll("[data-ff-report]").forEach(function(b){
+      b.onclick = function(){ ffReportIdx = +b.getAttribute("data-ff-report"); ffReportKind = null; ffReportDetailsDraft = ""; openNavSheet("fastfood-report"); };
+    });
+    body.querySelectorAll("[data-ff-wait]").forEach(function(b){
+      b.onclick = function(){ ffSetWaitReason(b.getAttribute("data-ff-wait")); };
+    });
+    var sp = body.querySelector("#ffStartPickupBtn");
+    if(sp) sp.onclick = function(){ ffStartPickup(); };
+  }
+  if(kind === "fastfood-steps"){
+    var sr = body.querySelector("#ffScanReceiptBtn");
+    if(sr) sr.onclick = function(){ openShopperPhoto("ff-receipt"); };
+    body.querySelectorAll("[data-ff-verify]").forEach(function(b){
+      b.onclick = function(){ ffToggleVerify(+b.getAttribute("data-ff-verify")); };
+    });
+    var sb = body.querySelector("#ffSealedBtn");
+    if(sb) sb.onclick = function(){ ffSealBag(); };
+    var td = body.querySelector("#ffToDeliveryBtn");
+    if(td) td.onclick = function(){ ffGoToDelivery(); };
+  }
+  if(kind === "fastfood-report"){
+    body.querySelectorAll("[data-ff-report-kind]").forEach(function(b){
+      b.onclick = function(){
+        var ta = $("ffReportDetails"); if(ta) ffReportDetailsDraft = ta.value;
+        ffReportKind = b.getAttribute("data-ff-report-kind"); openNavSheet("fastfood-report");
+      };
+    });
+    var rs = body.querySelector("#ffReportSubmitBtn");
+    if(rs) rs.onclick = function(){ ffSubmitReport(); };
+    var rb = body.querySelector("#ffReportBackBtn");
+    if(rb) rb.onclick = function(){ ffReportIdx = null; ffReportKind = null; ffReportDetailsDraft = ""; openNavSheet("fastfood-pickup"); };
   }
 }
 /* End Route: ends guidance for this trip. The order itself stays open on
@@ -31930,7 +32123,14 @@ function shopperStoreAddr(o){
   return st.name; // fast-food / Food Lion names carry their street address
 }
 function openShopperArrival(id){ shopperOrderId = id; shopperMenuIdx = null; openNavSheet("shopper-arrival"); }
-function openShopperList(id){ shopperOrderId = id; openNavSheet("shopper-list"); } // NOTE: does NOT clear shopperMenuIdx — the "..." toggle sets it before calling this, and the render reads it
+function openShopperList(id){
+  /* v75: fast-food orders NEVER open the shopping list — the arrival
+     opens the fast-food pickup screen instead (same choke point serves
+     Arrive, the v73 test skip, and Back to order / Return to order). */
+  var _o75 = state.orders[id];
+  if(_o75 && isFastFoodOrder(_o75)){ openFastFoodFlow(id); return; }
+  shopperOrderId = id; openNavSheet("shopper-list");
+} // NOTE: does NOT clear shopperMenuIdx — the "..." toggle sets it before calling this, and the render reads it
 /* v55: quick edit (nick, Dec 6 2026) — fix an item's aisle / shelf price
    from the shopping list itself, one-handed, without leaving the shopper
    flow or losing scan progress. */
@@ -32403,18 +32603,105 @@ function sheetShopperDeliveryHTML(){
   return h;
 }
 
+
+/* ---------- v75: fast-food pickup sheets ----------
+   Sheet 1 mirrors the DoorDash arrival screen Nick recorded: Pick up
+   by, Order for, Order Includes, expandable item list with per-item
+   "..." report, Walk into store, Additional notes, store + Call,
+   "Waiting for your order?" reporter, big red Start pickup.
+   Sheet 2 is the pickup steps: Scan receipt + Verify items, then the
+   normal delivery leg. Sheet 3 is the per-item report. */
+function sheetFastFoodPickupHTML(){
+  var o = shopperOrder();
+  if(!o) return '<div class="sheetTitle"><span>Pickup</span><button type="button" id="sheetClose">Done</button></div><p class="muted">No active order.</p>';
+  var st = pickupStoreFor(o);
+  var storeKey = pickupKeyFor(o);
+  var phone = (PICKUP_STORES[storeKey] && PICKUP_STORES[storeKey].phone) || null;
+  var tel = phone ? telHref(phone) : null;
+  var items = o.items || [];
+  var h = '<div class="sheetTitle"><span>Pickup — ' + esc(st.short || st.name) + '</span><button type="button" id="sheetClose">Done</button></div>';
+  h += '<p style="font-size:20px;font-weight:800;margin:4px 0">Pick up by <span id="ffPickupBy">' + esc(ffPickupByTime(o)) + '</span></p>';
+  h += '<p style="margin:0 0 4px"><b>Order for ' + esc(ffShortCustomerName(o)) + '</b></p>';
+  h += '<p class="muted" style="margin:0 0 8px">Order Includes: ' + esc(ffOrderSummary(o)) + '</p>';
+  h += '<button type="button" class="sheetRow" id="ffItemsToggle" data-ff-count="' + items.length + '">' + items.length + ' item' + (items.length === 1 ? "" : "s") + ' ▴</button>';
+  h += '<div id="ffItemsList">';
+  items.forEach(function(it, i){
+    var cust = (it.custom && it.custom.length) ? it.custom.join(", ") : "";
+    var rep = (o.ffReports || {})[i];
+    h += '<div class="shopItem"><div class="grow"><b>' + esc(it.name) + '</b> ×' + (+it.qty || 1)
+      + (cust ? '<div class="muted small">' + esc(cust) + '</div>' : '')
+      + (it.note ? '<div class="muted small">Note: ' + esc(it.note) + '</div>' : '')
+      + (rep ? '<div class="ok small">✓ Reported: ' + esc(rep.kind) + '</div>' : '')
+      + '</div><button type="button" class="secondary small" data-ff-report="' + i + '" aria-label="Report an issue with ' + esc(it.name) + '">•••</button></div>';
+  });
+  h += '</div>';
+  h += '<p style="margin:10px 0 2px"><b>Walk into store</b></p><p class="muted small" style="margin:0 0 8px">Enter the store and pick up the order.</p>';
+  h += '<p style="margin:8px 0 2px"><b>Additional notes</b></p><p class="muted small" style="margin:0 0 8px">' + esc(FF_PICKUP_NOTES[storeKey] || "Walk in and ask a team member at the counter for the pickup order.") + '</p>';
+  h += '<div class="row"><span class="sheetRow" style="flex:1;justify-content:center"><b>' + esc(st.name) + '</b></span>' + (tel ? '<a class="sheetRow danger" style="flex:0 0 auto;justify-content:center" href="' + esc(tel) + '">📞 Call</a>' : '') + '</div>';
+  h += '<p style="margin:10px 0 2px"><b>Waiting for your order?</b></p><p class="muted small" style="margin:0 0 6px">Tell us what\'s causing the wait.</p>';
+  h += '<div class="row" style="flex-wrap:wrap">';
+  ["Order not ready yet", "Long line", "Waiting on kitchen"].forEach(function(r){
+    h += '<button type="button" class="secondary small" data-ff-wait="' + esc(r) + '">' + esc(r) + '</button>';
+  });
+  h += '</div>';
+  if(o.ffWaitReason) h += '<p class="ok small" id="ffWaitMsg">✓ Noted — ' + esc(o.ffWaitReason) + '.</p>';
+  else h += '<p class="muted small" id="ffWaitMsg"></p>';
+  h += '<button type="button" class="sheetRow danger" id="ffStartPickupBtn">Start pickup</button>';
+  return h;
+}
+function sheetFastFoodStepsHTML(){
+  var o = shopperOrder();
+  if(!o) return '<div class="sheetTitle"><span>Pickup steps</span><button type="button" id="sheetClose">Done</button></div><p class="muted">No active order.</p>';
+  var items = o.items || [];
+  var v = o.ffVerified || {};
+  var h = '<div class="sheetTitle"><span>Pickup steps</span><button type="button" id="sheetClose">Done</button></div>';
+  h += '<p style="font-size:18px;font-weight:800;margin:6px 0 2px">1. Scan receipt</p><p class="muted small" style="margin:0 0 6px">Scan the order details by focusing on the customer name.</p>';
+  h += '<button type="button" class="sheetRow danger" id="ffScanReceiptBtn">📷 Scan receipt</button>';
+  if(o.ffReceiptPhotoDataUrl) h += '<p class="ok">✓ Receipt photo saved — it will show on the customer\'s order page.</p>';
+  h += '<p style="font-size:18px;font-weight:800;margin:12px 0 2px">2. Verify items</p><p class="muted small" style="margin:0 0 6px">Verify the items you can see. If the bag is sealed, report it can\'t be verified.</p>';
+  items.forEach(function(it, i){
+    var st = v[i];
+    h += '<div class="shopItem"><div class="grow"><b>' + esc(it.name) + '</b> ×' + (+it.qty || 1)
+      + (st === "verified" ? ' <span class="badge green">✓ Verified</span>' : st === "sealed" ? ' <span class="badge">Sealed — can\'t verify</span>' : '')
+      + '</div><button type="button" class="secondary small" data-ff-verify="' + i + '">' + (st === "verified" ? "✓ Verified" : "Verify") + '</button></div>';
+  });
+  h += '<button type="button" class="sheetRow" id="ffSealedBtn">Bag is sealed — can\'t verify</button>';
+  if(ffPickupComplete(o)) h += '<button type="button" class="sheetRow danger" id="ffToDeliveryBtn">Go to delivery</button>';
+  else h += '<p class="muted small">Scan the receipt and verify every item to continue to delivery.</p>';
+  return h;
+}
+function sheetFastFoodReportHTML(){
+  var o = shopperOrder();
+  var it = (o && ffReportIdx != null) ? (o.items || [])[ffReportIdx] : null;
+  if(!o || !it) return '<div class="sheetTitle"><span>Report an item</span><button type="button" id="sheetClose">Done</button></div><p class="muted">No item selected.</p>';
+  var rep = (o.ffReports || {})[ffReportIdx];
+  var kind = ffReportKind || (rep && rep.kind) || null;
+  var details = ffReportDetailsDraft || (rep && rep.details) || "";
+  var h = '<div class="sheetTitle"><span>' + esc(it.name) + '</span><button type="button" id="sheetClose">Done</button></div>';
+  h += '<p class="muted">Let us know the issue and we\'ll notify the customer on your behalf.</p>';
+  h += '<button type="button" class="sheetRow' + (kind === "substituted" ? " danger" : "") + '" data-ff-report-kind="substituted">Item has been substituted</button>';
+  h += '<button type="button" class="sheetRow' + (kind === "unavailable" ? " danger" : "") + '" data-ff-report-kind="unavailable">Item is unavailable</button>';
+  h += '<p style="margin:10px 0 4px"><b>Add additional details</b> <span class="muted small">(optional)</span></p>';
+  h += '<textarea id="ffReportDetails" rows="3" style="width:100%;border-radius:10px;padding:10px" placeholder="Anything else the customer should know?">' + esc(details) + '</textarea>';
+  if(rep) h += '<p class="ok small">✓ Already reported: ' + esc(rep.kind) + ' — submitting again updates it.</p>';
+  h += '<button type="button" class="sheetRow danger" id="ffReportSubmitBtn"' + (kind ? "" : " disabled") + '>Submit</button>';
+  h += '<button type="button" class="sheetRow" id="ffReportBackBtn">Go Back</button>';
+  return h;
+}
+
 /* Shopper photo modal (v51): one modal, four modes (shelf / shelf-noloc /
    substitute / receipt). Reuses the delivery-photo downscalePhoto
    pattern; shelf + substitute photos are sent to the customer in chat,
    the receipt photo is saved on the order like the delivery photo. */
-var SHOPPER_PHOTO_TITLES = { shelf: "Empty shelf photo", "shelf-noloc": "Shelf photo", substitute: "Substitute photo", receipt: "Receipt photo" };
+var SHOPPER_PHOTO_TITLES = { shelf: "Empty shelf photo", "shelf-noloc": "Shelf photo", substitute: "Substitute photo", receipt: "Receipt photo", "ff-receipt": "Receipt photo" };
 var SHOPPER_PHOTO_INSTR = {
   shelf: "Take a photo of the empty shelf — make sure the shelf tag is visible in the photo.",
   "shelf-noloc": "Take a photo of the shelf and any available options around it.",
   substitute: "Take a photo of the substitute item on the shelf.",
-  receipt: "Include the whole receipt showing item prices and total payment."
+  receipt: "Include the whole receipt showing item prices and total payment.",
+  "ff-receipt": "Scan the order details by focusing on the customer name."
 };
-var SHOPPER_PHOTO_SEND = { shelf: "Send photo to customer", "shelf-noloc": "Send photo to customer", substitute: "Send suggestion", receipt: "Save receipt photo" };
+var SHOPPER_PHOTO_SEND = { shelf: "Send photo to customer", "shelf-noloc": "Send photo to customer", substitute: "Send suggestion", receipt: "Save receipt photo", "ff-receipt": "Save receipt photo" };
 function openShopperPhoto(mode, idx){
   shopperPhotoMode = mode; shopperPhotoIdx = idx; shopperPhotoDataUrl = null;
   $("shopperPhotoTitle").textContent = SHOPPER_PHOTO_TITLES[mode] || "Photo";
@@ -32469,6 +32756,18 @@ function initShopperPhoto(){
       updateOrder(id, { receiptPhotoDataUrl: shopperPhotoDataUrl }).then(function(){
         show($("shopperPhotoModal"), false);
         shopperSetStep(id, "keep");
+      }).catch(function(e){ $("shopperPhotoMsg").textContent = "Save failed — try again. (" + (e && e.message ? e.message : e) + ")"; btn.disabled = false; });
+      return;
+    }
+    if(mode === "ff-receipt"){
+      /* v75: fast-food receipt — saved on the order as ffReceiptPhotoDataUrl,
+         a SEPARATE field from the grocery checkout's receiptPhotoDataUrl
+         (which stays driver-private). The customer's order landing page
+         shows it next to the drop-off photo; it is NOT sent as a chat
+         message. The physical receipt still goes in the bag. */
+      updateOrder(id, { ffReceiptPhotoDataUrl: shopperPhotoDataUrl }).then(function(){
+        show($("shopperPhotoModal"), false);
+        if(navSheetKind === "fastfood-steps") openNavSheet("fastfood-steps");
       }).catch(function(e){ $("shopperPhotoMsg").textContent = "Save failed — try again. (" + (e && e.message ? e.message : e) + ")"; btn.disabled = false; });
       return;
     }
