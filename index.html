@@ -4515,7 +4515,7 @@ function wireSheet(kind, body){
       t.onclick = function(){ shopperTab = t.getAttribute("data-shop-tab"); shopperMenuIdx = null; openShopperList(id); };
     });
     body.querySelectorAll("[data-shop-scan]").forEach(function(b){
-      b.onclick = function(){ openScanner("order", id); };
+      b.onclick = function(){ openScanner("order", id, +b.getAttribute("data-shop-scan")); };
     });
     /* v54: the Chat button on a "Customer notes" box — same path as the v51 quick-access chat button: openOrderChat -> openChatSheet. */
     body.querySelectorAll("[data-shop-chat]").forEach(function(b){
@@ -5524,7 +5524,7 @@ function initPhoto(){
 }
 
 /* ---------- barcode scanning ---------- */
-var scanMode = null, scanOrderId = null, scanCounts = {}, scanHtml5 = null, scanLastCode = "", scanLastAt = 0;
+var scanMode = null, scanOrderId = null, scanCounts = {}, scanHtml5 = null, scanLastCode = "", scanLastAt = 0, scanTargetIdx = null;
 function taughtUpcs(){
   var map = {}; // upc -> item id
   // 1) verified UPCs baked into the page (209/229, from the menu-sync audit)
@@ -5551,8 +5551,12 @@ function upcItemIds(code){
   });
   return ids;
 }
-function openScanner(mode, orderId){
+function openScanner(mode, orderId, targetIdx){
   scanMode = mode; scanOrderId = orderId || null;
+  /* v55 seamless scan: which item Nick tapped Scan on (so the one-tap
+     confirm and the "not the correct item" message can name it). Null
+     when the scanner was opened without a specific item. */
+  scanTargetIdx = (mode === "order" && targetIdx != null) ? +targetIdx : null;
   if(mode === "order"){
     var o = state.orders[orderId] || {};
     scanCounts = {};
@@ -5678,6 +5682,149 @@ function markItemFoundManually(orderId, idx){
   shopperMenuIdx = null;
   openShopperQty(idx, need);
 }
+/* v55 seamless scan (nick, Dec 6 2026): name matching for the automatic
+   barcode link. Normalizes by lowercasing, stripping punctuation and
+   size/quantity tokens (oz, lb, ct, pk, numbers), so "Sunkist Orange
+   Soda 12 pk" and "Sunkist Orange Soda" compare equal. Two names match
+   when one's tokens are a subset of the other's, or when they share at
+   least 2 tokens covering at least half of the shorter name. */
+function normalizeName(s){
+  return (s||"").toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\b\d+(\.\d+)?\s*(fl\s*oz|oz|lb|lbs|g|kg|ml|l|ct|pk|pack|count|each|ea)\b/g, " ")
+    .replace(/\b\d+(\.\d+)?\b/g, " ")
+    .replace(/\s+/g, " ").trim();
+}
+function namesMatch(a, b){
+  var ta = normalizeName(a).split(" ").filter(Boolean);
+  var tb = normalizeName(b).split(" ").filter(Boolean);
+  if(!ta.length || !tb.length) return false;
+  var setA = {}, setB = {};
+  ta.forEach(function(t){ setA[t] = 1; }); tb.forEach(function(t){ setB[t] = 1; });
+  if(ta.every(function(t){ return setB[t]; })) return true;
+  if(tb.every(function(t){ return setA[t]; })) return true;
+  var shared = ta.filter(function(t){ return setB[t]; }).length;
+  var shorter = Math.min(ta.length, tb.length);
+  return shared >= 2 && shared >= Math.ceil(shorter / 2);
+}
+/* v55 seamless scan: the unmistakable "wrong item" message — what the
+   barcode actually is, vs what the order needs. Names the item Nick
+   tapped Scan on when there is one; otherwise the progress list below
+   shows what the order still needs. Never saves the barcode. */
+function wrongItemHtml(o, actualName, code){
+  var target = (scanTargetIdx != null) ? (o.items||[])[scanTargetIdx] : null;
+  var need = target ? esc(target.name) : "an item on this order";
+  return '<p class="err">This is not the correct item.</p>'
+    + '<p>This barcode is <b>' + esc(actualName) + '</b> — the order needs <b>' + need + '</b>. It was not saved or counted.</p>'
+    + scanProgressHtml(o);
+}
+/* v55 seamless scan: save a barcode to one order item (central menu via
+   the existing driver save path + the local product copy at once, so a
+   re-scan matches immediately) and count the item as scanned. Resolves
+   true on a successful save. On a failed save the barcode is NOT counted
+   — the teach dropdown is shown as the last resort so Nick can retry
+   the link from there. */
+function linkBarcodeAndCount(code, o, it, idx){
+  var res = $("scanResult");
+  var id = it.id;
+  var saveP;
+  if(addedItems[id]){
+    saveP = ref("snackdash-added-items/" + id).update({ upc: code }).then(function(){
+      if(addedItems[id]) addedItems[id].upc = code;
+      return true;
+    }).catch(function(){ return false; });
+  } else {
+    var prod = null; PRODUCTS.forEach(function(p){ if(p.id === id) prod = p; });
+    var store = menuApiStoreOf(prod);
+    saveP = menuApiSyncUpdates(store, [{ id: id, upc: code }]).then(function(r){
+      if(r.ok){
+        if(prod) prod.upc = code;
+        return true;
+      }
+      return false;
+    }).catch(function(){ return false; });
+  }
+  return saveP.then(function(ok){
+    if(!ok){
+      res.innerHTML = '<p class="err">Barcode matches ' + esc(it.name) + ' but couldn\'t be saved — the menu couldn\'t be reached. Pick the item below to retry, or scan again.</p>' + scanProgressHtml(o);
+      showTeachBox(code, (o.items||[]).map(function(x){ return x.id; }));
+      return false;
+    }
+    countScanForItem(o, it, function(got, need){
+      return "✓ " + esc(it.name) + " — barcode saved — " + Math.min(got,need) + "/" + need;
+    });
+    return true;
+  });
+}
+/* v55 seamless scan: the one-tap confirm for a barcode the lookup
+   couldn't identify. "Yes, link it" saves the barcode to the item Nick
+   tapped Scan on and counts it; "No" falls back to the teach dropdown
+   (last resort) so he can link it to a different item instead. */
+function showLinkConfirm(code, o, it, idx){
+  var res = $("scanResult");
+  res.innerHTML = '<p>Barcode not recognized. Is this <b>' + esc(it.name) + '</b>?</p>'
+    + '<div class="row"><button type="button" id="linkConfirmYes">Yes, link it</button>'
+    + '<button type="button" class="secondary" id="linkConfirmNo">No</button></div>'
+    + scanProgressHtml(o);
+  $("linkConfirmYes").onclick = function(){
+    show($("teachBox"), false);
+    linkBarcodeAndCount(code, o, it, idx);
+  };
+  $("linkConfirmNo").onclick = function(){
+    res.innerHTML = '<p class="muted">Not linked. Pick the right item below, or scan another barcode.</p>' + scanProgressHtml(o);
+    showTeachBox(code, (o.items||[]).map(function(x){ return x.id; }));
+  };
+}
+/* v55 seamless scan (nick, Dec 6 2026): an unknown barcode is looked up
+   automatically (Open Food Facts) and, when the looked-up name matches
+   an item on this order, the barcode is saved to that item and counted —
+   zero extra taps. A wrong product is named clearly and never saved; an
+   unidentifiable barcode falls back to a one-tap confirm. The teach
+   dropdown is only the last resort now. */
+function autoLinkUnknownBarcode(code, o){
+  var res = $("scanResult");
+  res.innerHTML = '<p class="muted">Looking up barcode ' + esc(code) + '…</p>';
+  var unidentified = function(msg){
+    var tgt = (scanTargetIdx != null) ? (o.items||[])[scanTargetIdx] : null;
+    if(tgt){
+      showLinkConfirm(code, o, tgt, scanTargetIdx);
+    } else {
+      res.innerHTML = '<p class="err">' + msg + ' Pick the item it belongs to below.</p>' + scanProgressHtml(o);
+      showTeachBox(code, (o.items||[]).map(function(x){ return x.id; }));
+    }
+  };
+  fetch("https://world.openfoodfacts.org/api/v0/product/" + encodeURIComponent(code) + ".json")
+    .then(function(r){ return r.json(); }).then(function(j){
+      var p = j && j.product;
+      var name = (p && (p.product_name || p.generic_name)) || "";
+      if(!p || j.status !== 1 || !name){
+        unidentified("Barcode not recognized.");
+        return;
+      }
+      var matches = [];
+      (o.items||[]).forEach(function(it, i){
+        if(namesMatch(name, it.name)) matches.push({ it: it, idx: i });
+      });
+      if(matches.length === 1){
+        linkBarcodeAndCount(code, o, matches[0].it, matches[0].idx);
+        return;
+      }
+      if(matches.length > 1){
+        /* Prefer the item Nick tapped Scan on when it matches; otherwise
+           the teach dropdown is the last resort. */
+        var pref = null;
+        matches.forEach(function(m){ if(m.idx === scanTargetIdx) pref = m; });
+        if(pref){ linkBarcodeAndCount(code, o, pref.it, pref.idx); return; }
+        res.innerHTML = '<p class="err">"' + esc(name) + '" looks like several items on this order — pick the right one below.</p>' + scanProgressHtml(o);
+        showTeachBox(code, (o.items||[]).map(function(x){ return x.id; }));
+        return;
+      }
+      /* Identified, but not on this order — name it clearly, don't save. */
+      res.innerHTML = wrongItemHtml(o, name, code);
+    }).catch(function(){
+      unidentified("Barcode lookup failed (offline?).");
+    });
+}
 function handleBarcode(code){
   code = String(code).replace(/\D/g,"");
   var res = $("scanResult");
@@ -5758,13 +5905,21 @@ function handleBarcode(code){
           }
         }
       } else {
-        res.innerHTML = '<p class="err">Not the right product (barcode ' + esc(code) + ' doesn\'t match this order). Link it to one of this order\'s items below.</p>' + scanProgressHtml(o);
-        /* v55: the teach box shows here too (it used to only appear in
-           edit / scan-to-add mode), limited to this order's items so
-           Nick picks the right one without scrolling the whole menu.
-           Food Lion items have no barcode saved yet, so this is the
-           path that teaches them. */
-        showTeachBox(code, (o.items||[]).map(function(it){ return it.id; }));
+        /* v55 seamless scan: the barcode matches nothing on this order.
+           If it IS a known barcode (saved to a product), name what it
+           actually is vs what the order needs — and save nothing. If
+           it's unknown, look it up automatically and link it when it
+           matches an item on this order (zero extra taps). The teach
+           dropdown is only the last resort now (inside
+           autoLinkUnknownBarcode). */
+        var known = findItemByUpc(code);
+        if(known){
+          var knownProd = productForItem({ id: known.id });
+          var knownName = knownProd ? knownProd.name : known.id;
+          res.innerHTML = wrongItemHtml(o, knownName, code);
+        } else {
+          autoLinkUnknownBarcode(code, o);
+        }
       }
     }
     return;
