@@ -4668,6 +4668,9 @@ function wireSheet(kind, body){
     if(sv) sv.onclick = function(){ shopperSaveItemEdit(shopperOrderId, shopperEditIdx); };
     var eb = body.querySelector("#shopEditBackBtn");
     if(eb) eb.onclick = function(){ shopperMenuIdx = null; openShopperList(shopperOrderId); };
+    /* v57: clear a wrong linked barcode from the edit sheet. */
+    var cb = body.querySelector("#shopEditClearUpcBtn");
+    if(cb) cb.onclick = function(){ clearShopperItemUpc(shopperOrderId, shopperEditIdx); };
   }
   if(kind === "shopper-qty"){
     var o2 = shopperOrder();
@@ -5830,13 +5833,42 @@ function namesMatch(a, b){
 /* v55 seamless scan: the unmistakable "wrong item" message — what the
    barcode actually is, vs what the order needs. Names the item Nick
    tapped Scan on when there is one; otherwise the progress list below
-   shows what the order still needs. Never saves the barcode. */
+   shows what the order still needs. Never saves the barcode. v57
+   override (nick, Dec 6 2026 — the bacon case: the system said "not
+   the correct item" because the UPC data was swapped, but Nick was
+   holding the right package and had no way to overrule it): when a
+   target item exists, the result also offers "I know this is the right
+   item — use it anyway". Tapping it re-links the barcode to the target
+   and counts it — Nick is the ground truth when the data is wrong. No
+   confirmation dialog on top of it; he already decided when he taps
+   it. The guard itself is unchanged for the normal case. */
 function wrongItemHtml(o, actualName, code){
   var target = (scanTargetIdx != null) ? (o.items||[])[scanTargetIdx] : null;
   var need = target ? esc(target.name) : "an item on this order";
-  return '<p class="err">This is not the correct item.</p>'
-    + '<p>This barcode is <b>' + esc(actualName) + '</b> — the order needs <b>' + need + '</b>. It was not saved or counted.</p>'
-    + scanProgressHtml(o);
+  var h = '<p class="err">This is not the correct item.</p>'
+    + '<p>This barcode is <b>' + esc(actualName) + '</b> — the order needs <b>' + need + '</b>. It was not saved or counted.</p>';
+  if(target){
+    h += '<button type="button" id="wrongItemOverrideBtn">I know this is the right item — use it anyway</button>';
+  }
+  return h + scanProgressHtml(o);
+}
+/* v57 durable linked barcodes (nick, Dec 6 2026): every barcode linked
+   in the portal (auto-link scan, teach, override) is ALSO recorded in
+   Firebase under snackdash-driver-private/linkedUpcs — a driver-only
+   node (rules v13), so no rules change is needed. The record is the
+   backup that makes an auto-link survive a re-seed even when the live
+   menu read at re-seed time fails or misses it: the re-seed re-applies
+   it on top of the seed payload. Fire-and-forget — the Cloudflare save
+   is the primary; a failed record write never blocks the count. */
+function recordLinkedUpc(id, code, name, store){
+  try{
+    ref("snackdash-driver-private/linkedUpcs/" + id).set({ upc: String(code), name: name || id, store: store || "", linkedAt: Date.now(), via: "scan" }).catch(function(){});
+  }catch(e){}
+}
+function clearLinkedUpc(id){
+  try{
+    ref("snackdash-driver-private/linkedUpcs/" + id).remove().catch(function(){});
+  }catch(e){}
 }
 /* v55 seamless scan: save a barcode to one order item (central menu via
    the existing driver save path + the local product copy at once, so a
@@ -5845,12 +5877,16 @@ function wrongItemHtml(o, actualName, code){
    — the teach dropdown is shown as the last resort so Nick can retry
    the link from there. v56: this is the auto-link save — the per-item
    scan calls it directly for an unknown barcode (no OFF gate, no
-   confirm). */
+   confirm). v57: an unknown barcode OVERWRITES the target's existing
+   UPC (human error — he scanned the wrong thing first, then the right
+   one; the right scan fixes it). The save is unconditional here: there
+   is no "target already has a barcode" refusal. */
 function linkBarcodeAndCount(code, o, it, idx){
   var res = $("scanResult");
   var id = it.id;
-  var saveP;
+  var saveP, linkStore = "";
   if(addedItems[id]){
+    linkStore = ((addedItems[id].store || addedItems[id].cat) || "");
     saveP = ref("snackdash-added-items/" + id).update({ upc: code }).then(function(){
       if(addedItems[id]) addedItems[id].upc = code;
       return true;
@@ -5858,6 +5894,7 @@ function linkBarcodeAndCount(code, o, it, idx){
   } else {
     var prod = null; PRODUCTS.forEach(function(p){ if(p.id === id) prod = p; });
     var store = menuApiStoreOf(prod);
+    linkStore = store;
     saveP = menuApiSyncUpdates(store, [{ id: id, upc: code }]).then(function(r){
       if(r.ok){
         if(prod) prod.upc = code;
@@ -5872,6 +5909,9 @@ function linkBarcodeAndCount(code, o, it, idx){
       showTeachBox(code, (o.items||[]).map(function(x){ return x.id; }));
       return false;
     }
+    /* v57: durable record — the re-seed re-applies this link, so the
+       barcode survives even when the live menu read misses it. */
+    recordLinkedUpc(id, code, it.name, linkStore);
     countScanForItem(o, it, function(got, need){
       return "✓ " + esc(it.name) + " — barcode saved — " + Math.min(got,need) + "/" + need;
     });
@@ -6059,6 +6099,12 @@ function handleBarcode(code){
         var knownProd = productForItem({ id: knownId });
         var knownName = knownProd ? knownProd.name : knownId;
         res.innerHTML = wrongItemHtml(o, knownName, code);
+        /* v57 override: Nick is certain he has the right physical
+           product and the data is wrong. Re-link the barcode to the
+           target (Cloudflare + local + durable record, via the same
+           auto-link save) and count the target. No confirm dialog. */
+        var ovBtn = $("wrongItemOverrideBtn");
+        if(ovBtn) ovBtn.onclick = function(){ linkBarcodeAndCount(code, o, tgt, scanTargetIdx); };
         return;
       }
       /* Unknown barcode — auto-link it to the target and count it. */
@@ -6183,6 +6229,8 @@ function showTeachBox(code, onlyIds){
   show($("teachBox"), true);
   $("teachSaveBtn").onclick = function(){
     var id = sel.value;
+    var tProd = productForItem({ id: id });
+    var tName = tProd ? tProd.name : id;
     // Added items carry their own record (Firebase); built-in items carry
     // the barcode in the central menu (Cloudflare) — there is no Firebase
     // override node anymore.
@@ -6192,6 +6240,8 @@ function showTeachBox(code, onlyIds){
            addedItems, so a re-scan matches immediately instead of
            waiting for the Firebase echo. */
         if(addedItems[id]) addedItems[id].upc = code;
+        /* v57: durable record, like the auto-link save. */
+        recordLinkedUpc(id, code, tName, (addedItems[id].store || addedItems[id].cat) || "");
         $("scanResult").innerHTML = '<p class="ok">Barcode linked to ' + esc(id) + '. It will scan normally now.</p>';
         show($("teachBox"), false);
       }).catch(function(e){ $("scanErr").textContent = "Teach failed: " + e.message; });
@@ -6206,6 +6256,8 @@ function showTeachBox(code, onlyIds){
            up to 5 minutes for the next menu poll. The "It will scan
            normally now" message is only true because of this line. */
         if(prod) prod.upc = code;
+        /* v57: durable record, like the auto-link save. */
+        recordLinkedUpc(id, code, tName, store);
         $("scanResult").innerHTML = '<p class="ok">Barcode linked to ' + esc(id) + '. It will scan normally now.</p>';
         show($("teachBox"), false);
       } else {
@@ -6688,12 +6740,68 @@ function menuApiSeedPost(store, items, retried){
    path uses, never a shared Bearer token. Re-running is safe (seeding a
    store replaces that store's data). After all four stores, the counts are
    verified via GET /menu/version. The drawer row shows progress and
-   "Done ✓" (or "Failed — try again") when it finishes. */
+   "Done ✓" (or "Failed — try again") when it finishes.
+   UPC MERGE (v57, nick Dec 6 2026): a plain re-seed would wipe out every
+   barcode nick linked in the portal (auto-link scan / teach), because
+   those barcodes live only in the live Cloudflare menu, not in the seed
+   files yet. So before POSTing a store, the live menu is fetched and
+   merged in, and the durable linked-barcodes record is read once:
+   PRECEDENCE is linked record > seed file > live menu. A linked record
+   entry is Nick's own in-portal action (auto-link / teach / override) —
+   he is the ground truth when the data is wrong — so it beats the seed
+   file: that is what makes an override correction survive a re-seed
+   even while the seed file still carries the old (wrong) UPC. A seed
+   upc that is present beats the live menu — so a seed-file UPC
+   correction still takes effect (the Dec 6 bacon swap: seed
+   035826027047 beats the live wrong 035826027054, and no linked entry
+   exists for those items because the correction went into the seed
+   files directly). The live menu only fills gaps where neither the
+   linked record nor the seed has a UPC. All other fields (price,
+   stock, name, size, aisle) always come from the seed file — the store
+   is the authority there. If the live fetch or the linked-record read
+   fails, that source is skipped and the seed posts with whatever the
+   other sources supplied — the re-seed is never blocked by the merge.
+   Merging only changes upc fields, never item counts, so the
+   /menu/version count check is unaffected. */
+function mergeSeedUpcs(seedItems, liveItems, linkedUpcs){
+  var liveById = {};
+  (liveItems || []).forEach(function(it){
+    if(it && typeof it.id === "string" && it.upc != null && String(it.upc).trim() !== "") liveById[it.id] = it.upc;
+  });
+  return (seedItems || []).map(function(it){
+    if(!it) return it;
+    /* Linked record first: Nick's in-portal link is the ground truth. */
+    if(linkedUpcs && typeof it.id === "string" && linkedUpcs[it.id]){ it.upc = linkedUpcs[it.id]; return it; }
+    var upc = it.upc;
+    if((upc == null || String(upc).trim() === "") && typeof it.id === "string" && liveById[it.id]) it.upc = liveById[it.id];
+    return it;
+  });
+}
+function fetchLiveMenuItems(store){
+  return fetch(MENU_API_URL + "/menu?store=" + encodeURIComponent(store), {headers:{"Accept":"application/json"}})
+    .then(function(r){ if(!r.ok) throw new Error("menu api " + r.status); return r.json(); })
+    .then(function(j){ return (j && Array.isArray(j.items)) ? j.items : null; })
+    .catch(function(){ return null; });
+}
+function fetchLinkedUpcs(){
+  try{
+    return ref("snackdash-driver-private/linkedUpcs").once("value").then(function(s){
+      var v = (s && s.val && s.val()) || {};
+      var out = {};
+      Object.keys(v).forEach(function(id){
+        var e = v[id];
+        var u = (e && typeof e === "object") ? e.upc : e;
+        if(u != null && String(u).trim() !== "") out[id] = String(u);
+      });
+      return out;
+    }).catch(function(){ return null; });
+  }catch(e){ return Promise.resolve(null); }
+}
 function reseedMenuToCloudflare(statusEl){
   function setStatus(t){ if(statusEl) statusEl.textContent = t; }
   setStatus("Seeding…");
   var failed = [];
-  function next(i){
+  function next(i, linked){
     if(i >= MENU_SEED_STORES.length){
       return fetch(MENU_API_URL + "/menu/version").then(function(r){ return r.json(); }).then(function(v){
         var stores = (v && v.stores) || {};
@@ -6705,14 +6813,17 @@ function reseedMenuToCloudflare(statusEl){
     }
     var store = MENU_SEED_STORES[i];
     setStatus("Seeding " + store + "… (" + (i+1) + "/4)");
-    return fetch("data/" + store + ".json").then(function(r){ return r.json(); }).then(function(j){
-      return menuApiSeedPost(store, (j && j.items) || [], false);
+    return Promise.all([
+      fetch("data/" + store + ".json").then(function(r){ return r.json(); }).then(function(j){ return (j && j.items) || []; }),
+      fetchLiveMenuItems(store)
+    ]).then(function(parts){
+      return menuApiSeedPost(store, mergeSeedUpcs(parts[0], parts[1], linked), false);
     }).then(function(res){
       if(!(res && res.ok)) failed.push(store);
-      return next(i+1);
-    }).catch(function(){ failed.push(store); return next(i+1); });
+      return next(i+1, linked);
+    }).catch(function(){ failed.push(store); return next(i+1, linked); });
   }
-  return next(0);
+  return fetchLinkedUpcs().then(function(linked){ return next(0, linked || {}); });
 }
 /* ---- menu open state + row helpers ---- */
 var menuOpenCats = {}; // tab/sub/category -> true while its body is expanded
@@ -8634,6 +8745,18 @@ function sheetShopperEditHTML(){
   h += '<input type="number" inputmode="numeric" id="shopEditAisle" value="' + (curAisle != null ? curAisle : "") + '" placeholder="Aisle number" style="width:100%;font-size:17px;padding:12px;border-radius:10px;border:1px solid #555;background:#2c2c2e;color:#fff">';
   h += '<label style="display:block;font-weight:700;margin:12px 0 4px">Shelf price ($)</label>';
   h += '<input type="number" inputmode="decimal" step="0.01" min="0" id="shopEditPrice" value="' + curPrice.toFixed(2) + '" placeholder="0.00" style="width:100%;font-size:17px;padding:12px;border-radius:10px;border:1px solid #555;background:#2c2c2e;color:#fff">';
+  /* v57: linked barcode + clear (nick, Dec 6 2026 — human error: he
+     scanned the wrong thing and needs to undo the link). Clearing
+     removes it from the central menu, the local copy and the durable
+     linked record, so a later re-seed cannot bring it back. */
+  var curUpc = (p && p.upc) ? String(p.upc) : "";
+  h += '<label style="display:block;font-weight:700;margin:12px 0 4px">Barcode</label>';
+  if(curUpc){
+    h += '<p style="margin:4px 0">Linked barcode: <b>' + esc(curUpc) + '</b></p>';
+    h += '<button type="button" class="sheetRow" id="shopEditClearUpcBtn">Clear linked barcode</button>';
+  } else {
+    h += '<p class="muted small" style="margin:4px 0">No barcode linked to this item.</p>';
+  }
   h += '<p class="muted small" style="margin-top:12px">The aisle and price are saved to the central menu, so the fix sticks for future orders. If the shelf price is lower than the menu price, the customer is refunded the difference. If it is higher, no extra charge is made — the difference is shown on the item and you absorb it.</p>';
   h += '<p class="muted small" id="shopEditMsg"></p>';
   h += '<button type="button" class="sheetRow danger" id="shopEditSaveBtn">Save aisle &amp; price</button>';
@@ -8722,6 +8845,47 @@ function shopperSaveItemEdit(orderId, idx){
     } else {
       updateOrder(orderId, { items: items2, priceFix: pf2 }).then(function(){ openShopperList(orderId); }).catch(function(e){ if(msgEl) msgEl.textContent = "Order update failed: " + (e && e.message ? e.message : e); });
     }
+  });
+}
+/* v57: clear a wrong linked barcode from the shopper quick edit (nick,
+   Dec 6 2026 — human error: he scanned the wrong thing and needs to
+   undo the link). Removes the barcode everywhere it lives, so a later
+   re-seed cannot bring it back: the durable linked record is deleted
+   FIRST (so no re-seed running after the clear starts can re-apply
+   it), then the central menu is cleared — upc:"" because the worker's
+   cleanItem drops a null upc, so an empty string is the clear — and
+   the local copy updates at once. Gas/added items clear their Firebase
+   record instead (a null upc there deletes the field). The sheet
+   re-opens showing "No barcode linked". If the menu save fails, the
+   barcode stays linked (the clear did not happen) and the error shows
+   in the sheet — the live menu still carries it, so a later re-seed
+   restores it via the live merge, which is the right outcome for a
+   failed clear. */
+function clearShopperItemUpc(orderId, idx){
+  var o = state.orders[orderId] || {};
+  var it = (o.items || [])[idx] || {};
+  var p = productForItem(it);
+  var prodId = (p && p.id) || it.id || null;
+  var msgEl = $("shopEditMsg");
+  if(!prodId){ if(msgEl) msgEl.textContent = "No item to clear."; return; }
+  /* Delete the durable record first — see the comment above. */
+  clearLinkedUpc(prodId);
+  var clearJob;
+  if(addedItems && addedItems[prodId]){
+    clearJob = ref("snackdash-added-items/" + prodId).update({ upc: null }).then(function(){ return { ok: true }; }).catch(function(e){ return { ok: false, reason: e && e.message ? e.message : "save failed" }; });
+  } else if(prodId){
+    var store = menuApiStoreOf(p);
+    clearJob = menuApiSyncUpdates(store, [{ id: prodId, upc: "" }]).then(function(r){ if(r.ok) menuApiFetchStore(store); return r; });
+  } else {
+    clearJob = Promise.resolve({ ok: true, skipped: true });
+  }
+  clearJob.then(function(r){
+    if(!r.ok){ if(msgEl) msgEl.textContent = "Barcode clear failed — the change was NOT saved (central menu unreachable). Try again."; return; }
+    /* p IS the PRODUCTS entry for a built-in item, or the addedItems
+       entry for a scan-added one — one assignment clears the right
+       copy either way. */
+    if(p) p.upc = (addedItems && addedItems[prodId]) ? null : "";
+    openNavSheet("shopper-edit");
   });
 }
 function openShopperQty(idx, qty){ shopperQtyIdx = idx; shopperQtyVal = Math.max(1, qty || 1); shopperQtyAdded = false; openNavSheet("shopper-qty"); }
