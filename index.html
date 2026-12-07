@@ -909,7 +909,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v68 · Dec 7, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v69 · Dec 7, 2026</footer>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
     <div id="newOrderPopup" class="hidden">
       <div class="nop-offer" id="nopOffer">
@@ -954,7 +954,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v68</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v69</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -976,7 +976,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="setRow" id="setRerouteBtn"><span class="setIcon">🔀</span><span>Reroute<span class="rowSub">See alternate routes</span></span></button>
           <button type="button" class="setRow" id="setSoundsBtn"><span class="setIcon">🔊</span><span>Sounds<span class="rowSub">Voice controls — muted, alerts only, unmuted</span></span></button>
           <button type="button" class="setRow" id="setReportBtn"><span class="setIcon">!</span><span>Report<span class="rowSub">Hazards and road incidents</span></span></button>
-          <button type="button" class="setRow" id="setRecenterBtn"><span class="setIcon">⌖</span><span>Recenter<span class="rowSub">Back to your location</span></span></button>
+          <button type="button" class="setRow" id="setGoAvailableBtn"><span class="setIcon">⏻</span><span><span id="setGoAvailableLabel">Go available</span><span class="rowSub" id="setGoAvailableSub">Back online — pill returns, ready for orders</span></span></button>
           <div id="cat-navigator-extra"></div>
         </div>
         <div class="settingsCat" id="cat-menu" hidden></div>
@@ -1011,7 +1011,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v68 · Dec 7, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v69 · Dec 7, 2026</p>
           </div>
         </div>
       </div>
@@ -1113,7 +1113,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v68 =================
+/* ================= Carolina Dasher Driver Portal — browser build v69 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -23219,7 +23219,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v68 · Dec 7, 2026";
+var BUILD_VERSION = "browser v69 · Dec 7, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -23503,7 +23503,7 @@ function stopListeners(){
 }
 function startListeners(){
   if(listenersStarted) return; listenersStarted = true;
-  ref("snackdash-state").on("value", function(s){ var v = s.val()||{}; stateLoaded = true; var prevStatus = state.status; state.status = v.status||"offline"; state.availability = !!v.availability; state.orders = v.orders||{}; if(state.status === "available" && prevStatus !== "available"){ onlineSinceMs = Date.now(); try{ localStorage.setItem("snackdash-online-since", String(onlineSinceMs)); }catch(e){} } if(state.status === "offline" && prevStatus !== "offline"){ recordSessionEnd(onlineSinceMs, Date.now()); onlineSinceMs = 0; try{ localStorage.removeItem("snackdash-online-since"); }catch(e){} } renderStatus(); renderOrders(); announcePaidOrders(); updateNavigatorForOrders(); promoteNextQueued(); newOrderCheck(); });
+  ref("snackdash-state").on("value", function(s){ var v = s.val()||{}; stateLoaded = true; var prevStatus = state.status; state.status = v.status||"offline"; state.availability = !!v.availability; state.orders = v.orders||{}; healStuckDeliveryStatus(); if(state.status === "available" && prevStatus !== "available"){ onlineSinceMs = Date.now(); try{ localStorage.setItem("snackdash-online-since", String(onlineSinceMs)); }catch(e){} } if(state.status === "offline" && prevStatus !== "offline"){ recordSessionEnd(onlineSinceMs, Date.now()); onlineSinceMs = 0; try{ localStorage.removeItem("snackdash-online-since"); }catch(e){} } renderStatus(); renderOrders(); announcePaidOrders(); updateNavigatorForOrders(); promoteNextQueued(); newOrderCheck(); });
   ref("snackdash-history").on("value", function(s){ taxHistory = s.val()||{}; renderTax(); renderEarnings(); });
   ref("snackdash-expenses").on("value", function(s){ expenses = s.val()||{}; renderExpenses(); renderTax(); });
   ref("snackdash-menu").on("value", function(s){ var v = s.val()||{}; testModeFlag = !!v.testMode; renderTestModeBtn(); var bg = (typeof v.chatBackground === "string" && v.chatBackground) ? v.chatBackground : null; if(bg !== chatBgDataUrl){ chatBgDataUrl = bg; applyChatBg(); } }); /* testMode flag + chat background (v51) — the per-item overrides that used to live under this node are gone (menu lives in Cloudflare now) */
@@ -23583,6 +23583,7 @@ function refreshLiveStateFromServer(){
       var v = s.val()||{};
       stateLoaded = true;
       state.status = v.status||"offline"; state.availability = !!v.availability; state.orders = v.orders||{};
+      healStuckDeliveryStatus();
       renderStatus(); renderOrders(); updateNavigatorForOrders();
       restoreLiveOrderOnEntry();
     }).catch(function(){ /* listener will catch up; never block entry */ });
@@ -23653,6 +23654,11 @@ function renderStatus(){
   if(off) show(off, state.status === "available");
   var av = $("drawerAvailDot");
   if(av) show(av, state.status === "available" || state.status === "on_delivery"); // small "Available" indicator in the drawer header while online (nick, Dec 6 2026)
+  var gav = $("setGoAvailableBtn"); // v69 toggle label (nick, Dec 7 2026): "Go offline" while available, "Go available" otherwise (offline or stuck on delivery)
+  if(gav){
+    var gavLab = $("setGoAvailableLabel"); if(gavLab) gavLab.textContent = (state.status === "available") ? "Go offline" : "Go available";
+    var gavSub = $("setGoAvailableSub"); if(gavSub) gavSub.textContent = (state.status === "available") ? "Stop taking orders" : "Back online — pill returns, ready for orders";
+  }
   updateEarningsPill(); // the pill flips between "This week" and "This dash" with status
   updateLookingPill(); // the looking pill follows availability too
 }
@@ -23669,6 +23675,20 @@ function updateLookingPill(){
   var el = $("lookingPill"); if(!el) return;
   var idle = state.status === "available" && !activeOrder() && !_newOrderCurrent;
   show(el, idle);
+}
+/* v69 safety net (nick, Dec 7 2026): status "on_delivery" with zero
+   accepted orders is a stuck state — it happened when SD-RGKYX6 was
+   declined after accept and the decline never reset the driver state,
+   so the "Looking for offers" pill vanished and never came back.
+   Self-heal by going available again (pill back, queue can promote).
+   Never fires while an accepted order is genuinely in flight. The
+   write is idempotent, so the listener echo after it is a no-op. */
+function healStuckDeliveryStatus(){
+  try{
+    if(state.status !== "on_delivery" || activeOrder()) return;
+    if(typeof ref !== "function" || !db) return;
+    ref("snackdash-state").update({ status: "available", availability: true }).catch(function(){});
+  }catch(e){}
 }
 /* ---------- Test Mode toggle (nick, Dec 5 2026) ----------
    The old Lock button is repurposed as the Test Mode toggle (the
@@ -24299,6 +24319,14 @@ function declineOrderById(id, reason){
     if(reason) patch.declineReason = reason;
     if(extra) for(var k in extra) patch[k] = extra[k];
     updateOrder(id, patch).catch(function(e){ alert("Decline failed: " + e.message); });
+    /* v69: a decline frees the driver — he had accepted this order, so
+       status is "on_delivery"; if nothing else is accepted, go
+       available again so the pill comes back and the next queued order
+       can promote. (Declining used to leave status stuck on
+       "on_delivery" with the pill gone — SD-RGKYX6.) Not fired while
+       offline: a pending-offer decline while available needs no reset,
+       and an offline decline must never drag him back online. */
+    if(state.status === "on_delivery" && !activeOrder()) setStatus("available");
   }
 }
 /* v55: delete an order (nick, Dec 6 2026) — deleting used to just remove
@@ -32973,7 +33001,7 @@ function init(){
   var srr = $("setRerouteBtn"); if(srr) srr.onclick = function(){ closeSettingsView(); if(nav.overview) exitRouteOverview(); else enterRouteOverview(); };
   var ssn = $("setSoundsBtn"); if(ssn) ssn.onclick = function(){ closeSettingsView(); openNavSheet("voice"); };
   var srp = $("setReportBtn"); if(srp) srp.onclick = function(){ closeSettingsView(); openNavSheet("report"); };
-  var src2 = $("setRecenterBtn"); if(src2) src2.onclick = function(){ closeSettingsView(); doRecenter(); };
+  var gav2 = $("setGoAvailableBtn"); if(gav2) gav2.onclick = function(){ closeSettingsView(); setStatus(state.status === "available" ? "offline" : "available"); }; // v69 availability toggle (nick, Dec 7 2026): one button under Navigator, flips both ways — replaces the sidebar Recenter row (the map crosshair recenter is untouched). Manual override, never gated on order state, one tap, no confirm.
   var gob = $("goOnlineBtn"); if(gob) gob.onclick = function(){ setStatus("available"); };
   var qcb = $("quickChatBtn"); if(qcb) qcb.onclick = function(){ var ao = activeOrder(); var id = ao && (ao.orderId || ao._id); if(!id) return; openChatSheet(id); }; // v51: quick-access chat — opens the current order's chat (openChatSheet marks it seen)
   initShopperPhoto(); // v51: shelf / substitute / receipt photo modal
