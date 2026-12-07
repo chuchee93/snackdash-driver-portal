@@ -923,7 +923,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v70 · Dec 7, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v71 · Dec 7, 2026</footer>
     <!-- v70 order-arrival flash (nick, Dec 7 2026): the chime sometimes stays silent on iOS when the AudioContext re-suspends after idle — this red screen-edge border pulses WITH the chirp so an order can't be missed. pointer-events:none, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -970,7 +970,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v70</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v71</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1030,7 +1030,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v70 · Dec 7, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v71 · Dec 7, 2026</p>
           </div>
         </div>
       </div>
@@ -1132,7 +1132,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v70 =================
+/* ================= Carolina Dasher Driver Portal — browser build v71 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -23238,7 +23238,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v70 · Dec 7, 2026";
+var BUILD_VERSION = "browser v71 · Dec 7, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -32048,7 +32048,11 @@ function sheetShopperCheckoutHTML(){
     ["done", "Ready for delivery", "Head to the customer."]
   ];
   var curIdx = order.indexOf(step); if(curIdx < 0) curIdx = 0;
-  var h = '<div class="sheetTitle"><span>Checkout — step ' + (curIdx + 1) + ' of 7</span><button type="button" id="sheetClose">Done</button></div>';
+  /* v71: no Done button on the checkout steps sheet — tapping it closed
+     the sheet mid-flow and Nick lost his place in the 7 steps (same bug
+     class as the v68 shopping-menu Done). The per-step buttons advance
+     the flow and the final step's "Go to delivery" exits it. */
+  var h = '<div class="sheetTitle"><span>Checkout — step ' + (curIdx + 1) + ' of 7</span></div>';
   h += '<p class="muted small">Tell the cashier you\'re checking out 1 order.</p>';
   steps.forEach(function(s, i){
     h += '<div class="shopStep' + (i < curIdx ? " done" : i === curIdx ? " cur" : "") + '">' + (i < curIdx ? "✓ " : i === curIdx ? "● " : "○ ") + '<b>' + s[1] + '</b><span class="muted small"> — ' + s[2] + '</span></div>';
