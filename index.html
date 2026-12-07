@@ -179,7 +179,7 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
   --nav-gap:12px;
   --nav-edge:10px;
   --nav-corner-b:10px;   /* recenter / shield bottom offset above clear-b */
-  --nav-pill-b:16px;     /* looking pill / GO ONLINE bottom offset */
+  --nav-pill-b:10px;     /* looking pill / GO ONLINE bottom offset — v73: same line as the corner buttons (bottom-row alignment, nick Dec 7 2026) */
   --nav-bar-b:68px;     /* Arrived/paid bar bottom offset — v64: measured ETA pill is 48px tall at 390x844, so 8 + 48 + 12 = 68 puts a 12px gap to the ETA pill (was 120px: a 64px empty band) */
   --nav-stop-b:500px;    /* "Stop sign here?" card bottom offset */
   --nav-eta-b:8px;       /* ETA pill bottom offset */
@@ -365,9 +365,10 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
    button (same draining countdown, fresh 60 s clock) and a gray
    "View offer details" button back to the offer. NO acceptance
    rating anywhere. Card is Carolina navy #01193D. */
-#newOrderPopup{position:fixed;left:var(--nav-edge);right:var(--nav-edge);bottom:calc(var(--nav-clear-b) + var(--nav-offer-b));z-index:var(--z-offer);max-height:82%;display:flex;flex-direction:column;background:rgba(1,25,61,.97);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:18px;overflow:hidden;box-shadow:0 6px 28px rgba(0,0,0,.65)} /* v63: fixed + Z_OFFER — it used to live inside #navBox (inside the fullscreen navSection's z-100 stacking context), so the z-200 drawer always covered it whenever nick opened a menu. Now a top-level fixed sheet above the drawer, so a pending order never disappears behind menus. Same bottom/left/right geometry as before (fullscreen navBox fills the viewport). */
-#newOrderPopup .nop-offer{padding:14px 14px 14px;overflow-y:auto;touch-action:pan-y;flex:1 1 auto;min-height:0}
-#newOrderPopup .nop-decline-pill{position:absolute;top:10px;right:10px;z-index:2;background:rgba(0,0,0,.55);color:#fff;border:0;border-radius:999px;padding:7px 16px;font-size:15px;font-weight:800;cursor:pointer}
+#newOrderPopup{position:fixed;top:6px;left:6px;right:6px;bottom:6px;z-index:var(--z-offer);max-height:none;display:flex;flex-direction:column;background:rgba(1,25,61,.97);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:12px;overflow:hidden;box-shadow:0 6px 28px rgba(0,0,0,.65)} /* v73 (nick, Dec 7 2026): the offer screen fills the WHOLE navigator screen, edge to edge, sitting INSIDE the flashing red border (inset 6px = the border's width, so the ring stays visible around it) — not a small card floating over the map. v63: fixed + Z_OFFER — it used to live inside #navBox (inside the fullscreen navSection's z-100 stacking context), so the z-200 drawer always covered it whenever nick opened a menu. Now a top-level fixed sheet above the drawer, so a pending order never disappears behind menus. */
+#newOrderPopup .nop-offer{padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(14px + env(safe-area-inset-bottom,0px));overflow-y:auto;touch-action:pan-y;flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+#newOrderPopup .nop-offer .nop-accept{margin-top:auto}
+#newOrderPopup .nop-decline-pill{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:10px;z-index:2;background:rgba(0,0,0,.55);color:#fff;border:0;border-radius:999px;padding:7px 16px;font-size:15px;font-weight:800;cursor:pointer}
 #newOrderPopup .nop-total{font-size:36px;font-weight:800;line-height:1.1;padding-right:96px}
 #newOrderPopup .nop-total .nop-incl{font-size:17px;font-weight:600;color:#c8d3e0}
 #newOrderPopup .nop-test{background:#FFC107;color:#01193D;border-radius:999px;padding:2px 9px;font-size:13px;font-weight:800;vertical-align:middle;margin-left:6px}
@@ -395,7 +396,7 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 #newOrderPopup .nop-accept .cd-fill{background:#22B14C}
 #newOrderPopup .nop-decline-offer{background:#8F0101}
 #newOrderPopup .nop-decline-offer .cd-fill{background:#DE0202}
-#newOrderPopup .nop-confirm{padding:16px 14px 14px;overflow-y:auto;touch-action:pan-y;flex:1 1 auto;min-height:0}
+#newOrderPopup .nop-confirm{padding:calc(16px + env(safe-area-inset-top,0px)) 14px calc(14px + env(safe-area-inset-bottom,0px));overflow-y:auto;touch-action:pan-y;flex:1 1 auto;min-height:0}
 #newOrderPopup .nop-confirm-q{font-size:24px;font-weight:800;line-height:1.25}
 #newOrderPopup .nop-back{display:block;width:100%;border:0;border-radius:999px;padding:15px 0;margin-top:12px;cursor:pointer;background:rgba(255,255,255,.16);color:#fff;font-weight:800;font-size:18px}
 /* v67: auto drop-off photo popup (nick, Dec 7 2026) — same sheet geometry
@@ -456,6 +457,19 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 #navSheet .sheetHandle{padding:10px 0 4px;cursor:grab;flex:0 0 auto;text-align:center}
 #navSheet .sheetHandle::before{content:"";display:inline-block;width:40px;height:5px;border-radius:999px;background:#555}
 #navSheet .sheetBody{overflow-y:auto;padding:4px 16px 22px;touch-action:pan-y}
+/* v73 (nick, Dec 7 2026, SD-QVKF4M): the Messages sheet's gray grab
+   handle drags the sheet taller / shorter and it STAYS put. .chatDrag
+   marks the chat sheet — touch-action:none on the handle so the drag
+   owns the finger instead of the page scroll. .chatSized marks a sheet
+   with an explicit dragged height — only then do the body + chat list
+   flex to fill the taller sheet, so dragging up shows MORE chat, not
+   empty space. The default (unsized) sheet keeps its natural content
+   height and the 260px message cap. */
+#navSheet.chatDrag .sheetHandle{touch-action:none;cursor:grab}
+#navSheet.chatDrag .sheetHandle:active{cursor:grabbing}
+#navSheet.chatSized .sheetBody{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+#navSheet.chatSized .chatBox{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+#navSheet.chatSized .chatMsgs{flex:1 1 auto;min-height:0;max-height:none}
 #navSheet .sheetTitle{font-size:17px;font-weight:800;margin:6px 0 10px;display:flex;justify-content:space-between;align-items:center}
 #navSheet .sheetTitle button{background:none;border:none;color:#DE0202;font-size:16px;padding:4px 8px}
 #navSheet .sheetRow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#2c2c2e;border:1px solid #444;border-radius:12px;padding:13px 14px;margin:8px 0;font-size:16px;color:#fff}
@@ -599,7 +613,7 @@ footer{margin-top:28px;color:#999;font-size:12px;text-align:center}
 #earningsPill.online #earningsPillAmt{color:#4ade80}
 #earningsPill.online #earningsPillSub{color:#fff}
 #navSection.navFullscreen #earningsPill{top:calc(var(--nav-safe-t) + var(--nav-gap))}
-#goOnlineBtn{position:absolute;left:50%;bottom:calc(var(--nav-clear-b) + var(--nav-pill-b));transform:translateX(-50%);z-index:var(--z-nav-buttons);background:#DE0202;color:#fff;border:2px solid #fff;border-radius:999px;padding:14px 30px;font-size:18px;font-weight:800;min-width:190px;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+#goOnlineBtn{position:absolute;left:50%;bottom:calc(var(--nav-clear-b) + var(--nav-pill-b));transform:translateX(-50%);z-index:var(--z-nav-buttons);background:#DE0202;color:#fff;border:2px solid #fff;border-radius:999px;padding:11px 30px;font-size:18px;line-height:22px;font-weight:800;min-width:190px;box-shadow:0 4px 14px rgba(0,0,0,.5)} /* v73 bottom-row alignment (nick, Dec 7 2026): 11px padding + 22px line-height = 48px tall, exactly the recenter / shield height, so all three share one center (790) and one baseline (814) on the idle row. Was 14px padding / 53px tall, sitting 8.5px high. */
 /* "Looking for offers" pill (nick, Dec 6 2026) — live DOM, not his GIF.
    Bottom-center, the same slot the GO ONLINE button vacates once he is
    online. Dark navy #111928, white text, three red dots in a staggered
@@ -614,15 +628,29 @@ footer{margin-top:28px;color:#999;font-size:12px;text-align:center}
    <button> targets and the pill is a div whose pointer events bubble
    straight to #navBox. */
 #lookingPill{position:absolute;left:50%;bottom:calc(var(--nav-clear-b) + var(--nav-pill-b));transform:translateX(-50%);z-index:var(--z-pill);display:flex;align-items:center;background:#111928;color:#fff;border:1px solid rgba(255,65,70,.85);border-radius:999px;padding:13px 16px;white-space:nowrap;max-width:calc(100vw - 110px);animation:lookingGlow 2s ease-in-out infinite}
-/* v70 order-arrival flash (nick, Dec 7 2026): the chime sometimes stays
-   silent on iOS when the AudioContext re-suspends after idle — this red
-   screen-edge border pulses WITH the chirp so an order can't be missed.
-   Fixed, pointer-events:none (never blocks a tap), same layer as the
-   offer popup (Z_OFFER) but placed before it in the DOM so the popup
-   paints above it. Shown by startNewOrderChirp, hidden by
-   stopNewOrderChirp — never lingers after the offer closes. */
-#orderFlash{position:fixed;inset:0;z-index:var(--z-offer);pointer-events:none;border:6px solid #DE0202;border-radius:18px;box-sizing:border-box;animation:orderFlashPulse 1s ease-in-out infinite}
-@keyframes orderFlashPulse{0%,100%{opacity:.25}50%{opacity:1}}
+/* v73 order-arrival flash (nick, Dec 7 2026 — restyled): the chime
+   sometimes stays silent on iOS when the AudioContext re-suspends
+   after idle — this red screen-edge border pulses WITH the chirp so an
+   order can't be missed. It breathes EXACTLY like the "Looking for
+   offers" pill (v40): same reds, same 2s ease-in-out rhythm, same
+   layered box-shadow glow swing (compare @keyframes lookingGlow).
+   Fixed, pointer-events:none (NO collider — purely visual, never
+   blocks a tap, never shifts layout), same layer as the offer popup
+   (Z_OFFER) but the popup sits inset 6px inside it so the ring stays
+   visible around the full-screen order screen. Shown by
+   startNewOrderChirp, hidden by stopNewOrderChirp — never lingers
+   after the offer closes (accept / decline / 60s timeout). */
+#orderFlash{position:fixed;inset:0;z-index:var(--z-offer);pointer-events:none;border:6px solid rgba(222,2,2,.9);border-radius:18px;box-sizing:border-box;animation:orderFlashGlow 2s ease-in-out infinite}
+@keyframes orderFlashGlow{
+  0%,100%{border-color:rgba(255,91,97,.55);box-shadow:0 0 10px 1px rgba(255,65,70,.30),0 0 22px 4px rgba(255,65,70,.14)}
+  50%{border-color:rgba(255,65,70,.95);box-shadow:0 0 22px 6px rgba(255,65,70,.60),0 0 46px 14px rgba(255,65,70,.32),0 0 78px 26px rgba(255,65,70,.16)}
+}
+/* v73: while the flash is on, ANY sheet that opens fills the whole
+   screen inside the red border instead of floating as a small bottom
+   sheet (order details, chat, etc.). The item-list preview is already
+   inset:0 full-screen and sits BELOW the flash (Z_MENU < Z_OFFER), so
+   the ring stays visible over it with no change. */
+body.flash-on #navSheet{top:6px;left:6px;right:6px;bottom:6px;max-height:none;border-radius:12px}
 /* v41 stale-build guard pill: only ever shown when a newer build is live
    than the copy this phone is running. One tap reloads to the new build.
    v70 (nick, Dec 7 2026): sits at vertical centre now, not the top —
@@ -683,6 +711,18 @@ button{touch-action:manipulation}
 #navBox #navButtons{position:absolute;left:50%;right:auto;width:calc(100% - var(--nav-edge) - var(--nav-bar-right));transform:translateX(-50%);bottom:calc(var(--nav-clear-b) + var(--nav-bar-b));z-index:calc(var(--z-nav-buttons) + 1);margin:0}
 #navBox #navButtons button{flex:1}
 #arrivedBtn{animation:arrivePop .25s ease}
+/* v73 TEST skip buttons (nick, Dec 7 2026) + STANDING NEW-BUTTON
+   ALIGNMENT RULE (nick, Dec 7 2026): #navButtons becomes a column — the
+   skip row sits ABOVE the Arrived / I've-paid row and the container
+   grows UPWARD from its bottom anchor into empty map space, so the
+   stage row never moves, resizes, or reflows when the skip row
+   appears. When the skip row is hidden the stage row is pixel-identical
+   to v72. The skip buttons are amber TEST buttons — unmistakable next
+   to the real red stage buttons. */
+#navBox #navButtons{flex-direction:column;flex-wrap:nowrap;align-items:stretch}
+#navBox #testSkipRow{width:100%}
+#navBox #navStageRow{width:100%}
+#navBox .testSkipBtn{background:#FFC107;color:#01193D;font-weight:800;border:2px solid #01193D}
 @keyframes arrivePop{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
 /* ---- Settings drawer (DoorDash form, our content) ---- */
 #drawerScrim{position:fixed;inset:0;z-index:var(--z-sidebar-scrim);background:rgba(0,0,0,.55)}
@@ -879,8 +919,11 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
         <div id="navScrim" class="hidden"></div>
         <div id="navSheet" class="hidden"></div>
         <div class="row" id="navButtons">
-          <button id="arrivedBtn" class="hidden">Arrived</button>
-          <button id="paidBtn" class="hidden">I've paid</button>
+          <div class="row hidden" id="testSkipRow"><button id="testSkipToStoreBtn" type="button" class="testSkipBtn hidden">TEST &#x23ED; Skip to store</button><button id="testSkipToDropBtn" type="button" class="testSkipBtn hidden">TEST &#x23ED; Skip to drop-off</button></div>
+          <div class="row" id="navStageRow">
+            <button id="arrivedBtn" class="hidden">Arrived</button>
+            <button id="paidBtn" class="hidden">I've paid</button>
+          </div>
         </div>
         <div id="navOverflowZone"></div>
       </div>
@@ -966,8 +1009,8 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v72 · Dec 7, 2026</footer>
-    <!-- v70 order-arrival flash (nick, Dec 7 2026): the chime sometimes stays silent on iOS when the AudioContext re-suspends after idle — this red screen-edge border pulses WITH the chirp so an order can't be missed. pointer-events:none, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. -->
+    <footer>Carolina Dasher Driver Portal · browser build v73 · Dec 7, 2026</footer>
+    <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
     <div id="newOrderPopup" class="hidden">
@@ -1013,7 +1056,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v72</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v73</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1073,7 +1116,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v72 · Dec 7, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v73 · Dec 7, 2026</p>
           </div>
         </div>
       </div>
@@ -1175,7 +1218,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v72 =================
+/* ================= Carolina Dasher Driver Portal — browser build v73 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -23281,7 +23324,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v72 · Dec 7, 2026";
+var BUILD_VERSION = "browser v73 · Dec 7, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -24076,6 +24119,7 @@ function renderOrders(){
   /* v66: no focus restore here anymore — a rebuild never runs while a
      chat input is focused (see the guard at the top), so there is
      nothing to restore. */
+  updateTestSkipButtons(); // v73: the skip buttons follow every state sync (accept, step change, re-login restore)
 }
 /* Receipt line (nick, Dec 4 2026): masked receipt only — last 4
    + expiry for cards, Cash App Pay for Cash App. Never a full
@@ -26425,6 +26469,7 @@ function restoreNavStep(o){
   } else if(step === "arrived_at_store" || step === "shopping"){
     show($("arrivedBtn"), false); show($("paidBtn"), paidGateOpenFor(o)); // only once everything is scanned (shoppingStatus "checking_out") — never at arrival, test orders included
   }
+  updateTestSkipButtons(); // v73: the skip buttons follow the restored step
 }
 function flipLeg(){
   var o = state.orders[nav.orderId]; if(!o) return;
@@ -26565,6 +26610,70 @@ function updateArrivedGate(){
   show(b, open); // v38: hidden until in range, then it pops up red
   b.disabled = false;
   if(open !== wasOpen) renderOrders(); // the order-card button follows the same gate
+  updateTestSkipButtons(); // v73: the leg-1 skip button follows the same gate moment
+}
+/* ---------- v73: TEST-MODE-ONLY skip buttons (nick, Dec 7 2026) ----------
+   On the ORDER SCREEN itself (the navigator's bottom stage row): while
+   navigating to the store, "TEST Skip to store" jumps past the drive
+   straight to Arrived/shopping; on the delivery leg, "TEST Skip to
+   drop-off" jumps past the drive straight to the drop-off photo /
+   Complete screen. OPTIONAL shortcuts for testing at home — no physical
+   driving needed. Each skip runs the SAME transition as the real action
+   (the Arrived handler / the manual "Drop-off photo & complete" entry),
+   so the rest of the flow — shopping, checkout, drop-off photo,
+   Complete — works normally afterwards.
+   TEST MODE ONLY: the buttons show only when the ORDER itself is a
+   test order (isTest, or a test= name). The gate is deliberately
+   PER-ORDER, not the global /snackdash-menu/testMode flag: a real
+   order must never show a skip button in ANY flag state, and a stale
+   real order can still be pending when Test Mode is flipped on. The
+   flag is what puts the whole portal in test mode (and blocks real
+   ordering while on); the order marker is what proves THIS order is a
+   test. Test orders always carry a marker (isTest, or a test= name —
+   the same signal arriveGateOpenFor uses).
+   STANDING ALIGNMENT RULE (nick, Dec 7 2026): the skip row lives ABOVE
+   the stage row inside #navButtons (column, bottom-anchored) — it grows
+   upward into empty map space and never moves, resizes, or reflows the
+   Arrived / I've-paid buttons. Tap discipline is the v57 rule: the
+   buttons sit inside #navButtons, whose pointerdown stopPropagation
+   keeps them out of the tap dispatcher, exactly like Arrived / I've
+   paid — a tap arms on pointerdown and fires on pointerup, never on a
+   drag. */
+function testSkipAllowed(o){
+  if(!o) return false;
+  return o.isTest === true || isTestOrderName(o.custName);
+}
+function updateTestSkipButtons(){
+  var row = $("testSkipRow"); if(!row) return;
+  var o = (nav.orderId && state.orders[nav.orderId]) ? state.orders[nav.orderId] : null;
+  var which = null;
+  if(o && testSkipAllowed(o) && nav.active && o.status === "accepted"){
+    if(nav.leg === 1 && !o.deliveryStep) which = "store";
+    else if(nav.leg === 2 && dropoffOnDeliveryLeg(o)) which = "drop";
+  }
+  show(row, !!which);
+  show($("testSkipToStoreBtn"), which === "store");
+  show($("testSkipToDropBtn"), which === "drop");
+}
+function testSkipToStore(){
+  var id = nav.orderId; if(!id) return;
+  var o = state.orders[id]; if(!o || !testSkipAllowed(o)) return;
+  /* Same transition as tapping Arrived for real (arrivedBtn.onclick) —
+     minus the 500-ft gate, which is the whole point of the skip. */
+  hideStopMarkPrompt();
+  updateOrder(id, { deliveryStep: "arrived_at_store" }).then(function(){ flipLeg(); });
+  openShopperList(id);
+  show($("arrivedBtn"), false); show($("paidBtn"), paidGateOpenFor(o));
+  speak("Arrived");
+  updateTestSkipButtons(); // the skip's job is done the moment it is tapped — hide the row at once, never wait on the Firebase echo
+}
+function testSkipToDrop(){
+  var id = nav.orderId; if(!id) return;
+  var o = state.orders[id]; if(!o || !testSkipAllowed(o)) return;
+  /* Same entry as the manual "Drop-off photo & complete" (v67) — the
+     photo → Complete sequence. Manual open: never sets the
+     once-per-order flag, so the auto popup can still fire later. */
+  showDropoffPopup(id, true);
 }
 /* ---------- v67: auto drop-off photo popup (nick, Dec 7 2026) ----------
    On the DELIVERY leg, when the driver's live dot comes within 50 ft of
@@ -27054,6 +27163,61 @@ function roadPillUpdate(){
   show(pill, true);
 }
 /* ---------- bottom sheets ---------- */
+/* ---------- v73: draggable chat sheet (nick, Dec 7 2026, SD-QVKF4M) ---
+   He circled the gray grab pill on the Messages sheet and asked to
+   grab it and drag it up to extend the chat — and it stays put, and
+   drags back down again. The height lives as an inline style on
+   #navSheet itself (never on inner content), so paintChatMsgs and any
+   sheet-body rebuild never reset it. It persists per order in
+   localStorage, so it survives a reload while the order is active.
+   The drag never touches the chat input (v66 stays intact — no
+   rebuild, no .value assignment, no focus change mid-drag). Deltas
+   run through contentDY so the drag reads true in the portrait-locked
+   frame (content-down is viewport-left under a 90-degree lock). */
+var _chatSheetH = null;    // current dragged height in px (null = default)
+var _chatSheetMinH = null; // natural height at open time — the floor
+function chatSheetKey(orderId){ return "sd-chat-sheet-h:" + (orderId || ""); }
+function chatSheetMaxH(){
+  /* Tallest the sheet may go: viewport minus the turn-by-turn pill
+     (so the pill stays visible), also capped by the sheet's own CSS
+     max-height (78vh, or 78vw under portrait lock) — the browser
+     clamps the inline height to it anyway, so mirror it here and the
+     stored value stays honest. */
+  var vh = window.innerHeight || document.documentElement.clientHeight || 844;
+  var bannerH = 0;
+  try{
+    var b = document.getElementById("dirBanner");
+    if(b && !b.classList.contains("hidden")) bannerH = b.offsetHeight || 0;
+  }catch(e){}
+  if(!bannerH && window.__navBannerH) bannerH = window.__navBannerH;
+  var m = vh - bannerH - 12;
+  try{
+    var s = document.getElementById("navSheet");
+    if(s){ var mh = parseFloat(getComputedStyle(s).maxHeight); if(!isNaN(mh) && mh > 0) m = Math.min(m, mh); }
+  }catch(e){}
+  return Math.max(200, m);
+}
+function chatSheetSaveH(orderId, h){
+  try{ if(orderId) localStorage.setItem(chatSheetKey(orderId), String(Math.round(h))); }catch(e){}
+}
+function chatSheetRestoreH(orderId){
+  var sheet = $("navSheet"); if(!sheet) return;
+  var stored = NaN;
+  try{ stored = parseFloat(localStorage.getItem(chatSheetKey(orderId))); }catch(e){}
+  if(!isNaN(stored) && stored > 0){
+    var h = Math.max(_chatSheetMinH || 0, Math.min(chatSheetMaxH(), stored));
+    _chatSheetH = h;
+    sheet.style.height = h + "px";
+    sheet.classList.add("chatSized");
+  }
+}
+function chatSheetClearH(){
+  var sheet = $("navSheet"); if(!sheet) return;
+  sheet.style.height = "";
+  sheet.classList.remove("chatSized");
+  sheet.classList.remove("chatDrag");
+  _chatSheetH = null;
+}
 var navSheetKind = null;
 function openNavSheet(kind){
   navSheetKind = kind;
@@ -27088,11 +27252,49 @@ function openNavSheet(kind){
   wireSheet(kind, body);
   show($("navScrim"), true); show(sheet, true);
   var handle = $("sheetHandle");
-  var startY = null;
-  var startX = null;
-  handle.addEventListener("pointerdown", function(e){ startX = e.clientX; startY = e.clientY; });
-  handle.addEventListener("pointermove", function(e){ if(startY != null && contentDY(startX, startY, e.clientX, e.clientY) > 60){ startX = null; startY = null; closeNavSheet(); } });
-  handle.addEventListener("pointerup", function(){ startY = null; });
+  if(kind === "chat"){
+    /* v73: draggable Messages sheet (see the v73 block above). Drag UP
+       = taller, drag DOWN = shorter, clamped to [natural height at
+       open, viewport minus the turn pill]. A tap (under 8px, v57
+       discipline) does nothing — no close, no action. The
+       swipe-down-to-close every other sheet keeps does NOT apply here:
+       dragging down only shrinks back to the default height. */
+    sheet.classList.add("chatDrag");
+    sheet.style.height = "";
+    sheet.classList.remove("chatSized");
+    _chatSheetMinH = sheet.getBoundingClientRect().height || 0;
+    chatSheetRestoreH(_sheetChatOrderId);
+    var _drag73 = null;
+    handle.addEventListener("pointerdown", function(e){
+      _drag73 = { x: e.clientX, y: e.clientY, h: sheet.getBoundingClientRect().height, moved: false };
+      try{ handle.setPointerCapture(e.pointerId); }catch(err){}
+    });
+    handle.addEventListener("pointermove", function(e){
+      if(!_drag73) return;
+      var dy = contentDY(_drag73.x, _drag73.y, e.clientX, e.clientY);
+      if(Math.abs(dy) > 8) _drag73.moved = true;
+      if(!_drag73.moved) return;
+      if(e.cancelable) e.preventDefault();
+      var nh = Math.max(_chatSheetMinH || 0, Math.min(chatSheetMaxH(), _drag73.h - dy));
+      _chatSheetH = nh;
+      sheet.style.height = nh + "px";
+      sheet.classList.add("chatSized");
+    });
+    var _endDrag73 = function(){
+      if(_drag73 && _drag73.moved && _chatSheetH) chatSheetSaveH(_sheetChatOrderId, _chatSheetH);
+      _drag73 = null;
+    };
+    handle.addEventListener("pointerup", _endDrag73);
+    handle.addEventListener("pointercancel", _endDrag73);
+  } else {
+    sheet.classList.remove("chatDrag");
+    chatSheetClearH();
+    var startY = null;
+    var startX = null;
+    handle.addEventListener("pointerdown", function(e){ startX = e.clientX; startY = e.clientY; });
+    handle.addEventListener("pointermove", function(e){ if(startY != null && contentDY(startX, startY, e.clientX, e.clientY) > 60){ startX = null; startY = null; closeNavSheet(); } });
+    handle.addEventListener("pointerup", function(){ startY = null; });
+  }
   updateQuickChatBtn(); // the quick-chat button hides while any sheet is open (incl. the chat sheet) and returns when it closes
 }
 function closeNavSheet(){
@@ -27103,6 +27305,7 @@ function closeNavSheet(){
   if(_ae66 && _ae66.blur){ var _sh66 = $("navSheet"); if(_sh66 && _sh66.contains(_ae66)){ try{ _ae66.blur(); }catch(e){} } }
   navSheetKind = null;
   _clearReportsArmedAt = 0; // a half-armed Clear-all never survives the sheet closing
+  chatSheetClearH(); // v73: a dragged chat height never leaks into the next sheet; the stored value re-applies on reopen
   show($("navScrim"), false);
   var s = $("navSheet"); show(s, false); if(s) s.innerHTML = "";
   updateQuickChatBtn();
@@ -27316,7 +27519,15 @@ function wireSheet(kind, body){
     }
     var vols = body.querySelectorAll("[data-vvol]");
     for(var j = 0; j < vols.length; j++){
-      vols[j].onclick = function(){ settings.voiceVolume = this.getAttribute("data-vvol"); saveSettings(); openNavSheet("voice"); };
+      vols[j].onclick = function(){
+        settings.voiceVolume = this.getAttribute("data-vvol"); saveSettings();
+        /* v73: tapping a level plays a short preview AT that level so
+           nick hears it work — unless Muted, where silence is the
+           setting. The preview reads voiceLevelGain() live, so it is
+           always the just-picked level. */
+        if(voiceMode() !== "muted"){ try{ audioWarmUp(); beep(880, .15, "sine", voiceLevelGain(), 0); }catch(e){} }
+        openNavSheet("voice");
+      };
     }
   }
   if(kind === "report"){
@@ -27788,16 +27999,21 @@ function _playBeep(freq, dur, type, gain, when){
   }catch(e){}
 }
 /* ---------- voice mode + volume (Apple Maps-style Voice Controls, nick Dec 3 2026) ----------
-   voiceMode: "unmuted" = full chime + voice; "alerts" = warning chimes
-   only, no turn voice; "muted" = silence (voice + chimes). The Voice
-   toggle (settings.voice) is still the master on/off. Volume maps to the
-   speech volume and the chime gain. */
+   voiceMode: "unmuted" = full chime + voice; "alerts" = chimes only,
+   NO spoken voice; "muted" = silence (voice + chimes). The Voice
+   toggle (settings.voice) is still the master on/off.
+   v73 (nick, Dec 7 2026): the volume levels are ABSOLUTE gains, 25%
+   apart — Softer = 25%, Normal = 50%, Louder = 75%. The old scheme
+   (0.6/1/1.3 multipliers on top of small per-chime base gains) left
+   every chime soft and the steps barely audible, so the levels felt
+   like they did nothing. voiceLevelGain() is the single source of
+   truth: every chime AND the spoken voice read it live at play time,
+   so a new pick applies immediately with no restart. */
 function voiceMode(){ var m = settings.voiceMode; return (m === "muted" || m === "alerts" || m === "unmuted") ? m : "unmuted"; }
-function voiceGainMult(){ var v = settings.voiceVolume; return v === "louder" ? 1.3 : v === "softer" ? 0.6 : 1; }
-function voiceSpeechVolume(){ var v = settings.voiceVolume; return v === "louder" ? 1 : v === "softer" ? 0.45 : 0.8; }
-function playTurnChime(){ if(!settings.voice || voiceMode() !== "unmuted") return; var g = voiceGainMult(); beep(880, .18, "sine", .18*g, 0); beep(1174, .22, "sine", .18*g, .2); } // soft two-note ding — turn guidance, so Alerts Only silences it too
-function playUrgentChime(){ if(!settings.voice || voiceMode() === "muted") return; var g = voiceGainMult(); for(var i=0;i<3;i++){ beep(660, .12, "square", .22*g, i*.16); } } // urgent square-wave triple-pulse — a warning, so Alerts Only still plays it
-function playMessageChime(){ if(!settings.voice || voiceMode() === "muted") return; var g = voiceGainMult(); beep(1046, .12, "triangle", .2*g, 0); beep(1568, .16, "triangle", .2*g, .13); } // chat message — triangle timbre + higher pitch, distinct from the turn ding and the urgent triple-pulse; Alerts Only still plays it (a message counts as an alert)
+function voiceLevelGain(){ var v = settings.voiceVolume; return v === "louder" ? 0.75 : v === "softer" ? 0.25 : 0.5; }
+function playTurnChime(){ if(!settings.voice || voiceMode() === "muted") return; var g = voiceLevelGain(); beep(880, .18, "sine", g, 0); beep(1174, .22, "sine", g, .2); } // turn ding — a chime, so Alerts Only still rings it (v73: "chimes only"); Muted silences it
+function playUrgentChime(){ if(!settings.voice || voiceMode() === "muted") return; var g = voiceLevelGain(); for(var i=0;i<3;i++){ beep(660, .12, "square", g, i*.16); } } // urgent square-wave triple-pulse — a warning, so Alerts Only still plays it
+function playMessageChime(){ if(!settings.voice || voiceMode() === "muted") return; var g = voiceLevelGain(); beep(1046, .12, "triangle", g, 0); beep(1568, .16, "triangle", g, .13); } // chat message — triangle timbre + higher pitch, distinct from the turn ding and the urgent triple-pulse; Alerts Only still plays it (a message counts as an alert)
 /* Chat chime (v51): ONE soft sine note — the gentle chime for a received
    chat message. Deliberately distinct from the loud three-note new-order
    chirp (playUrgentChime, square triple-pulse) and from the two-note
@@ -27806,7 +28022,7 @@ function playMessageChime(){ if(!settings.voice || voiceMode() === "muted") retu
    already open and in focus (notifyChatMessage returns early when he is
    looking at it — the message just appears there, no chime needed). Fails
    silently if audio is not yet allowed (iOS needs a prior tap). */
-function playChatChime(){ if(!settings.voice || voiceMode() === "muted") return; var g = voiceGainMult(); beep(880, .28, "sine", .12*g, 0); }
+function playChatChime(){ if(!settings.voice || voiceMode() === "muted") return; var g = voiceLevelGain(); beep(880, .28, "sine", g, 0); }
 /* ---------- speech: iOS-safe TTS (nick, Dec 3 2026) ----------
    The old speak() called speechSynthesis.cancel() immediately before
    speak() — on iOS that drops the utterance, so the chimes fired and the
@@ -27860,13 +28076,20 @@ function speak(text){
   }catch(e){}
 }
 function speakNow(text){
+  /* v73: the choke point for ALL spoken voice — Unmuted only. Alerts
+     Only is chimes-only and Muted is silence, so speakNow refuses
+     outright outside Unmuted. This seals the two direct callers that
+     used to bypass speak()'s gate (announceNewOrder + the 10-second
+     repeat, which only checked "not muted" and spoke in Alerts Only).
+     Volume is the v73 level gain (25/50/75%). */
+  if(!settings.voice || voiceMode() !== "unmuted" || !("speechSynthesis" in window)) return;
   try{
     var ss = window.speechSynthesis;
     if(ss.paused) ss.resume();
     var u = new SpeechSynthesisUtterance(text);
     if(_ttsVoice === null) _ttsVoice = ttsPickVoice();
     if(_ttsVoice) u.voice = _ttsVoice;
-    u.rate = 1; u.volume = voiceSpeechVolume();
+    u.rate = 1; u.volume = voiceLevelGain();
     _ttsLastSpeakAt = Date.now();
     ss.speak(u);
   }catch(e){}
@@ -30846,10 +31069,10 @@ function newOrderTimeout(){
 }
 function playNewOrderChirp(){
   if(!settings.voice || voiceMode() === "muted") return;
-  var g = voiceGainMult();
-  beep(1318, .12, "triangle", .4*g, 0);
-  beep(1568, .12, "triangle", .4*g, .13);
-  beep(1975, .16, "triangle", .4*g, .26);
+  var g = voiceLevelGain(); // v73: the level IS the gain (25/50/75%) — the old 0.4 base left the order chirp soft at every level
+  beep(1318, .12, "triangle", g, 0);
+  beep(1568, .12, "triangle", g, .13);
+  beep(1975, .16, "triangle", g, .26);
 }
 /* v70 chime diagnostics (nick, Dec 7 2026 — the chime sometimes never
    starts on his iPhone): every order-arrival chime attempt is logged
@@ -30907,7 +31130,8 @@ function startChimeRetryLoop(){
 }
 function startNewOrderChirp(){
   stopNewOrderChirp();
-  var _fl = $("orderFlash"); if(_fl) show(_fl, true); // v70 visual backup: red screen-edge flash fires WITH the chirp
+  var _fl = $("orderFlash"); if(_fl) show(_fl, true); // v70 visual backup, v73 restyle: red screen-edge flash fires WITH the chirp
+  try{ document.body.classList.add("flash-on"); }catch(e){} // v73: while the flash is on, any sheet that opens goes full-screen inside the border
   playNewOrderChirp();
   _newOrderChirpTimer = setInterval(playNewOrderChirp, NEW_ORDER_CHIRP_MS);
   startChimeRetryLoop();
@@ -30916,14 +31140,17 @@ function stopNewOrderChirp(){
   if(_newOrderChirpTimer){ clearInterval(_newOrderChirpTimer); _newOrderChirpTimer = null; }
   if(_chimeRetryTimer){ clearInterval(_chimeRetryTimer); _chimeRetryTimer = null; }
   var _fl = $("orderFlash"); if(_fl) show(_fl, false); // flash never lingers after the offer closes
+  try{ document.body.classList.remove("flash-on"); }catch(e){} // v73: sheets go back to their normal size
 }
 function announceNewOrder(){
   /* Spoken ONCE when the popup appears, never repeated (the chirp is the
-     persistent part). Follows Voice Controls: Unmuted + Alerts Only speak,
-     Muted silent. If the navigator is mid-speech (a turn, a stop-ahead, a
-     curve, arrival — anything), navigation wins: the announcement queues
-     behind the current utterance and plays right after it finishes, never
-     cutting it off. */
+     persistent part). Follows Voice Controls: Unmuted only — Alerts Only
+     is chimes-only and Muted is silence (v73: speakNow itself refuses
+     outside Unmuted, so this path can never speak in Alerts Only). If the
+     navigator is mid-speech (a turn, a stop-ahead, a curve, arrival —
+     anything), navigation wins: the announcement queues behind the
+     current utterance and plays right after it finishes, never cutting
+     it off. */
   if(!settings.voice || voiceMode() === "muted" || !("speechSynthesis" in window)) return;
   if(_newOrderVoiceSpoken) return;
   try{
@@ -33297,6 +33524,12 @@ function init(){
       speak("Paid, on the way to the customer");
     }
   };
+  /* v73 TEST skip buttons (nick, Dec 7 2026): test-mode-only shortcuts
+     on the order screen — same transitions as the real actions, minus
+     the physical driving. Gated inside the handlers (testSkipAllowed),
+     so a real order can never fire one even if the button were shown. */
+  $("testSkipToStoreBtn").onclick = function(){ testSkipToStore(); };
+  $("testSkipToDropBtn").onclick = function(){ testSkipToDrop(); };
   $("homeNavBtn").onclick = function(){ startHomeNav(); };
   $("setHomeBtn").onclick = function(){ setHome(); };
   $("compassMapBtn").onclick = function(){
