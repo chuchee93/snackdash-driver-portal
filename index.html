@@ -1081,7 +1081,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v85 · Dec 8, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v86 · Dec 8, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1128,7 +1128,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v85</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v86</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1188,7 +1188,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v85 · Dec 8, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v86 · Dec 8, 2026</p>
           </div>
         </div>
       </div>
@@ -1290,7 +1290,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v85 =================
+/* ================= Carolina Dasher Driver Portal — browser build v86 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -1415,12 +1415,186 @@ function ffShortCustomerName(o){
    o.ffRemovedItems (map by original index), both written by the driver
    to the order node (rules v13: snackdash-state .write is driver-UID,
    so targeted order updates are allowed; the customer reads its own
-   order, so its summary can render the same record). Paid totals are
-   untouched — an added line only carries its menu price as a record. */
+   order, so its summary can render the same record).
+   v86 (nick, Dec 8 2026): added items are CHARGED. Each entry carries
+   payments (map by paymentId -> {method, amountCents allocated to this
+   entry, sessionId, status pending|authorized|paid|refunded|
+   manual-refund|voided}); legacy entries with no payments are unpaid.
+   The customer pays only the unpaid balance as a top-up (structured
+   ffAddPay chat message, like substitute picks); the driver records it
+   here, captures Stripe holds, and confirms Venmo. Stored subtotal/
+   total include active added items, mirrored by ffAddedTotalCents /
+   ffAddedPaidCents / ffAddedDueCents so the customer summary never
+   double-counts. */
 function ffAddedList(o){
   var m = (o && o.ffAddedItems) || {};
   return Object.keys(m).map(function(k){ var it = Object.assign({}, m[k]); it._addId = k; return it; })
     .sort(function(a,b){ return (+a.addedAt||0) - (+b.addedAt||0); });
+}
+
+function ffAddEntryCents(it){ return Math.max(0, Math.round((+it.price||0) * (+it.qty||1) * 100)); }
+function ffAddPaymentsList(it){
+  var m = (it && it.payments) || {};
+  return Object.keys(m).map(function(k){ var x = Object.assign({}, m[k]); x._payId = k; return x; });
+}
+function ffAddedAccounting(o){
+  var byId = {}, total = 0, paid = 0, pending = 0, authorized = 0, balance = 0, payable = 0, refunded = 0, manualRefund = 0;
+  ffAddedList(o).forEach(function(it){
+    var entryTotal = it.removed ? 0 : ffAddEntryCents(it);
+    var ePaid = 0, ePending = 0, eAuth = 0, eRefunded = 0, eManual = 0;
+    ffAddPaymentsList(it).forEach(function(pay){
+      var amt = Math.max(0, Math.round(+pay.amountCents || 0));
+      if(pay.status === "paid") ePaid += amt;
+      else if(pay.status === "pending") ePending += amt;
+      else if(pay.status === "authorized") eAuth += amt;
+      else if(pay.status === "refunded") eRefunded += amt;
+      else if(pay.status === "manual-refund") eManual += amt;
+    });
+    if(!it.removed){
+      ePaid = Math.min(ePaid, entryTotal);
+      var eBalance = Math.max(0, entryTotal - ePaid);
+      var ePayable = Math.max(0, eBalance - ePending - eAuth);
+      byId[it._addId] = { totalCents: entryTotal, paidCents: ePaid, pendingCents: ePending,
+        authorizedCents: eAuth, balanceCents: eBalance, payableCents: ePayable,
+        refundedCents: eRefunded, manualRefundCents: eManual };
+      total += entryTotal; paid += ePaid; pending += ePending; authorized += eAuth;
+      balance += eBalance; payable += ePayable;
+    } else {
+      byId[it._addId] = { totalCents: 0, paidCents: 0, pendingCents: 0, authorizedCents: 0,
+        balanceCents: 0, payableCents: 0, refundedCents: eRefunded, manualRefundCents: eManual };
+    }
+    refunded += eRefunded; manualRefund += eManual;
+  });
+  return { byId: byId, totalCents: total, paidCents: paid, pendingCents: pending,
+    authorizedCents: authorized, balanceCents: balance, payableCents: payable,
+    refundedCents: refunded, manualRefundCents: manualRefund };
+}
+function ffAddStatusText(o, addId){
+  var a = ffAddedAccounting(o).byId[addId];
+  if(!a) return "";
+  var it = ((o && o.ffAddedItems) || {})[addId] || {};
+  if(it.removed){
+    if(a.manualRefundCents > 0) return "Venmo refund owed " + money(a.manualRefundCents/100) + " — send it back manually";
+    if(a.refundedCents > 0) return "Refunded " + money(a.refundedCents/100);
+    return "";
+  }
+  if(a.balanceCents <= 0 && a.totalCents > 0) return "Paid";
+  if(a.authorizedCents > 0 && a.payableCents <= 0) return "Card payment confirming…";
+  if(a.pendingCents > 0 && a.payableCents <= 0) return "Venmo pending confirmation";
+  if(a.paidCents > 0 || a.pendingCents > 0 || a.authorizedCents > 0)
+    return money(a.balanceCents/100) + " still due";
+  return money(a.balanceCents/100) + " due";
+}
+function ffSyncAddedTotals(id, o, patch){
+  patch = patch || {};
+  if(patch.ffAddedItems) o.ffAddedItems = patch.ffAddedItems;
+  var t = itemTotals(o);
+  var a = ffAddedAccounting(o);
+  patch.subtotal = Math.round(t.subtotal*100)/100;
+  patch.total = Math.round(t.total*100)/100;
+  patch.ffAddedTotalCents = a.totalCents;
+  patch.ffAddedPaidCents = a.paidCents;
+  patch.ffAddedDueCents = a.balanceCents;
+  o.subtotal = patch.subtotal; o.total = patch.total;
+  o.ffAddedTotalCents = a.totalCents; o.ffAddedPaidCents = a.paidCents; o.ffAddedDueCents = a.balanceCents;
+  return updateOrder(id, patch);
+}
+var _ffAddPayProcessing = {}, _ffAddCaptureTried = {};
+function ffRefreshPickupSheet(){
+  try{
+    if(typeof navSheetKind !== "undefined" && (navSheetKind === "fastfood-pickup" || navSheetKind === "fastfood-steps"))
+      openNavSheet(navSheetKind);
+  }catch(e){}
+}
+/* Record customer ffAddPay chat payments on the order and capture any
+   Stripe hold (money first: status flips to paid only after capture).
+   Idempotent by paymentId + allocation, so chat replays never double. */
+function processFfAddPayments(id, retryCapture){
+  var o = (typeof state !== "undefined" && state.orders) ? state.orders[id] : null;
+  if(!o || _ffAddPayProcessing[id]) return;
+  var msgs = (typeof chatCache !== "undefined" && chatCache[id]) || [];
+  var added = JSON.parse(JSON.stringify(o.ffAddedItems || {}));
+  var changed = false;
+  msgs.forEach(function(m){
+    var pay = m && m.sender === "customer" ? m.ffAddPay : null;
+    if(!pay || !pay.paymentId || !pay.allocations) return;
+    Object.keys(pay.allocations).forEach(function(addId){
+      var entry = added[addId]; if(!entry) return;
+      var amt = Math.max(0, Math.round(+pay.allocations[addId] || 0)); if(!amt) return;
+      entry.payments = entry.payments || {};
+      if(entry.payments[pay.paymentId]) return;
+      entry.payments[pay.paymentId] = {
+        method: pay.method || "stripe", amountCents: amt,
+        totalAmountCents: Math.round(+pay.amountCents || amt),
+        sessionId: pay.sessionId || null,
+        status: pay.method === "venmo" ? "pending" : (pay.alreadyCaptured ? "paid" : "authorized"),
+        alreadyCaptured: !!pay.alreadyCaptured, sentAt: +m.createdAt || Date.now()
+      };
+      changed = true;
+    });
+  });
+  var captures = {};
+  Object.keys(added).forEach(function(addId){
+    var entry = added[addId]; if(entry.removed) return;
+    Object.keys(entry.payments || {}).forEach(function(pid){
+      var pay = entry.payments[pid];
+      if(pay.method === "stripe" && pay.status === "authorized" && pay.sessionId)
+        captures[pid] = pay.sessionId;
+    });
+  });
+  var captureIds = Object.keys(captures).filter(function(pid){
+    return retryCapture || !_ffAddCaptureTried[id + ":" + pid];
+  });
+  if(!changed && !captureIds.length) return;
+  _ffAddPayProcessing[id] = true;
+  o.ffAddedItems = added;
+  var finish = function(){
+    delete _ffAddPayProcessing[id];
+    ffSyncAddedTotals(id, o, { ffAddedItems: added }).catch(function(){});
+    ffRefreshPickupSheet();
+  };
+  var i = 0;
+  var next = function(){
+    if(i >= captureIds.length){ finish(); return; }
+    var pid = captureIds[i++];
+    _ffAddCaptureTried[id + ":" + pid] = true;
+    stripeCapture(id, captures[pid]).then(function(){
+      Object.keys(added).forEach(function(addId){
+        var pay = (added[addId].payments || {})[pid];
+        if(pay && pay.status === "authorized"){ pay.status = "paid"; pay.capturedAt = Date.now(); delete pay.captureFailed; }
+      });
+      next();
+    }).catch(function(e){
+      Object.keys(added).forEach(function(addId){
+        var pay = (added[addId].payments || {})[pid];
+        if(pay && pay.status === "authorized") pay.captureFailed = true;
+      });
+      alert("Added-item card capture failed: " + (e && e.message ? e.message : e) + " — the balance still shows due. Tap Retry capture on the pickup screen, or remove the added item.");
+      next();
+    });
+  };
+  next();
+}
+function ffConfirmVenmoAdded(addId){
+  var o = shopperOrder(); if(!o) return;
+  var id = o.orderId || o._id;
+  var added = JSON.parse(JSON.stringify(o.ffAddedItems || {}));
+  var changed = false;
+  Object.keys(added).forEach(function(k){
+    Object.keys(added[k].payments || {}).forEach(function(pid){
+      var pay = added[k].payments[pid];
+      if(pay.method === "venmo" && pay.status === "pending"){ pay.status = "paid"; pay.confirmedAt = Date.now(); changed = true; }
+    });
+  });
+  if(!changed) return;
+  o.ffAddedItems = added;
+  ffSyncAddedTotals(id, o, { ffAddedItems: added }).catch(function(){});
+  ffChatText(id, "Venmo payment confirmed for the added item(s) — thank you!");
+  openNavSheet("fastfood-pickup");
+}
+function ffRetryAddedCapture(){
+  var o = shopperOrder(); if(!o) return;
+  processFfAddPayments(o.orderId || o._id, true);
 }
 function ffEffectiveItems(o){
   var removed = (o && o.ffRemovedItems) || {};
@@ -1459,7 +1633,8 @@ function ffRefreshPickupBy(){
   var o = shopperOrder(); if(o) el.textContent = ffPickupByTime(o);
 }
 function ffPickupComplete(o){
-  if(!o || !o.ffReceiptPhotoDataUrl) return false;
+  if(!o || ffAddedAccounting(o).balanceCents > 0) return false;
+  if(!o.ffReceiptPhotoDataUrl) return false;
   var active = ffActiveItems(o);
   if(!active.length) return false;
   var v = o.ffVerified || {};
@@ -1477,6 +1652,11 @@ function openFastFoodFlow(id){
 }
 function ffStartPickup(){
   var o = shopperOrder(); if(!o) return;
+  var due = ffAddedAccounting(o).balanceCents;
+  if(due > 0){
+    alert("Added-item balance " + money(due/100) + " is still unpaid. Wait for the customer to pay it, confirm their Venmo payment, or remove the added item before starting pickup.");
+    return;
+  }
   var id = o.orderId || o._id;
   updateOrder(id, { ffPickupStarted: true }).catch(function(){});
   openNavSheet("fastfood-steps");
@@ -1530,22 +1710,74 @@ function ffAddItem(productId){
       detail:(p.size || null), kind:(p.kind || null), addedAt:Date.now(), addedBy:"driver" };
   }
   o.ffAddedItems = added; // optimistic local copy; Firebase listener confirms
-  updateOrder(id, { ffAddedItems: added }).catch(function(){});
-  ffChatText(id, "Item added: " + p.name + " " + money(+p.price || 0) + " — added by Nick at pickup.");
+  ffSyncAddedTotals(id, o, { ffAddedItems: added }).catch(function(){});
+  var dueNow = ffAddedAccounting(o).balanceCents;
+  ffChatText(id, "Item added: " + p.name + " " + money(+p.price || 0) + " — added by Nick at pickup. Amount due for added item(s): " + money(dueNow/100) + ". Please pay it from your order summary so Nick can head your way.");
   ffAddQuery = "";
   openNavSheet("fastfood-pickup");
 }
+var _ffRemoveBusy = false;
 function ffRemoveItem(key){
-  var o = shopperOrder(); if(!o) return;
+  var o = shopperOrder(); if(!o || _ffRemoveBusy) return;
   var id = o.orderId || o._id;
   var entry = null;
   ffEffectiveItems(o).forEach(function(e){ if(e.key === key) entry = e; });
   if(!entry || entry.removed) return;
   if(entry.addId){
-    var added = Object.assign({}, o.ffAddedItems || {});
-    added[entry.addId] = Object.assign({}, added[entry.addId], { removed:true, removedAt:Date.now() });
-    o.ffAddedItems = added;
-    updateOrder(id, { ffAddedItems: added }).catch(function(){});
+    var added = JSON.parse(JSON.stringify(o.ffAddedItems || {}));
+    var rec = added[entry.addId] || {};
+    var payments = rec.payments || {};
+    /* v86 money first: a paid Stripe top-up is refunded (an uncaptured
+       hold is voided) BEFORE the removal is recorded; a paid Venmo
+       top-up becomes an honest manual-refund state. An unpaid removal
+       simply cancels the amount due. */
+    var jobs = Object.keys(payments).map(function(pid){ return { pid: pid, pay: payments[pid] }; })
+      .filter(function(j){ return j.pay.status === "paid" || j.pay.status === "authorized"; });
+    var finishRemove = function(){
+      Object.keys(payments).forEach(function(pid){
+        var pay = payments[pid];
+        if(pay.status === "pending") pay.status = "cancelled";
+      });
+      rec.removed = true; rec.removedAt = Date.now(); rec.payments = payments;
+      added[entry.addId] = rec;
+      o.ffAddedItems = added;
+      ffSyncAddedTotals(id, o, { ffAddedItems: added }).catch(function(){});
+      var manual = ffAddedAccounting(o).byId[entry.addId];
+      var note = "Item removed: " + entry.it.name + " — removed by Nick at pickup.";
+      if(manual && manual.manualRefundCents > 0) note += " The " + money(manual.manualRefundCents/100) + " Venmo top-up will be refunded manually by Nick.";
+      else if(manual && manual.refundedCents > 0) note += " The " + money(manual.refundedCents/100) + " top-up refund is on its way back to your card.";
+      else note += " Any amount due for it is cancelled.";
+      ffChatText(id, note);
+      openNavSheet("fastfood-pickup");
+    };
+    if(!jobs.length){ finishRemove(); return; }
+    _ffRemoveBusy = true;
+    var ji = 0;
+    var nextJob = function(){
+      if(ji >= jobs.length){ _ffRemoveBusy = false; finishRemove(); return; }
+      var j = jobs[ji++];
+      var amt = Math.max(0, Math.round(+j.pay.amountCents || 0));
+      if(j.pay.method === "venmo"){
+        if(j.pay.status === "paid") j.pay.status = "manual-refund";
+        nextJob(); return;
+      }
+      if(!j.pay.sessionId){
+        _ffRemoveBusy = false;
+        alert("Could not refund the added-item top-up — no Stripe session is recorded for it. The item was NOT removed.");
+        return;
+      }
+      var moneyJob = j.pay.status === "authorized"
+        ? stripeVoid(id, j.pay.sessionId).then(function(){ j.pay.status = "voided"; })
+        : stripeRefundItem(id, j.pay.sessionId, "ffadd-" + entry.addId, amt,
+            "ffadd-refund-" + id + "-" + entry.addId + "-" + j.pid)
+            .then(function(rid){ j.pay.status = "refunded"; j.pay.refundId = rid; j.pay.refundedAt = Date.now(); });
+      moneyJob.then(nextJob).catch(function(e){
+        _ffRemoveBusy = false;
+        alert("Added-item top-up refund failed: " + (e && e.message ? e.message : e) + " — the item was NOT removed and the money has not moved. Try Remove again.");
+      });
+    };
+    nextJob();
+    return;
   } else {
     var removed = Object.assign({}, o.ffRemovedItems || {});
     removed[entry.origIdx] = { name:entry.it.name, at:Date.now() };
@@ -1567,7 +1799,7 @@ function sheetFastFoodAddHTML(){
     return true;
   }).slice(0, 60);
   var h = '<div class="sheetTitle"><span>Add item — ' + esc(st.short || st.name) + '</span><button type="button" id="ffAddBackBtn">Back</button><button type="button" id="sheetClose">Done</button></div>';
-  h += '<p class="muted small" style="margin:0 0 8px">Pick from the ' + esc(st.short || st.name) + ' menu. The paid total does not change — the added item is recorded at its menu price.</p>';
+  h += '<p class="muted small" style="margin:0 0 8px">Pick from the ' + esc(st.short || st.name) + ' menu. The customer is charged the menu price as a top-up — pickup stays blocked until the added-item balance is paid (or the item is removed).</p>';
   h += '<input type="text" id="ffAddSearch" placeholder="Search the menu…" value="' + esc(ffAddQuery) + '" autocomplete="off">';
   if(!menu.length) h += '<p class="muted" style="margin-top:10px">No matching items on this store\'s menu.</p>';
   menu.forEach(function(p){
@@ -1612,8 +1844,9 @@ function ffToggleVerify(idx){
   updateOrder(id, { ffVerified: v }).catch(function(){});
   openNavSheet("fastfood-steps");
 }
+var ffSealSending = false;
 function ffSealBag(){
-  var o = shopperOrder(); if(!o) return;
+  var o = shopperOrder(); if(!o || ffSealSending) return;
   var id = o.orderId || o._id;
   var v = {};
   var cur = o.ffVerified || {};
@@ -1621,9 +1854,34 @@ function ffSealBag(){
   o.ffVerified = v; // optimistic, same as ffToggleVerify
   updateOrder(id, { ffVerified: v }).catch(function(){});
   openNavSheet("fastfood-steps");
+  /* v86 (nick, Dec 8 2026): tapping sealed also sends the customer a
+     quick chat update — driver cannot confirm the items because the
+     bag is sealed and the receipt might be sealed inside. Same pattern
+     as waiting reasons: double-tap guard, success shown only after the
+     send lands, sealed verify behavior above unchanged. */
+  if(o.ffSealedMessagedAt) return;
+  ffSealSending = true;
+  ffChatText(id, "Quick update from Nick: your bag is sealed, so I can't confirm the items inside — the receipt might be sealed inside too. I'll bring it to you just as the restaurant packed it.").then(function(ok){
+    ffSealSending = false;
+    if(ok === false){
+      alert("The bag is marked sealed, but the customer message could not send — check signal and tap Bag is sealed again to retry the message.");
+      return;
+    }
+    o.ffSealedMessagedAt = Date.now();
+    updateOrder(id, { ffSealedMessagedAt: o.ffSealedMessagedAt }).catch(function(){});
+    if(typeof navSheetKind !== "undefined" && navSheetKind === "fastfood-steps") openNavSheet("fastfood-steps");
+  }).catch(function(){
+    ffSealSending = false;
+    alert("The bag is marked sealed, but the customer message could not send — check signal and tap Bag is sealed again to retry the message.");
+  });
 }
 function ffGoToDelivery(){
-  var o = shopperOrder(); if(!o || !ffPickupComplete(o)) return;
+  var o = shopperOrder(); if(!o) return;
+  if(ffAddedAccounting(o).balanceCents > 0){
+    alert("Added-item balance " + money(ffAddedAccounting(o).balanceCents/100) + " is still unpaid. Wait for the customer to pay it, confirm their Venmo payment, or go Back and remove the added item.");
+    return;
+  }
+  if(!ffPickupComplete(o)) return;
   var id = o.orderId || o._id;
   /* v85: this Next-step click is the navigate-to-customer action, so it
      also stamps deliveryNavStartedAt — the auto drop-off popup arms
@@ -23672,7 +23930,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v85 · Dec 8, 2026";
+var BUILD_VERSION = "browser v86 · Dec 8, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -23960,7 +24218,7 @@ function stopListeners(){
 }
 function startListeners(){
   if(listenersStarted) return; listenersStarted = true;
-  ref("snackdash-state").on("value", function(s){ var v = s.val()||{}; stateLoaded = true; var prevStatus = state.status; state.status = v.status||"offline"; state.availability = !!v.availability; state.orders = v.orders||{}; healStuckDeliveryStatus(); if(state.status === "available" && prevStatus !== "available"){ onlineSinceMs = Date.now(); try{ localStorage.setItem("snackdash-online-since", String(onlineSinceMs)); }catch(e){} } if(state.status === "offline" && prevStatus !== "offline"){ recordSessionEnd(onlineSinceMs, Date.now()); onlineSinceMs = 0; try{ localStorage.removeItem("snackdash-online-since"); }catch(e){} } renderStatus(); renderOrders(); announcePaidOrders(); updateNavigatorForOrders(); promoteNextQueued(); newOrderCheck(); });
+  ref("snackdash-state").on("value", function(s){ var v = s.val()||{}; stateLoaded = true; var prevStatus = state.status; state.status = v.status||"offline"; state.availability = !!v.availability; state.orders = v.orders||{}; healStuckDeliveryStatus(); if(state.status === "available" && prevStatus !== "available"){ onlineSinceMs = Date.now(); try{ localStorage.setItem("snackdash-online-since", String(onlineSinceMs)); }catch(e){} } if(state.status === "offline" && prevStatus !== "offline"){ recordSessionEnd(onlineSinceMs, Date.now()); onlineSinceMs = 0; try{ localStorage.removeItem("snackdash-online-since"); }catch(e){} } renderStatus(); renderOrders(); Object.keys(state.orders||{}).forEach(function(oid){ if(state.orders[oid] && state.orders[oid].status === "accepted") processFfAddPayments(oid); }); announcePaidOrders(); updateNavigatorForOrders(); promoteNextQueued(); newOrderCheck(); });
   ref("snackdash-history").on("value", function(s){ taxHistory = s.val()||{}; renderTax(); renderEarnings(); });
   ref("snackdash-expenses").on("value", function(s){ expenses = s.val()||{}; renderExpenses(); renderTax(); });
   ref("snackdash-menu").on("value", function(s){ var v = s.val()||{}; testModeFlag = !!v.testMode; renderTestModeBtn(); var bg = (typeof v.chatBackground === "string" && v.chatBackground) ? v.chatBackground : null; if(bg !== chatBgDataUrl){ chatBgDataUrl = bg; applyChatBg(); } }); /* testMode flag + chat background (v51) — the per-item overrides that used to live under this node are gone (menu lives in Cloudflare now) */
@@ -24219,13 +24477,16 @@ function itemTotals(o){
     var line = unit * (+it.qty||1);
     if(o.refundedItems && o.refundedItems[i]) refunded += line; else sub += line;
   });
+  var addedAcct = ffAddedAccounting(o);
+  sub += addedAcct.totalCents / 100;
   var fee = +o.fee||0, tip = +o.tip||0;
   // nick, Dec 4 2026: when every item is refunded, the delivery fee and
   // tip zero out too — a fully-refunded order totals $0. Derived here
   // only; the stored fee is untouched so an un-refund restores it.
-  var allRefunded = items.length > 0 && items.every(function(it, i){ return !!(o.refundedItems && o.refundedItems[i]); });
+  var allRefunded = addedAcct.totalCents <= 0 && items.length > 0 && items.every(function(it, i){ return !!(o.refundedItems && o.refundedItems[i]); });
   if(allRefunded){ fee = 0; tip = 0; }
-  return { subtotal: sub, refunded: refunded, subDiff: Math.round(subDiff*100)/100, topUpTotal: Math.round(topUpTotal*100)/100, fee: fee, tip: tip, total: sub + fee + tip };
+  return { subtotal: Math.round(sub*100)/100, refunded: refunded, subDiff: Math.round(subDiff*100)/100, topUpTotal: Math.round(topUpTotal*100)/100, fee: fee, tip: tip, total: Math.round((sub + fee + tip)*100)/100,
+    addedTotalCents: addedAcct.totalCents, addedPaidCents: addedAcct.paidCents, addedDueCents: addedAcct.balanceCents };
 }
 function stripeRefundItem(orderId, sessionId, itemIdx, amountCents, keyOverride){
   /* Per-item Stripe refund (nick, Dec 5 2026): POSTs the item's amount
@@ -24997,6 +25258,10 @@ function completeOrder(id, opts){
     var atMs = (photo && photo.at) || (o.deliveredAt ? Date.parse(o.deliveredAt) : null);
     var rec = {
       orderId: id, date: Date.now(), items: (o.items||[]).map(function(it,i){ return { name: it.name, detail: it.detail||null, price: +it.price||0, qty: +it.qty||1, refunded: !!(o.refundedItems && o.refundedItems[i]) }; }),
+      ffAddedItems: o.ffAddedItems || null, ffRemovedItems: o.ffRemovedItems || null,
+      refundedItems: o.refundedItems || null, substitutes: o.substitutes || null,
+      subDiffTotal: t.subDiff, subTopUpTotal: t.topUpTotal,
+      ffAddedTotalCents: t.addedTotalCents, ffAddedPaidCents: t.addedPaidCents, ffAddedDueCents: t.addedDueCents,
       subtotal: t.subtotal, fee: t.fee, tip: t.tip, total: t.total, refundedTotal: t.refunded,
       paymentMethod: (o.paymentMethod==="paypal" ? "venmo" : (o.paymentMethod||"venmo")),
       distanceMiles: (o.distanceMiles!=null ? o.distanceMiles : null), feeType: o.feeType||null,
@@ -28101,6 +28366,12 @@ function wireSheet(kind, body){
     if(addBtn) addBtn.onclick = function(){ ffAddQuery = ""; openNavSheet("fastfood-add"); };
     body.querySelectorAll("[data-ff-remove]").forEach(function(b){
       b.onclick = function(){ ffRemoveItem(b.getAttribute("data-ff-remove")); };
+    });
+    body.querySelectorAll("[data-ff-confirm-venmo]").forEach(function(b){
+      b.onclick = function(){ ffConfirmVenmoAdded(b.getAttribute("data-ff-confirm-venmo")); };
+    });
+    body.querySelectorAll("[data-ff-retry-capture]").forEach(function(b){
+      b.onclick = function(){ ffRetryAddedCapture(); };
     });
     body.querySelectorAll("[data-ff-wait]").forEach(function(b){
       b.onclick = function(){ ffSetWaitReason(b.getAttribute("data-ff-wait")); };
@@ -32044,8 +32315,9 @@ function subscribeChat(id){
   msgsRef.on("value", function(s){
     var v = s.val()||{};
     var prev = chatCache[id] || null; // null on the first load: prime only, never notify for backlog
-    var next = Object.keys(v).map(function(k){ var m = v[k]||{}; return { id: k, sender: m.sender||"", text: m.text||"", img: m.img||"", subPick: m.subPick||null, subPrice: (typeof m.subPrice === "number" ? m.subPrice : null), createdAt: m.createdAt||0 }; });
+    var next = Object.keys(v).map(function(k){ var m = v[k]||{}; return { id: k, sender: m.sender||"", text: m.text||"", img: m.img||"", subPick: m.subPick||null, subPrice: (typeof m.subPrice === "number" ? m.subPrice : null), ffAddPay: m.ffAddPay||null, topUp: m.topUp||null, createdAt: m.createdAt||0 }; });
     chatCache[id] = next;
+    processFfAddPayments(id);
     paintChatMsgs(id);
     if(!prev && chatLastSeenAt[id] == null){
       // First sight of this thread: the backlog is not "unread" — mark it
@@ -33088,6 +33360,8 @@ function sheetShopperDeliveryHTML(){
   h += '<div class="shopSummary">' + (o.items || []).map(function(it, i){
     var isRef = o.refundedItems && o.refundedItems[i];
     return '<div>' + esc(it.name) + ' ×' + (+it.qty || 1) + (isRef ? ' <span class="badge red">Refunded</span>' : '') + '</div>';
+  }).join("") + ffAddedList(o).filter(function(it){ return !it.removed; }).map(function(it){
+    return '<div>' + esc(it.name) + ' ×' + (+it.qty || 1) + ' <span class="badge green">Added by Nick</span> <span class="muted small">' + esc(ffAddStatusText(o, it._addId)) + '</span></div>';
   }).join("") + '<div style="margin-top:6px">Subtotal ' + money(t.subtotal) + ' · Fee ' + money(t.fee) + ' · Total <b>' + money(t.total) + '</b></div></div>';
   h += '<button type="button" class="sheetRow danger" id="shopDelDirBtn">Directions</button>';
   /* v65 JOB 4: Complete + drop-off photo are one tap away ON the delivery
@@ -33129,13 +33403,16 @@ function sheetFastFoodPickupHTML(){
     var cust = (it.custom && it.custom.length) ? it.custom.join(", ") : "";
     var rep = e.origIdx != null ? (o.ffReports || {})[e.origIdx] : null;
     var strike = e.removed ? ' style="text-decoration:line-through"' : '';
+    var addStatus = e.addId ? ffAddStatusText(o, e.addId) : "";
     h += '<div class="shopItem ffItemRow' + (e.removed ? ' ffRemoved' : '') + '"><div class="grow"><b' + strike + '>' + esc(it.name) + '</b> ×' + (+it.qty || 1)
-      + (e.addId ? ' <span class="badge green">Added by Nick</span> <span class="muted small">' + money(+it.price || 0) + '</span>' : '')
+      + (e.addId ? ' <span class="badge green">Added by Nick</span> <span class="muted small">' + money((+it.price || 0) * (+it.qty || 1)) + (addStatus ? ' · ' + esc(addStatus) : '') + '</span>' : '')
       + (e.removed ? ' <span class="badge red">Removed</span>' : '')
       + (cust ? '<div class="muted small">' + esc(cust) + '</div>' : '')
       + (it.note ? '<div class="muted small">Note: ' + esc(it.note) + '</div>' : '')
       + (rep ? '<div class="ok small">✓ Reported: ' + esc(rep.kind) + '</div>' : '')
       + '</div><div class="ffItemBtns">'
+      + (e.addId && !e.removed && ffAddedAccounting(o).byId[e.addId].pendingCents > 0 ? '<button type="button" class="secondary small" data-ff-confirm-venmo="' + esc(e.addId) + '">Confirm Venmo</button>' : '')
+      + (e.addId && !e.removed && ffAddPaymentsList(it).some(function(pay){ return pay.captureFailed; }) ? '<button type="button" class="secondary small" data-ff-retry-capture="1">Retry capture</button>' : '')
       + (e.removed ? '' : '<button type="button" class="secondary small" data-ff-remove="' + esc(e.key) + '" aria-label="Remove ' + esc(it.name) + '">Remove</button>')
       + '</div>'
       + (e.origIdx != null && !e.removed ? '<button type="button" class="secondary small" data-ff-report="' + e.origIdx + '" aria-label="Report an issue with ' + esc(it.name) + '">•••</button>' : '')
@@ -33151,9 +33428,13 @@ function sheetFastFoodPickupHTML(){
     h += '<button type="button" class="secondary small" data-ff-wait="' + esc(r) + '">' + esc(r) + '</button>';
   });
   h += '</div>';
+  var addDue = ffAddedAccounting(o).balanceCents;
   if(o.ffWaitReason) h += '<p class="ok small" id="ffWaitMsg">' + (o.ffWaitMessagedAt ? "✓ Sent to customer — " : "✓ Noted — ") + esc(o.ffWaitReason) + '.</p>';
   else h += '<p class="muted small" id="ffWaitMsg"></p>';
-  h += '<button type="button" class="sheetRow danger" id="ffStartPickupBtn">Start pickup</button>';
+  /* v86: gate reason rides inside the Start button at its exact 46px
+     height so no existing button moves (alignment rule). */
+  if(addDue > 0) h += '<button type="button" class="sheetRow danger" id="ffStartPickupBtn" disabled style="opacity:.45;height:46px;padding-top:2px;padding-bottom:2px;line-height:1.15;flex-direction:column;justify-content:center;gap:0">Start pickup<span style="display:block;font-size:11px;font-weight:400">Added-item balance ' + money(addDue/100) + ' unpaid</span></button>';
+  else h += '<button type="button" class="sheetRow danger" id="ffStartPickupBtn">Start pickup</button>';
   return h;
 }
 function sheetFastFoodStepsHTML(){
@@ -33171,11 +33452,11 @@ function sheetFastFoodStepsHTML(){
   active.forEach(function(e){
     var it = e.it, st = v[e.key];
     h += '<div class="shopItem"><div class="grow"><b>' + esc(it.name) + '</b> ×' + (+it.qty || 1)
-      + (e.addId ? ' <span class="badge green">Added by Nick</span>' : '')
+      + (e.addId ? ' <span class="badge green">Added by Nick</span> <span class="muted small">' + esc(ffAddStatusText(o, e.addId)) + '</span>' : '')
       + (st === "verified" ? ' <span class="badge green">✓ Verified</span>' : st === "sealed" ? ' <span class="badge">Sealed — can\'t verify</span>' : '')
       + '</div><button type="button" class="secondary small" data-ff-verify="' + esc(e.key) + '">' + (st === "verified" ? "✓ Verified" : "Verify") + '</button></div>';
   });
-  h += '<button type="button" class="sheetRow" id="ffSealedBtn">Bag is sealed — can\'t verify</button>';
+  h += '<button type="button" class="sheetRow" id="ffSealedBtn">' + (o.ffSealedMessagedAt ? "✓ Bag sealed — customer messaged" : "Bag is sealed — can\'t verify") + '</button>';
   /* v83 (nick): the way forward is always on screen as Next step. It
      stays gated on receipt + every active item verified/sealed; until
      then it is disabled and the hint says what is left. */
@@ -33186,7 +33467,7 @@ function sheetFastFoodStepsHTML(){
   /* Disabled Next step overlays the old hint paragraph's exact
      footprint (41px wrapper) and extends 5px into the sheet's bottom
      padding, so no existing button moves (alignment rule vs v82). */
-  else h += '<div style="position:relative;height:28px;margin:13px 0 0"><button type="button" class="sheetRow danger" id="ffToDeliveryBtn" disabled style="opacity:.45;position:absolute;left:0;right:0;top:0;height:46px;margin:0;padding-top:2px;padding-bottom:2px;line-height:1.15">Next step — Go to delivery<span style="display:block;font-size:11px;font-weight:400">' + (!o.ffReceiptPhotoDataUrl ? "Scan the receipt, then verify every item (or report the bag sealed)." : "Verify every item (or report the bag sealed).") + '</span></button></div>';
+  else h += '<div style="position:relative;height:28px;margin:13px 0 0"><button type="button" class="sheetRow danger" id="ffToDeliveryBtn" disabled style="opacity:.45;position:absolute;left:0;right:0;top:0;height:46px;margin:0;padding-top:2px;padding-bottom:2px;line-height:1.15">Next step — Go to delivery<span style="display:block;font-size:11px;font-weight:400">' + (ffAddedAccounting(o).balanceCents > 0 ? "Added-item balance " + money(ffAddedAccounting(o).balanceCents/100) + " unpaid — wait for payment or go Back and remove it." : !o.ffReceiptPhotoDataUrl ? "Scan the receipt, then verify every item (or report the bag sealed)." : "Verify every item (or report the bag sealed).") + '</span></button></div>';
   return h;
 }
 function sheetFastFoodReportHTML(){
