@@ -539,6 +539,13 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 #scanCrosshair.accepted{border-color:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.45),inset 0 0 24px rgba(34,197,94,.25)}
 #scanCrosshair.mismatch{border-color:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.5),inset 0 0 24px rgba(239,68,68,.28)}
 #scanCrosshair.unknown{border-color:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.45)}
+/* v97 ID age check */
+#idResult{text-align:center;padding:18px 0 6px}
+#idResultCircle{width:150px;height:150px;margin:10px auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:88px;font-weight:900;line-height:1}
+#idResultCircle.pass{border:8px solid #22c55e;color:#22c55e;box-shadow:0 0 32px rgba(34,197,94,.45)}
+#idResultCircle.fail{border:8px solid #ef4444;color:#ef4444;box-shadow:0 0 32px rgba(239,68,68,.45)}
+.idAgeBtn{flex:1;padding:12px;font-size:17px;font-weight:800}
+.idAgeBtn.sel{background:#DE0202;color:#fff}
 #scannerBox video{width:100%!important}
 /* ---- Live chat (per order, after acceptance) ---- */
 .chatBox{border:1px solid #444;border-radius:12px;margin-top:10px;overflow:hidden;background:#1f1f1f}
@@ -1116,7 +1123,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v96 · Dec 8, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v97 · Dec 8, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1139,12 +1146,30 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
          itself when the driver is within 50 ft of the drop-off on the
          delivery leg. Photo screen first, then a Complete-order screen
          with the items / total / tip summary. Fires once per order. -->
+    <div id="idScanModal" class="hidden" style="position:fixed;top:var(--menu-vv-t,0px);right:0;bottom:var(--menu-vv-b,0px);left:0;background:rgba(0,0,0,.94);z-index:220;padding:16px;overflow:auto">
+      <div style="max-width:560px;margin:0 auto">
+        <h2>Scan ID — age check</h2>
+        <p class="muted small" id="idScanCat">Scan the barcode on the back of the ID. Nothing from the ID is stored — only pass/fail.</p>
+        <div class="row" style="display:flex;gap:10px;margin:10px 0">
+          <button type="button" class="idAgeBtn secondary" id="idAge18Btn">18+</button>
+          <button type="button" class="idAgeBtn secondary" id="idAge21Btn">21+</button>
+        </div>
+        <div id="idScannerBox" style="position:relative;background:#000;border-radius:12px;overflow:hidden;min-height:240px"><div id="idReader"></div><div id="idCrosshair" style="position:absolute;inset:12% 6%;pointer-events:none;border:3px solid rgba(255,255,255,.85);border-radius:14px"></div></div>
+        <div id="idResult" class="hidden"><div id="idResultCircle"></div><div id="idResultText" style="font-size:22px;font-weight:900"></div><p class="muted small" id="idResultSub"></p></div>
+        <p class="err" id="idScanErr"></p>
+        <div class="row" style="margin-top:10px;display:flex;gap:10px">
+          <button type="button" class="secondary" id="idScanAgainBtn" style="flex:1">Scan again</button>
+          <button type="button" id="idScanCloseBtn" style="flex:1">Done</button>
+        </div>
+      </div>
+    </div>
     <div id="dropoffPopup" class="hidden">
       <div class="nop-offer" id="dropoffPhotoScreen">
         <div class="nop-total">You're at the drop-off 📍</div>
         <div class="nop-meta" id="dropoffPhotoMeta"></div>
         <p class="small" style="color:#c8d3e0;margin-top:8px">Take the delivery photo to finish this drop-off — no need to open the order card.</p>
         <button id="dropoffTakePhotoBtn" type="button" class="nop-accept cd-btn">📷 Take delivery photo</button>
+        <button id="dropoffIdScanBtn" type="button" class="nop-back" style="margin-top:10px">🪪 Scan ID (age check)</button>
       </div>
       <div class="nop-confirm hidden" id="dropoffCompleteScreen">
         <div class="nop-confirm-q">Delivery photo saved ✓</div>
@@ -1163,7 +1188,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v96</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v97</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1174,6 +1199,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button type="button" class="drawerRow" id="drawerReseedBtn"><span class="drawerIcon">🔄</span>Re-seed menu<span class="small muted" id="reseedStatus" style="margin-left:auto"></span></button>
       <div class="drawerSep"></div>
       <button type="button" class="drawerRow" id="drawerMessagesBtn"><span class="drawerIcon">💬</span>Messages<span class="drawerChev">›</span></button>
+      <button type="button" class="drawerRow" id="drawerIdScanBtn"><span class="drawerIcon">🪪</span>ID scan (age check)<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="messages"><span class="drawerIcon">🎨</span>Chat settings<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" id="drawerHelpBtn"><span class="drawerIcon">❓</span>Help<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow drawerOffline hidden" id="drawerGoOfflineBtn"><span class="drawerIcon">⏻</span>Go offline</button>
@@ -1224,7 +1250,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v96 · Dec 8, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v97 · Dec 8, 2026</p>
           </div>
         </div>
       </div>
@@ -1326,7 +1352,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v96 =================
+/* ================= Carolina Dasher Driver Portal — browser build v97 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -24312,7 +24338,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v96 · Dec 8, 2026";
+var BUILD_VERSION = "browser v97 · Dec 8, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -29970,6 +29996,144 @@ function upcItemIds(code){
   });
   return ids;
 }
+/* v97 ID age check (nick): PDF417 on back of ID, AAMVA parse.
+   Age rules: medications 18+, alcohol 21+, tobacco 21+, vape 21+,
+   THCA 21+. Privacy: payload parsed in memory and discarded — only
+   pass/fail + required age + category + timestamp go on the order.
+   Never store/transmit ID number, name, address, or DOB. */
+var AGE_RULES = { medication: 18, medications: 18, medicine: 18, alcohol: 21, tobacco: 21, vape: 21, vaping: 21, thca: 21 };
+function requiredAgeForCategory(cat){
+  var c = String(cat || "").toLowerCase();
+  for(var k in AGE_RULES){ if(c.indexOf(k) !== -1) return AGE_RULES[k]; }
+  return null;
+}
+function restrictedCategoryForOrder(o){
+  var best = null;
+  ((o && o.items) || []).forEach(function(it){
+    var hay = [it.cat, it.category, it.sub, it.name].join(" ").toLowerCase();
+    for(var k in AGE_RULES){
+      if(hay.indexOf(k) !== -1 && (!best || AGE_RULES[k] > best.requiredAge)) best = { category: k, requiredAge: AGE_RULES[k] };
+    }
+  });
+  return best;
+}
+function _aamvaDate(v){
+  v = String(v || "").replace(/\D/g, "");
+  if(v.length !== 8) return null;
+  var y, m, d;
+  if(/^(19|20)\d{2}/.test(v)){ y = +v.slice(0,4); m = +v.slice(4,6); d = +v.slice(6,8); }
+  else { m = +v.slice(0,2); d = +v.slice(2,4); y = +v.slice(4,8); }
+  var dt = new Date(y, m - 1, d);
+  if(dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
+  return dt;
+}
+function verifyIdPayload(payload, requiredAge, now){
+  /* Returns ONLY {pass, requiredAge, reason} — no personal data. */
+  var fail = function(reason){ return { pass: false, requiredAge: requiredAge, reason: reason }; };
+  try{
+    var text = String(payload || "");
+    if(text.indexOf("ANSI") === -1 && text.indexOf("DBB") === -1) return fail("unparseable");
+    var dobM = text.match(/DBB(\d{8})/), expM = text.match(/DBA(\d{8})/);
+    if(!dobM || !expM) return fail("unparseable");
+    var dob = _aamvaDate(dobM[1]), exp = _aamvaDate(expM[1]);
+    if(!dob || !exp) return fail("unparseable");
+    var today = now ? new Date(now) : new Date();
+    today.setHours(0,0,0,0);
+    if(exp < today) return fail("expired");
+    var age = today.getFullYear() - dob.getFullYear();
+    var md = today.getMonth() - dob.getMonth();
+    if(md < 0 || (md === 0 && today.getDate() < dob.getDate())) age--;
+    if(age < 0 || age > 130) return fail("unparseable");
+    if(age < requiredAge) return fail("underage");
+    return { pass: true, requiredAge: requiredAge, reason: "ok" };
+  }catch(e){ return fail("unparseable"); }
+}
+var _idScan = { requiredAge: 21, category: "", orderId: null, html5: null, lastAt: 0 };
+function _idSetAge(age, category){
+  _idScan.requiredAge = age; _idScan.category = category || "";
+  var b18 = $("idAge18Btn"), b21 = $("idAge21Btn");
+  if(b18) b18.classList.toggle("sel", age === 18);
+  if(b21) b21.classList.toggle("sel", age === 21);
+  var c = $("idScanCat");
+  if(c) c.textContent = (category ? ("Restricted item: " + category + " — must be " + age + "+. ") : ("Must be " + age + "+. "))
+    + "Scan the barcode on the back of the ID. Nothing from the ID is stored — only pass/fail.";
+}
+function _idShowResult(res){
+  var box = $("idResult"), circle = $("idResultCircle"), txt = $("idResultText"), sub = $("idResultSub"), ch = $("idCrosshair");
+  show(box, true);
+  circle.className = res.pass ? "pass" : "fail";
+  circle.textContent = res.pass ? "\u2713" : "\u2715";
+  txt.textContent = res.pass ? ("PASS — " + res.requiredAge + "+ verified")
+    : res.reason === "expired" ? "FAIL — ID expired"
+    : res.reason === "underage" ? ("FAIL — under " + res.requiredAge)
+    : "FAIL — could not read ID";
+  sub.textContent = res.pass ? "" : "Do not hand over the restricted item.";
+  if(ch) ch.style.borderColor = res.pass ? "#22c55e" : "#ef4444";
+  if(res.pass && _uiSoundAllowed()) beep(1568, 0.12, "square", voiceLevelGain() * 0.22, 0);
+  window.__idCheckLog = window.__idCheckLog || [];
+  window.__idCheckLog.push({ pass: res.pass, requiredAge: res.requiredAge, reason: res.reason, t: Date.now() });
+  if(_idScan.orderId){
+    try{ updateOrder(_idScan.orderId, { idCheck: { pass: res.pass, requiredAge: res.requiredAge, category: _idScan.category || "", checkedAt: Date.now() } }).catch(function(){}); }catch(e){}
+  }
+}
+function _idOnPayload(text){
+  var now = Date.now();
+  if(now - _idScan.lastAt < 2500) return;
+  _idScan.lastAt = now;
+  var res = verifyIdPayload(text, _idScan.requiredAge);
+  text = null; /* discard payload — never stored */
+  _idShowResult(res);
+}
+function stopIdScanner(){
+  if(_idScan.html5){ try{ var p = _idScan.html5.stop(); if(p && p.catch) p.catch(function(){}); }catch(e){} _idScan.html5 = null; }
+  var r = $("idReader"); if(r) r.innerHTML = "";
+}
+function startIdScanner(){
+  stopIdScanner();
+  show($("idResult"), false);
+  var ch = $("idCrosshair"); if(ch) ch.style.borderColor = "rgba(255,255,255,.85)";
+  $("idScanErr").textContent = "";
+  if(window.Html5Qrcode){
+    _idScan.html5 = new Html5Qrcode("idReader");
+    var cfg = { fps: 12,
+      qrbox: function(vw, vh){ return { width: Math.floor(vw * 0.94), height: Math.floor(vh * 0.62) }; },
+      aspectRatio: 1.777778, disableFlip: false,
+      experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+      videoConstraints: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } },
+      formatsToSupport: [Html5QrcodeSupportedFormats.PDF_417] };
+    _idScan.html5.start({ facingMode: "environment" }, cfg, _idOnPayload, function(){}).catch(function(e){
+      $("idScanErr").textContent = "Camera could not start: " + (e && e.message ? e.message : e);
+    });
+  } else if(window.BarcodeDetector){
+    try{
+      var det = new BarcodeDetector({ formats: ["pdf417"] });
+      var video = document.createElement("video");
+      video.setAttribute("playsinline", ""); video.style.width = "100%";
+      $("idReader").appendChild(video);
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } } }).then(function(stream){
+        video.srcObject = stream; video.play();
+        var tick = function(){
+          if($("idScanModal").classList.contains("hidden")){ stream.getTracks().forEach(function(t){ t.stop(); }); return; }
+          det.detect(video).then(function(codes){ if(codes.length) _idOnPayload(codes[0].rawValue); })
+            .catch(function(){}).then(function(){ requestAnimationFrame(tick); });
+        };
+        tick();
+      }).catch(function(e){ $("idScanErr").textContent = "Camera error: " + e.message; });
+    }catch(e){ $("idScanErr").textContent = "Scanner library did not load."; }
+  } else {
+    $("idScanErr").textContent = "Scanner library did not load.";
+  }
+}
+function openIdScanner(orderId){
+  _idScan.orderId = orderId || null;
+  var o = orderId ? (state.orders[orderId] || {}) : null;
+  var r = o ? restrictedCategoryForOrder(o) : null;
+  _idSetAge(r ? r.requiredAge : 21, r ? r.category : "");
+  show($("idScanModal"), true);
+  anchorSettle("idscan-open");
+  startIdScanner();
+}
+function closeIdScanner(){ stopIdScanner(); show($("idScanModal"), false); }
 /* v96 scan feedback (nick): green crosshairs + beep = accepted match;
    red = known different product (mismatch — override button stays
    reachable, unchanged); amber = unknown barcode not yet accepted
@@ -35409,6 +35573,7 @@ function init(){
         var x = e.clientX, y = e.clientY, i, r, b;
         var sheet = $("navSheet"); if(sheet && !sheet.classList.contains("hidden")) return;
         var sm = $("scannerModal"); if(sm && !sm.classList.contains("hidden")) return;
+        var im = $("idScanModal"); if(im && !im.classList.contains("hidden")) return;
         var pm = $("photoModal"); if(pm && !pm.classList.contains("hidden")) return;
         var spm = $("shopperPhotoModal"); if(spm && !spm.classList.contains("hidden")) return;
         /* v63: the offer popup (z-300) is the top layer — above the drawer,
@@ -35425,7 +35590,7 @@ function init(){
            still goes through the normal zone checks, so recenter and the
            rest keep firing by geometry exactly as before. */
         var _popBtns = ["nopAccept", "nopDeclinePill", "nopShopPill", "nopConfirmDecline", "nopBackToOffer",
-          "dropoffTakePhotoBtn", "dropoffCompleteBtn", "dropoffRetakeBtn"]; // v67: the drop-off popup is the same z-300 sheet — its buttons need the same pass-through, or the dispatcher arms the map button geometrically beneath them and the echo swallow eats their click (caught by the v67 harness: "Not yet" silently did nothing). v68: "Not yet" / "Close" are gone — the popup has no dismiss buttons now.
+          "dropoffTakePhotoBtn", "dropoffCompleteBtn", "dropoffRetakeBtn", "dropoffIdScanBtn"]; // v67: the drop-off popup is the same z-300 sheet — its buttons need the same pass-through, or the dispatcher arms the map button geometrically beneath them and the echo swallow eats their click (caught by the v67 harness: "Not yet" silently did nothing). v68: "Not yet" / "Close" are gone — the popup has no dismiss buttons now.
         for(i = 0; i < _popBtns.length; i++){
           var _pb = $(_popBtns[i]);
           if(!_pb || _pb.classList.contains("hidden")) continue;
@@ -35529,6 +35694,12 @@ function init(){
   var dab = $("drawerAccountBtn"); if(dab) dab.onclick = function(){ openSettings("account"); };
   var dtb = $("drawerTestModeBtn"); if(dtb) dtb.onclick = function(){ toggleTestMode(); };
   var dmb = $("drawerMessagesBtn"); if(dmb) dmb.onclick = function(){ closeDrawer(); openChatSheet(null); };
+  var dib = $("drawerIdScanBtn"); if(dib) dib.onclick = function(){ closeDrawer(); openIdScanner(null); };
+  var dpb = $("dropoffIdScanBtn"); if(dpb) dpb.onclick = function(){ openIdScanner(typeof nav !== "undefined" && nav.orderId ? nav.orderId : null); };
+  var i18 = $("idAge18Btn"); if(i18) i18.onclick = function(){ _idSetAge(18, _idScan.category); };
+  var i21 = $("idAge21Btn"); if(i21) i21.onclick = function(){ _idSetAge(21, _idScan.category); };
+  var icb = $("idScanCloseBtn"); if(icb) icb.onclick = closeIdScanner;
+  var iab = $("idScanAgainBtn"); if(iab) iab.onclick = function(){ _idScan.lastAt = 0; startIdScanner(); };
   var dhb = $("drawerHelpBtn"); if(dhb) dhb.onclick = function(){ openSettings("help"); };
   var drb = $("drawerReseedBtn"); if(drb) drb.onclick = function(){ reseedMenuToCloudflare($("reseedStatus")); }; // drawer stays open so the row shows progress / Done ✓
   var dob = $("drawerGoOfflineBtn"); if(dob) dob.onclick = function(){ closeDrawer(); setStatus("offline"); };
