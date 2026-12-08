@@ -477,16 +477,14 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 #compassMapBtn.off{opacity:1}
 #compassMapBtn.stale{border-style:dashed}
 /* ---- Street-name pill on the road ---- */
-/* v1.03 (nick, Dec 8 2026): CarPlay-style roads-ahead bubble — white chat
-   bubble listing up to the next 3 roads/turns with names. Display only. */
-#roadsAheadBubble{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--nav-banner-h,0px) + 92px);z-index:var(--z-pill);background:#fff;color:#111;border-radius:16px;padding:9px 12px 8px;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.45);max-width:230px}
-#roadsAheadBubble::after{content:"";position:absolute;left:calc(50% - 7px);bottom:-7px;width:14px;height:14px;background:#fff;transform:rotate(45deg);border-radius:2px}
-#roadsAheadBubble .raRow{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;line-height:1.25;padding:2px 0;white-space:nowrap}
-#roadsAheadBubble .raRow .raArrow{color:#DE0202;font-size:17px;flex:0 0 auto}
-#roadsAheadBubble .raRow .raName{overflow:hidden;text-overflow:ellipsis}
-#roadsAheadBubble .raRow .raDist{margin-left:auto;color:#555;font-size:12px;font-weight:700;flex:0 0 auto}
-#roadsAheadBubble .raRow + .raRow{border-top:1px solid #e5e5e5}
-#roadNamePill{position:absolute;z-index:var(--z-pill);background:#01193D;color:#fff;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700;transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+/* v1.04 (nick, Dec 8 2026): street-name bubbles attached to the street
+   itself — dark blue pill with a little tail pointing at the road, red
+   for the street he must turn onto next. Up to 3 roads ahead in view.
+   The white 3-road list bubble is gone. Display only. */
+#streetBubbles{position:absolute;inset:0;z-index:var(--z-pill);pointer-events:none;overflow:hidden}
+.streetBubble{position:absolute;background:#01193D;color:#fff;border-radius:999px;padding:5px 12px;font-size:14px;font-weight:800;transform:translate(-50%,-100%);pointer-events:none;white-space:nowrap;box-shadow:0 3px 8px rgba(0,0,0,.55);max-width:210px;overflow:hidden;text-overflow:ellipsis}
+.streetBubble::after{content:"";position:absolute;left:var(--tail-x,50%);bottom:-6px;width:12px;height:12px;margin-left:-6px;background:inherit;transform:rotate(45deg);border-radius:2px}
+.streetBubble.turn{background:#DE0202}
 /* ---- Bottom sheets (route / turns / voice / report / destination) ---- */
 #navScrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:var(--z-menu)}
 #navSheet{position:fixed;left:0;right:0;bottom:calc(0px + var(--menu-vv-b,0px));z-index:calc(var(--z-menu) + 1);background:#1c1c1e;color:#fff;border-radius:18px 18px 0 0;max-height:78vh;display:flex;flex-direction:column;box-shadow:0 -4px 24px rgba(0,0,0,.6)} /* v80: bottom rides --menu-vv-b (menuAnchorLock) — the sheet is bottom-anchored, so the bottom var is the whole correction; its bottom buttons (Done/Continue/Complete) can never be chopped by a viewport push. The flash-on rule below still overrides this while the border flashes. */
@@ -1057,8 +1055,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
         <button id="recenterBtn" type="button" title="Recenter" data-mode="centered"><svg class="locSvg" viewBox="0 0 24 24" aria-hidden="true"><path class="locArrow" d="M12 2 L18 16.5 L12 13 L6 16.5 Z"/><line class="locStem" x1="12" y1="14.5" x2="12" y2="21.5"/></svg></button>
         <button id="safetyQuickBtn" type="button" title="Safety"><span class="shieldGlyph">&#x1f6e1;</span></button>
         <button id="compassMapBtn" type="button" title="Compass — tap to reset north"><span class="cDial" id="compassMapDial"><span class="cTick" style="--a:0deg"></span><span class="cTick" style="--a:30deg"></span><span class="cTick" style="--a:60deg"></span><span class="cTick" style="--a:90deg"></span><span class="cTick" style="--a:120deg"></span><span class="cTick" style="--a:150deg"></span><span class="cTick" style="--a:180deg"></span><span class="cTick" style="--a:210deg"></span><span class="cTick" style="--a:240deg"></span><span class="cTick" style="--a:270deg"></span><span class="cTick" style="--a:300deg"></span><span class="cTick" style="--a:330deg"></span><span class="cNorth"></span></span><span class="cCardinal" id="compassCardinal">N</span></button>
-        <div id="roadNamePill" class="hidden"></div>
-        <div id="roadsAheadBubble" class="hidden"></div>
+        <div id="streetBubbles"></div>
         <div id="routeOptions" class="hidden"></div>
         <button id="chatToast" type="button" class="hidden" title="Open chat"></button>
         <div id="itemListPopup" class="hidden">
@@ -1159,7 +1156,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.03 · Dec 8, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.04 · Dec 8, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1224,7 +1221,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.03</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.04</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1286,7 +1283,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.03 · Dec 8, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.04 · Dec 8, 2026</p>
           </div>
         </div>
       </div>
@@ -1388,7 +1385,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.03 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.04 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -24482,7 +24479,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.03 · Dec 8, 2026";
+var BUILD_VERSION = "browser v1.04 · Dec 8, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -26650,9 +26647,8 @@ window.SnackdashOffline = {
 offlineInit();
 function renderRouteOverlay(){
   var svg = $("routeLayer"); if(!svg) return;
-  /* v1.03 (nick, Dec 8 2026): CarPlay route treatment — road ahead is a
-     white bubble/cased line, the road he turns onto is fully red, and the
-     traveled part behind him is dimmed. */
+  /* v1.04 (nick, Dec 8 2026): the route line itself is ALWAYS red —
+     ahead, turn road, and (dimmed) behind. No white segment. */
   function mkRoutePath(stroke, width, opacity){
     var el = document.createElementNS("http://www.w3.org/2000/svg", "path");
     el.setAttribute("fill", "none");
@@ -26664,9 +26660,9 @@ function renderRouteOverlay(){
     svg.appendChild(el);
     return el;
   }
-  if(!nav.routeDimPath) nav.routeDimPath = mkRoutePath("#6b7280", "5", "0.4");
+  if(!nav.routeDimPath) nav.routeDimPath = mkRoutePath("#DE0202", "5", "0.35");
   if(!nav.routeCasePath) nav.routeCasePath = mkRoutePath("rgba(20,20,20,.55)", "11");
-  if(!nav.routePath) nav.routePath = mkRoutePath("#ffffff", "7");
+  if(!nav.routePath) nav.routePath = mkRoutePath("#DE0202", "7");
   if(!nav.routeTurnPath) nav.routeTurnPath = mkRoutePath("#DE0202", "7");
   var box = $("navBox"); var w = box.clientWidth, h = box.clientHeight;
   renderOfferPreviewPath(); // offer route preview (nick, Dec 6 2026) — BEFORE the no-live-route early return below: at offer time there IS no live route yet
@@ -26684,7 +26680,7 @@ function renderRouteOverlay(){
   }
   var d = pathD(pts);
   nav.routeCasePath.setAttribute("d", d); // dark casing = bubble outline
-  nav.routePath.setAttribute("d", d);     // white road ahead
+  nav.routePath.setAttribute("d", d);     // red route line, always
   /* Traveled part behind the dot, dimmed. */
   var behind = nav.route.slice(0, Math.min(nav.route.length, nav.trailCut + 1));
   nav.routeDimPath.setAttribute("d", behind.length >= 2 ? pathD(behind) : "");
@@ -27014,7 +27010,7 @@ function endHomeMode(note){
   nav.stopWarnedKeys = {}; nav.stopWarned = false; nav.stopWarnedSign = null;
   show($("speedBadge"), false);
   hideEtaPill();
-  var rp = $("roadNamePill"); if(rp) show(rp, false);
+  var rp = $("streetBubbles"); if(rp) rp.innerHTML = "";
   closeNavSheet();
   if(!nav.active){
     resetMilesCountdown(); // nothing navigating now — the miles readout hides
@@ -27751,7 +27747,7 @@ function clearNavigatorUI(){
   $("speedNum").textContent = "--"; $("speedLbl").textContent = "SPEED LIMIT";
   $("navEta").textContent = "";
   hideEtaPill();
-  var rp = $("roadNamePill"); if(rp) show(rp, false);
+  var rp = $("streetBubbles"); if(rp) rp.innerHTML = "";
   closeNavSheet();
   nav.waypoint = null;
   resetMilesCountdown(); // the miles readout belongs to a delivery — never linger
@@ -28424,51 +28420,57 @@ function renderAppleBanner(banner, step, si){
   banner.innerHTML = html;
   show(banner, true);
 }
-/* Street-name pill on the road, ~60 m ahead of the dot. */
-/* v1.03: up to the next 3 upcoming roads/turns with names, in the white
-   bubble. Rows: turn arrow, road name, distance to that turn. */
-function roadsAheadUpdate(){
-  var bub = $("roadsAheadBubble"); if(!bub) return;
-  if((!nav.active && !nav.homeActive) || !nav.routeSteps.length || !nav._bannerSteps || nav._bannerProgDist == null || nav._bannerStepIdx < 0){
-    show(bub, false); return;
-  }
-  var rows = "";
-  for(var k = 0; k < 3; k++){
+/* v1.04 (nick, Dec 8 2026): street-name bubbles on the map — up to the
+   next 3 roads ahead that are in view, each bubble sitting just above
+   its street with a little tail pointing down at the road (like the
+   dark blue "Herring Street" pill in his screenshot). The street he
+   must turn onto next is a RED bubble; the others dark blue. */
+function streetBubblesUpdate(){
+  var wrap = $("streetBubbles"); if(!wrap) return;
+  function clear(){ if(wrap.childNodes.length) wrap.innerHTML = ""; }
+  if((!nav.active && !nav.homeActive) || !nav.route || nav.route.length < 2 || !nav.routeSteps.length || !nav._bannerSteps || !nav._bannerCum || nav._bannerProgDist == null || nav._bannerStepIdx < 0){ clear(); return; }
+  var box = $("navBox"); if(!box){ clear(); return; }
+  var w = box.clientWidth, h = box.clientHeight;
+  var total = nav._bannerCum[nav._bannerCum.length - 1];
+  var dotP = null;
+  if(nav.gps){ var disp = nav.dotSmooth || nav.gps; dotP = project(disp.lat, disp.lng, nav.zoom, w, h); }
+  var html = "", shown = 0, seen = {};
+  for(var k = 0; k < nav.routeSteps.length && shown < 3; k++){
     var idx = nav._bannerStepIdx + k;
     if(idx >= nav.routeSteps.length || !nav._bannerSteps[idx]) break;
     var step = nav.routeSteps[idx];
     var dist = nav._bannerSteps[idx].cumDist - nav._bannerProgDist;
     if(dist <= 2 && k > 0) continue;
     var ref = maneuverRef(step);
-    var name = maneuverStreet(step) || (step.maneuver && step.maneuver.instruction) || "Continue";
-    rows += '<div class="raRow"><span class="raArrow">' + maneuverArrow(step) + '</span>'
-      + '<span class="raName">' + esc((ref ? ref + " " : "") + name) + '</span>'
-      + '<span class="raDist">' + fmtDistM(Math.max(0, dist)) + '</span></div>';
+    var name = maneuverStreet(step);
+    if(!name) continue;
+    var label = (ref ? ref + " " : "") + name;
+    if(seen[label]) continue;
+    /* Anchor a little way along that street (past the turn) so the tail
+       points at the road itself, not the intersection. */
+    var target = Math.min(nav._bannerSteps[idx].cumDist + 45, total);
+    var ri = nav._bannerSteps[idx].routeIdx;
+    while(ri < nav._bannerCum.length - 1 && nav._bannerCum[ri] < target) ri++;
+    var aLat = nav.route[ri][1], aLng = nav.route[ri][0];
+    if(ri > 0 && nav._bannerCum[ri] > nav._bannerCum[ri - 1]){
+      var fr = Math.max(0, Math.min(1, (target - nav._bannerCum[ri - 1]) / (nav._bannerCum[ri] - nav._bannerCum[ri - 1])));
+      aLat = nav.route[ri - 1][1] + (nav.route[ri][1] - nav.route[ri - 1][1]) * fr;
+      aLng = nav.route[ri - 1][0] + (nav.route[ri][0] - nav.route[ri - 1][0]) * fr;
+    }
+    var p = project(aLat, aLng, nav.zoom, w, h);
+    /* In view only, clear of the bottom button row and the dot. */
+    if(p.x < 8 || p.x > w - 8 || p.y < 70 || p.y > h - 150) continue;
+    if(dotP && Math.abs(p.x - dotP.x) < 55 && p.y > dotP.y - 38 && p.y < dotP.y + 25) continue;
+    seen[label] = 1;
+    var bx = Math.max(70, Math.min(w - 70, p.x));
+    var by = p.y - 14;
+    var tailOff = Math.max(-80, Math.min(80, p.x - bx));
+    html += '<div class="streetBubble' + (k === 0 ? ' turn' : '') + '" data-street="' + esc(label) + '" style="left:' + bx.toFixed(1) + 'px;top:' + by.toFixed(1) + 'px;--tail-x:calc(50% + ' + tailOff.toFixed(1) + 'px)">' + esc(label) + '</div>';
+    shown++;
   }
-  if(!rows){ show(bub, false); return; }
-  if(bub.innerHTML !== rows) bub.innerHTML = rows;
-  show(bub, true);
+  if(wrap.innerHTML !== html) wrap.innerHTML = html;
 }
-function roadPillUpdate(){
-  roadsAheadUpdate();
-  var pill = $("roadNamePill"); if(!pill) return;
-  if((!nav.active && !nav.homeActive) || !nav.route || nav.route.length < 2 || nav._bannerProgDist == null || !nav._bannerCum){ show(pill, false); return; }
-  var si = nav._bannerStepIdx;
-  var step = null;
-  if(si > 0) step = nav.routeSteps[si - 1];
-  else if(nav.routeSteps.length) step = nav.routeSteps[0];
-  var street = maneuverStreet(step);
-  if(!street){ show(pill, false); return; }
-  var total = nav._bannerCum[nav._bannerCum.length - 1];
-  var target = Math.min(nav._bannerProgDist + 60, total);
-  var idx = 0;
-  while(idx < nav._bannerCum.length - 1 && nav._bannerCum[idx + 1] < target) idx++;
-  var box = $("navBox"); if(!box) return;
-  var p = project(nav.route[idx][1], nav.route[idx][0], nav.zoom, box.clientWidth, box.clientHeight);
-  pill.textContent = street;
-  pill.style.left = p.x + "px"; pill.style.top = p.y + "px";
-  show(pill, true);
-}
+function roadPillUpdate(){ streetBubblesUpdate(); }
 /* ---------- bottom sheets ---------- */
 /* ---------- v73: draggable chat sheet (nick, Dec 7 2026, SD-QVKF4M) ---
    He circled the gray grab pill on the Messages sheet and asked to
@@ -36389,7 +36391,7 @@ window.NAV_LAYOUT = {
     milesBadge:     {slot:"top-right",      anchor:"top var(--nav-safe-t)+151px fullscreen / 128px card; right 10px"},
     dirBanner:      {slot:"top-left",       anchor:"top var(--nav-safe-t)+12px fullscreen / 10px card; left 64px; right 96px"},
     updatePill:     {slot:"center",        anchor:"top 50%; centred vertically + horizontally (translate -50%,-50%); v70 moved from top 64px"},
-    roadNamePill:   {slot:"map",            anchor:"positioned by JS at the road point; layer Z_PILL"},
+    streetBubbles:  {slot:"map",            anchor:"positioned by JS at each upcoming street, tail to road; layer Z_PILL"},
     pinMenu:        {slot:"map",            anchor:"positioned by JS at the pin; layer Z_NAV_BUTTONS"},
     lookingPill:    {slot:"bottom-center",  anchor:"bottom calc(var(--nav-clear-b) + 10px + var(--nav-vv-b,0px)); centred — v74: locked to the 6:07 PM screenshot (gap 40px at clear-b 30)"},
     goOnlineBtn:    {slot:"bottom-center",  anchor:"bottom calc(var(--nav-clear-b) + 10px + var(--nav-vv-b,0px)); centred — v74: locked to the 6:07 PM screenshot (gap 40px at clear-b 30)"},
