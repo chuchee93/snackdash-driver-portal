@@ -1081,7 +1081,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v88 · Dec 8, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v89 · Dec 8, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1128,7 +1128,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v88</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v89</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1188,7 +1188,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v88 · Dec 8, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v89 · Dec 8, 2026</p>
           </div>
         </div>
       </div>
@@ -1290,7 +1290,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v88 =================
+/* ================= Carolina Dasher Driver Portal — browser build v89 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -23940,7 +23940,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v88 · Dec 8, 2026";
+var BUILD_VERSION = "browser v89 · Dec 8, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -25250,24 +25250,20 @@ function completeOrder(id, opts){
   var liveDataUrl = o.deliveryPhotoDataUrl || null;
   var dataUrl = (photo && photo.dataUrl) || liveDataUrl || null;
   var doComplete = function(){
-    // Test orders never enter completed orders or tax history: no history
-    // record is written, and the order is removed from the live list
-    // instead of sitting there with status completed. Real orders take
-    // the normal path below, unchanged.
-    if(isTestOrder(o)){
-      orderRef(id).remove().then(function(){
-        return ref("snackdash-state").update({ status: "available", availability: true });
-      }).then(function(){
-        delete pendingPhoto[id]; delete photoFailed[id];
-        alert("Test order " + id + " completed — no tax record saved.");
-      }).catch(function(e){ alert("Complete REFUSED — the test order could not be removed. Error: " + e.message); });
-      return;
-    }
+    // v89 (nick, Dec 8 2026 — "did not see the delivery photo in
+    // customer portal"): test orders used to be deleted with NO history
+    // record, so the customer only saw the delivery/receipt photos if
+    // their 15s poll happened to snapshot them before completion — a
+    // fast photo->Complete outran the poll and the photos were gone.
+    // Now every completion writes the proof record first (test records
+    // carry isTest and historyList() excludes them from tax/earnings),
+    // then the live order is removed (test) or marked completed (real).
+    var testOrder = isTestOrder(o) || !!o.isTest;
     // GPS + timestamp: prefer the in-memory photo, fall back to the live order's saved fields.
     var gps = (photo && photo.gps) || ((o.deliveryLat != null && o.deliveryLng != null) ? { lat: o.deliveryLat, lng: o.deliveryLng, accuracy: o.deliveryAccuracyM } : null);
     var atMs = (photo && photo.at) || (o.deliveredAt ? Date.parse(o.deliveredAt) : null);
     var rec = {
-      orderId: id, date: Date.now(), items: (o.items||[]).map(function(it,i){ return { name: it.name, detail: it.detail||null, price: +it.price||0, qty: +it.qty||1, refunded: !!(o.refundedItems && o.refundedItems[i]) }; }),
+      orderId: id, date: Date.now(), isTest: testOrder, items: (o.items||[]).map(function(it,i){ return { name: it.name, detail: it.detail||null, price: +it.price||0, qty: +it.qty||1, refunded: !!(o.refundedItems && o.refundedItems[i]) }; }),
       ffAddedItems: o.ffAddedItems || null, ffRemovedItems: o.ffRemovedItems || null,
       refundedItems: o.refundedItems || null, substitutes: o.substitutes || null,
       subDiffTotal: t.subDiff, subTopUpTotal: t.topUpTotal,
@@ -25291,13 +25287,14 @@ function completeOrder(id, opts){
       proofMissingReason: dataUrl ? null : (photoFailed[id] ? "photo-save-failed" : "no-photo-taken")
     };
     ref("snackdash-history/" + id).set(rec).then(function(){
+      if(testOrder) return orderRef(id).remove();
       return orderRef(id).update({ status: "completed", custName: "", custPhone: "", custAddr: "" }); // wipe personal details from the live order too
     }).then(function(){
       return ref("snackdash-state").update({ status: "available", availability: true });
     }).then(function(){
       delete pendingPhoto[id]; delete photoFailed[id];
-      alert("Order " + id + " completed — tax record saved.");
-    }).catch(function(e){ alert("Complete REFUSED — the tax record did not save, so the order stays accepted. Error: " + e.message); });
+      alert(testOrder ? ("Test order " + id + " completed — no tax record saved.") : ("Order " + id + " completed — tax record saved."));
+    }).catch(function(e){ alert("Complete REFUSED — the proof record did not save, so the order stays accepted. Error: " + e.message); });
   };
   if(photo && photo.dataUrl && !photo.saved){
     // photo taken but not saved to the live order yet — save first, then complete
@@ -31340,7 +31337,11 @@ function saveAllMenu(){
 "use strict";
 /* ---------- tax history + PDF (jsPDF 4.2.1; iPhone share sheet / Save to Files) ---------- */
 function historyList(){
-  var arr = Object.keys(taxHistory||{}).map(function(k){ var h = taxHistory[k]; h._id = k; return h; });
+  // v89: test proof records live in snackdash-history so the customer
+  // can see delivery/receipt photos after completion, but they never
+  // count as tax/earnings history.
+  var arr = Object.keys(taxHistory||{}).map(function(k){ var h = taxHistory[k]; h._id = k; return h; })
+    .filter(function(h){ return !h.isTest; });
   arr.sort(function(a,b){ return (b.date||0) - (a.date||0); });
   return arr;
 }
