@@ -812,12 +812,24 @@ button{touch-action:manipulation}
 #navBox .testSkipBtn{background:#FFC107;color:#01193D;font-weight:800;border:2px solid #01193D}
 @keyframes arrivePop{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
 /* ---- Settings drawer (DoorDash form, our content) ---- */
-#drawerScrim{position:fixed;inset:0;z-index:var(--z-sidebar-scrim);background:rgba(0,0,0,.55)}
-#settingsDrawer{position:fixed;top:var(--menu-vv-t,0px);bottom:var(--menu-vv-b,0px);left:0;width:min(78vw,340px);z-index:var(--z-sidebar);background:#161616;color:#fff;transform:translateX(-102%);transition:transform .28s ease;overflow-y:auto;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))} /* v80: top/bottom ride --menu-vv-t/b (menuAnchorLock) — the drawer is full-height, so both edges need the correction; it renders 0..812 again instead of pushed down 53 with its bottom chopped. */
+#drawerScrim{position:fixed;inset:0;z-index:var(--z-sidebar-scrim);background:rgba(0,0,0,.55);opacity:0;transition:opacity .32s ease} /* v95: scrim fades with the slide, both ways */
+#drawerScrim.on{opacity:1}
+#settingsDrawer{position:fixed;top:calc(var(--menu-vv-t,0px) + var(--offer-safe-t,59px) + 73px);bottom:calc(var(--menu-vv-b,0px) + var(--nav-clear-b,20px) + 70px);left:0;width:min(78vw,340px);z-index:var(--z-sidebar);background:#161616;color:#fff;transform:translateX(-102%);transition:transform .32s cubic-bezier(.32,.72,.24,1);will-change:transform;overflow-y:auto;overscroll-behavior:contain;border-radius:0 16px 16px 0;box-shadow:8px 0 28px rgba(0,0,0,.5);padding-bottom:16px} /* v95 (nick, Dec 8 2026: "sidebar is too big... perfectly in between the header and the footer"): top sits 12px below the header row (safe 59 + 12 gap + 49 header = +61 past safe... top edge 12px below header bottom (safe+12 top + 49 header + 12 gap)), bottom sits 12px above the footer row (clear-b + 10 + 48 footer + 12 gap = clear-b+70). Top/bottom still ride --menu-vv-t/b so the anchor correction applies on top of the insets. Scrolls inside that space. Slide-in/out .32s both ways. */
 #settingsDrawer.open{transform:none}
+#settingsDrawer.sliding{pointer-events:none} /* v95: no row taps mid-slide — zones only go live once it settles */
+#settingsDrawer.dragging{transition:none;pointer-events:none} /* v95: grab-tab drag follows the finger 1:1 */
+/* v95 grab tab (nick: "put a little grab tab somewhere in the middle of
+   its right edge so he can grab it and slide it back in toward the
+   left... I can just flick it and it would animate closing"): pill on
+   the drawer's right edge, vertically centred, own tap/drag zone —
+   it overlays the edge only and shifts no row zone. Slides with the
+   drawer (same .32s curve), follows the finger while dragging. */
+#drawerGrabTab{position:fixed;left:0;top:50%;width:28px;height:64px;z-index:calc(var(--z-sidebar) + 1);background:#2c2c2e;border:1px solid #555;border-left:none;border-radius:0 14px 14px 0;color:#fff;font-size:18px;font-weight:800;padding:0;display:flex;align-items:center;justify-content:center;transform:translate(-42px,-50%);transition:transform .32s cubic-bezier(.32,.72,.24,1);touch-action:none;box-shadow:4px 0 14px rgba(0,0,0,.45)}
+#drawerGrabTab.on{transform:translate(calc(min(78vw,340px) - 14px),-50%)}
+#drawerGrabTab.dragging{transition:none}
 /* v57: the account/login header stays STATIC while the options scroll
    beneath it — the whole options area is the scroll surface. */
-.drawerHeader{position:sticky;top:0;z-index:2;background:#161616;padding:77px 18px 14px;border-bottom:1px solid #333} /* v80: top padding HARDCODED 77px (18 + 59) — was calc(18px + env(safe-area-inset-top,0px)), and env() is ~0 in the Muse webview, so the drawer header sat 18px down, half under the status bar. 77px is identical where env() works (18 + 59) and fixes it where it does not. The drawer rows move down exactly 59px in headless — that IS the fix, measured in the v80 harness (V80-A11d), not drift. */
+.drawerHeader{position:sticky;top:0;z-index:2;background:#161616;padding:18px 18px 14px; /* v95: drawer now starts below the header, so no safe-area padding needed */border-bottom:1px solid #333} /* v80: top padding HARDCODED 77px (18 + 59) — was calc(18px + env(safe-area-inset-top,0px)), and env() is ~0 in the Muse webview, so the drawer header sat 18px down, half under the status bar. 77px is identical where env() works (18 + 59) and fixes it where it does not. The drawer rows move down exactly 59px in headless — that IS the fix, measured in the v80 harness (V80-A11d), not drift. */
 .drawerName{font-size:20px;font-weight:800}
 .drawerEmail{font-size:14px;color:#bbb;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .drawerAvail{color:#22B14C;font-size:13px;font-weight:700;margin-top:2px}
@@ -1096,7 +1108,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v94 · Dec 8, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v95 · Dec 8, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1143,7 +1155,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v94</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v95</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1158,6 +1170,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button type="button" class="drawerRow" id="drawerHelpBtn"><span class="drawerIcon">❓</span>Help<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow drawerOffline hidden" id="drawerGoOfflineBtn"><span class="drawerIcon">⏻</span>Go offline</button>
     </div>
+    <button type="button" id="drawerGrabTab" class="hidden" aria-label="Grab to slide the sidebar closed">&#8249;</button>
     <div id="settingsView" class="hidden">
       <div id="settingsViewBar"><button type="button" id="settingsBackBtn">‹ Settings</button><span id="settingsViewTitle">Settings</span></div>
       <div id="settingsViewBody">
@@ -1203,7 +1216,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v94 · Dec 8, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v95 · Dec 8, 2026</p>
           </div>
         </div>
       </div>
@@ -1305,7 +1318,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v94 =================
+/* ================= Carolina Dasher Driver Portal — browser build v95 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -24291,7 +24304,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v94 · Dec 8, 2026";
+var BUILD_VERSION = "browser v95 · Dec 8, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -30636,7 +30649,7 @@ function isFastFoodCat(cat){ return FF_CHAINS.indexOf(cat) !== -1; }
    3. In-memory list (while open): built once per data version and reused
       for every tab switch, expand and search — nothing is re-fetched or
       re-built per interaction. Only the visible slice is rendered. */
-var MENU_VERSION = "driver-v94"; // bump on every menu-data deploy
+var MENU_VERSION = "driver-v95"; // bump on every menu-data deploy
 var menuCache = { added: null, items: null, byId: null, buckets: null, ffSubcats: null };
 var baseCache = null; // { items, ffSubcats } — PRODUCTS-only mapping, no overrides
 /* Built category bodies, preserved across renders (Dec 6 2026, v28 — the
@@ -32365,7 +32378,7 @@ function edgeSwipeBack(){
   if(!$("itemListPopup").classList.contains("hidden")){ closeItemListPreview(); return; }
   if(!$("nopConfirm").classList.contains("hidden")){ backToOfferCard(); return; }
   if(!$("settingsView").classList.contains("hidden")){ settingsBack(); return; }
-  if($("settingsDrawer").classList.contains("open")){ closeDrawer(); return; }
+  /* v95: drawer is NOT closed by edge-swipe — grab-tab drag/flick only (nick) */
   if(!$("scannerModal").classList.contains("hidden")){ try{ stopScanner(); }catch(e){} show($("scannerModal"), false); return; }
   if(!$("navSheet").classList.contains("hidden")){ closeNavSheet(); return; }
   // Otherwise the map is showing — nothing to go back to; the drag was a normal pan.
@@ -34379,8 +34392,83 @@ function doRecenter(){
 }
 
 /* ---------- drawer + settings view ---------- */
-function openDrawer(){ show($("drawerScrim"), true); $("settingsDrawer").classList.add("open"); anchorSettle("drawer-open"); /* v80: the drawer slides in over 280ms — re-anchor through the settle so its rect lands at 0..812, not pushed down */ }
-function closeDrawer(){ show($("drawerScrim"), false); $("settingsDrawer").classList.remove("open"); setTimeout(auditButtons, 350); }
+/* v95 sidebar slide (nick, Dec 8 2026): smooth slide-in AND slide-out,
+   scrim fades with it, grab tab rides the right edge. While sliding,
+   row zones are inert (dispatcher guard + pointer-events:none) so no
+   tap can land mid-slide on the wrong row; zones go live on settle. */
+var _drawerSlideTimer = null, _drawerScrimTimer = null;
+function _drawerSetSliding(on){
+  var d = $("settingsDrawer"); if(!d) return;
+  d.classList.toggle("sliding", !!on);
+  if(_drawerSlideTimer) clearTimeout(_drawerSlideTimer);
+  if(on) _drawerSlideTimer = setTimeout(function(){ d.classList.remove("sliding"); }, 360);
+}
+function openDrawer(){
+  var scrim = $("drawerScrim"), d = $("settingsDrawer"), tab = $("drawerGrabTab");
+  if(_drawerScrimTimer){ clearTimeout(_drawerScrimTimer); _drawerScrimTimer = null; }
+  show(scrim, true); void scrim.offsetHeight; scrim.classList.add("on");
+  d.style.transform = ""; d.classList.remove("dragging");
+  _drawerSetSliding(true);
+  d.classList.add("open");
+  if(tab){ show(tab, true); tab.style.transform = ""; tab.classList.remove("dragging"); void tab.offsetHeight; tab.classList.add("on"); }
+  anchorSettle("drawer-open");
+}
+function closeDrawer(){
+  var scrim = $("drawerScrim"), d = $("settingsDrawer"), tab = $("drawerGrabTab");
+  if(!d.classList.contains("open") && !tab.classList.contains("on")){ show(scrim, false); scrim.classList.remove("on"); return; }
+  d.style.transform = ""; d.classList.remove("dragging");
+  _drawerSetSliding(true);
+  d.classList.remove("open");
+  if(tab){ tab.style.transform = ""; tab.classList.remove("dragging"); tab.classList.remove("on"); }
+  scrim.classList.remove("on");
+  if(_drawerScrimTimer) clearTimeout(_drawerScrimTimer);
+  _drawerScrimTimer = setTimeout(function(){ show(scrim, false); if(tab) show(tab, false); }, 340);
+  setTimeout(auditButtons, 400);
+}
+/* v95 grab-tab drag/flick: drag left follows the finger 1:1 (drawer +
+   tab together); release past 70px OR a leftward flick (velocity
+   > 0.35px/ms over >= 12px, so even a short flick counts) animates
+   closed; a short slow drag springs back open. Own zone: pointerdown
+   is stopped here and the dispatcher ignores sliding drawers, so no
+   row zone ever shifts or steals it. */
+function initDrawerGrab(){
+  var tab = $("drawerGrabTab"), d = $("settingsDrawer");
+  if(!tab || !d || tab._grabInit) return; tab._grabInit = true;
+  var startX = 0, startT = 0, lastX = 0, lastT = 0, dx = 0, active = false, width = 304;
+  tab.addEventListener("pointerdown", function(e){
+    if(!d.classList.contains("open")) return;
+    e.stopPropagation(); e.preventDefault();
+    active = true; dx = 0;
+    startX = lastX = e.clientX; startT = lastT = Date.now();
+    width = d.getBoundingClientRect().width || 304;
+    d.classList.add("dragging"); tab.classList.add("dragging");
+    try{ tab.setPointerCapture(e.pointerId); }catch(_){}
+  });
+  tab.addEventListener("pointermove", function(e){
+    if(!active) return;
+    e.stopPropagation(); e.preventDefault();
+    dx = Math.max(0, Math.min(width, startX - e.clientX));
+    lastX = e.clientX; lastT = Date.now();
+    d.style.transform = "translateX(" + (-dx) + "px)";
+    tab.style.transform = "translate(" + (width - dx - 14) + "px,-50%)";
+  });
+  function end(e){
+    if(!active) return; active = false;
+    e.stopPropagation(); e.preventDefault();
+    var dt = Math.max(1, Date.now() - startT);
+    var vel = dx / dt; /* px/ms leftward over the whole gesture — a short flick still reads fast */
+    d.classList.remove("dragging"); tab.classList.remove("dragging");
+    if(dx > 70 || (dx >= 12 && vel > 0.35)){
+      closeDrawer(); /* animates closed from the dragged position */
+    } else {
+      d.style.transform = ""; tab.style.transform = ""; /* springs back open */
+    }
+    dx = 0;
+  }
+  tab.addEventListener("pointerup", end);
+  tab.addEventListener("pointercancel", end);
+  tab.addEventListener("click", function(e){ e.stopPropagation(); e.preventDefault(); });
+}
 var SETTINGS_TITLES = { navigator: "Navigator", menu: "Menu", earnings: "Earnings", money: "Tax/Expense", history: "Completed / Declined", safety: "Safety", account: "Account", help: "Help", messages: "Chat settings" };
 function openSettings(cat){
   closeDrawer();
@@ -35136,36 +35224,20 @@ function init(){
       }
       return null;
     }
-    /* v94 (nick, Dec 8 2026: "tap space is off again" in the sidebar):
-       since v80 the drawer/settings are ANCHORED up by --menu-vv-t, so
-       their layout rect already sits on the visual row — but the v61
-       fallback still vvShifted every rect by offsetTop (-53), shifting
-       each tap zone a full row above its visible row whenever
-       elementFromPoint missed, and elementFromPoint itself answers in
-       layout coords while the pointer arrives in visual coords, so its
-       hit can be the neighbouring row. Realignment: a hit is only
-       trusted if the point lies inside that element's raw rect OR its
-       vvShifted rect; otherwise geometry decides, choosing among ALL
-       rows (raw + shifted zones) the one whose zone centre is nearest
-       the finger — the tap zone ends up exactly on the visible row in
-       both the anchored and unanchored states. */
-    /* The ONE correct visual zone for a drawer/settings row: the anchor
-       var already moved the layout rect by --menu-vv-t, and the pointer
-       lives offsetTop from layout, so visual = raw + (offsetTop - var).
-       Anchored (var = offsetTop = -53): visual = raw. Unanchored
-       (var 0, offsetTop -53): visual = raw - 53. Testing both zones
-       instead would overlap the neighbouring row (rows are ~57px) and
-       arm the wrong one — measured in the v94 harness. */
-    function menuZoneRect(r){
-      try{
-        var vv = window.visualViewport || null;
-        var off = vv ? (vv.offsetTop || 0) : 0;
-        var varT = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--menu-vv-t")) || 0;
-        var dy = off - varT;
-        if(!dy) return r;
-        return { left: r.left, top: r.top + dy, right: r.right, bottom: r.bottom + dy, width: r.width, height: r.height };
-      }catch(e){ return r; }
-    }
+    /* v95 ROOT CAUSE (nick, Dec 8 2026: "the tap zone for every button
+       is lower by a whole entire button" — to click Messages he had to
+       click Chat settings): v94's menuZoneRect subtracted the anchor
+       var (raw + (offsetTop - var); anchored var = offsetTop = -53, so
+       zone = raw rect). But the raw rect on his phone sits ~53px BELOW
+       the visible row (v72 stale-rect finding: the anchor moves the
+       drawer visually, the rect lags a row behind), so zone = raw put
+       every zone one full row below its button. The anchor moves the
+       visible row and its rect together — the pointer-to-rect relation
+       never changes: visual zone = raw + offsetTop, anchored or not,
+       exactly like the main map buttons (vvShiftRect, proven v61).
+       v94's harness passed only because it modelled the anchored
+       visual centre as the raw rect centre — the wrong phone model. */
+    function menuZoneRect(r){ return vvShiftRect(r); }
     function zoneVerified(el, x, y){
       try{
         if(inZone(x, y, menuZoneRect(el.getBoundingClientRect()), 4)) return el;
@@ -35232,6 +35304,7 @@ function init(){
           if(_pbr.width && _pbr.height && inZone(x, y, _pbr, 4)) return;
         }
         var drawer = $("settingsDrawer");
+        if(drawer && (drawer.classList.contains("sliding") || drawer.classList.contains("dragging"))) return; /* v95: no taps land mid-slide / mid-drag on the wrong row */
         var drawerOpen = drawer && drawer.classList.contains("open");
         var sv = $("settingsView");
         var svOpen = sv && !sv.classList.contains("hidden");
@@ -35286,7 +35359,8 @@ function init(){
     window.addEventListener("pointercancel", function(){ pendingTap = null; }, true);
   })();
 
-  var ds = $("drawerScrim"); if(ds) ds.onclick = function(){ closeDrawer(); };
+  var ds = $("drawerScrim"); if(ds) ds.onclick = function(){}; /* v95 (nick): tapping outside must NOT close the sidebar — grab-tab drag/flick is the only close path */
+  initDrawerGrab(); /* v95 grab tab */
   /* v57 drawer tap-vs-drag guard, defence in depth (the dispatcher above
      already defers drawer rows to pointerup): a click whose pointer moved
      >= 8px from its pointerdown is a scroll drag, not a tap, and must not
@@ -36037,7 +36111,7 @@ function menuAnchorLock(){
       if(sheet && !sheet.classList.contains("hidden") && !flashOn){ ref = sheet; refTop = null; refBottom = window.innerHeight; }
       else if(drop && !drop.classList.contains("hidden")){ ref = drop; refTop = null; /* bottom-anchored: target = innerHeight - (clear-b + offer-b), i.e. the computed bottom WITHOUT the current menu var (computed bottom already includes it, so add it back out). */ refBottom = window.innerHeight - (parseFloat(getComputedStyle(drop).bottom) || 0) + curB; }
       else if(item && !item.classList.contains("hidden")){ ref = item; refTop = 59; refBottom = window.innerHeight; }
-      else if(drawer && drawer.classList.contains("open")){ ref = drawer; refTop = 0; refBottom = window.innerHeight; }
+      else if(drawer && drawer.classList.contains("open")){ ref = drawer; refTop = (parseFloat(cs.getPropertyValue("--offer-safe-t")) || 59) + 73; refBottom = window.innerHeight - ((parseFloat(cs.getPropertyValue("--nav-clear-b")) || 20) + 70); } /* v95: drawer sits between header and footer, not full-height */
       else if(sview && !sview.classList.contains("hidden")){ ref = sview; refTop = 0; refBottom = window.innerHeight; }
       else if(modal){ ref = modal; refTop = 0; refBottom = window.innerHeight; }
       if(ref){
