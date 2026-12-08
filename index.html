@@ -513,7 +513,7 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 /* ---- Offline map (nick, Dec 3 2026: pack + cache-as-you-drive) ---- */
 #offlineMapBarWrap{height:10px;background:#2e2e2e;border:1px solid #444;border-radius:999px;overflow:hidden;margin:6px 0}
 #offlineMapBar{height:100%;width:0%;background:#01193D;border-radius:999px}
-.dot{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#0a84ff;border:3px solid #fff;box-shadow:0 0 0 3px rgba(10,132,255,.35)} /* v92: Apple blue dot, white ring */
+.dot{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#DE0202;border:3px solid #fff;box-shadow:0 0 0 3px rgba(59,130,246,.35)} /* v94: nick wants his RED dot back (pre-v92 exactly) */
 .dotCone{position:absolute;width:120px;height:120px;pointer-events:none}
 .greenPin{position:absolute;width:26px;height:26px;margin:-26px 0 0 -13px;background:#DE0202;border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,.5)}
 .greenPin.moving{outline:3px dashed #fff;outline-offset:2px;box-shadow:0 0 0 4px rgba(34,197,94,.45),0 0 18px 8px rgba(34,197,94,.75)}
@@ -753,10 +753,10 @@ body.flash-on #navSheet{top:calc(6px + var(--offer-vv-t,0px) + var(--offer-safe-
    icon. Off (panned away): outlined, angled. Centered north-up: filled
    blue, angled. Heading-up: filled blue, upright, with stem. */
 #recenterBtn .locSvg{width:26px;height:26px;overflow:visible;pointer-events:none}
-#recenterBtn .locArrow{fill:none;stroke:#fff;stroke-width:1.8;stroke-linejoin:round;transform-box:fill-box;transform-origin:center;transform:rotate(38deg);transition:transform .18s ease,fill .18s ease,stroke .18s ease}
-#recenterBtn .locStem{stroke:#0a84ff;stroke-width:2.4;stroke-linecap:round;opacity:0;transition:opacity .18s ease}
-#recenterBtn[data-mode="centered"] .locArrow{fill:#0a84ff;stroke:#0a84ff}
-#recenterBtn[data-mode="heading"] .locArrow{fill:#0a84ff;stroke:#0a84ff;transform:rotate(0deg)}
+#recenterBtn .locArrow{fill:none;stroke:#DE0202; /* v94: arrow red too, all states */stroke-width:1.8;stroke-linejoin:round;transform-box:fill-box;transform-origin:center;transform:rotate(38deg);transition:transform .18s ease,fill .18s ease,stroke .18s ease}
+#recenterBtn .locStem{stroke:#DE0202;stroke-width:2.4;stroke-linecap:round;opacity:0;transition:opacity .18s ease}
+#recenterBtn[data-mode="centered"] .locArrow{fill:#DE0202;stroke:#DE0202}
+#recenterBtn[data-mode="heading"] .locArrow{fill:#DE0202;stroke:#DE0202;transform:rotate(0deg)}
 #recenterBtn[data-mode="heading"] .locStem{opacity:1}
 #safetyQuickBtn{right:var(--nav-edge);bottom:calc(var(--nav-clear-b) + var(--nav-corner-b) + var(--nav-vv-b,0px));background:#DE0202;border-color:#DE0202} /* v74: + var(--nav-vv-b,0px) gap lock (see #goOnlineBtn). */
 /* v74 (nick, Dec 7 2026): the shield GLYPH sits ~1px high in its circle
@@ -1096,7 +1096,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v93 · Dec 8, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v94 · Dec 8, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1143,7 +1143,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v93</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v94</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1203,7 +1203,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v93 · Dec 8, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v94 · Dec 8, 2026</p>
           </div>
         </div>
       </div>
@@ -1305,7 +1305,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v93 =================
+/* ================= Carolina Dasher Driver Portal — browser build v94 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -24291,7 +24291,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v93 · Dec 8, 2026";
+var BUILD_VERSION = "browser v94 · Dec 8, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -26491,7 +26491,7 @@ function renderPins(){
   var box = $("navBox"); var w = box.clientWidth, h = box.clientHeight;
   /* Persistent elements — created once, moved, never recreated (no flicker/doubling). */
   if(!nav.pinEl){ nav.pinEl = document.createElement("div"); nav.pinEl.className = "greenPin"; layer.appendChild(nav.pinEl); }
-  if(!nav.coneEl){ nav.coneEl = document.createElement("div"); nav.coneEl.className = "dotCone"; nav.coneEl.innerHTML = '<svg width="120" height="120" viewBox="0 0 120 120"><defs><radialGradient id="coneGrad" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#0a84ff" stop-opacity="0.38"/><stop offset="100%" stop-color="#0a84ff" stop-opacity="0.06"/></radialGradient></defs><path d="M60 60 L29.3 10.8 A58 58 0 0 1 90.7 10.8 Z" fill="url(#coneGrad)"/></svg>'; layer.appendChild(nav.coneEl); }
+  if(!nav.coneEl){ nav.coneEl = document.createElement("div"); nav.coneEl.className = "dotCone"; nav.coneEl.innerHTML = '<svg width="120" height="120" viewBox="0 0 120 120"><defs><radialGradient id="coneGrad" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#DE0202" stop-opacity="0.38"/><stop offset="100%" stop-color="#DE0202" stop-opacity="0.06"/></radialGradient></defs><path d="M60 60 L29.3 10.8 A58 58 0 0 1 90.7 10.8 Z" fill="url(#coneGrad)"/></svg>'; layer.appendChild(nav.coneEl); }
   if(!nav.dotEl){ nav.dotEl = document.createElement("div"); nav.dotEl.className = "dot"; layer.appendChild(nav.dotEl); }
   if(nav.dest){
     var p = project(nav.dest.lat, nav.dest.lng, nav.zoom, w, h);
@@ -30636,7 +30636,7 @@ function isFastFoodCat(cat){ return FF_CHAINS.indexOf(cat) !== -1; }
    3. In-memory list (while open): built once per data version and reused
       for every tab switch, expand and search — nothing is re-fetched or
       re-built per interaction. Only the visible slice is rendered. */
-var MENU_VERSION = "driver-v93"; // bump on every menu-data deploy
+var MENU_VERSION = "driver-v94"; // bump on every menu-data deploy
 var menuCache = { added: null, items: null, byId: null, buckets: null, ffSubcats: null };
 var baseCache = null; // { items, ffSubcats } — PRODUCTS-only mapping, no overrides
 /* Built category bodies, preserved across renders (Dec 6 2026, v28 — the
@@ -31154,10 +31154,11 @@ function saveItemPhoto(target, dataUrl){
    replaces that store's data). The daily menu check refreshes data/*.json
    every morning, so the "Re-seed menu" drawer row re-runs this whenever
    the new prices need pushing through. After all four stores, the counts
-   are verified via GET /menu/version (expected: walmart 524, foodlion
-   19260, fastfood 624, gas 0). */
+   are verified via GET /menu/version against the seed files' own item
+   counts (v94: the old hardcoded walmart:524 check reported "Failed"
+   even though every store seeded fine at 2529 — nick, Dec 8 2026). */
 var MENU_SEED_STORES = ["walmart", "foodlion", "fastfood", "gas"];
-var MENU_SEED_EXPECTED = { walmart: 524, foodlion: 19260, fastfood: 624, gas: 0 };
+var MENU_SEED_EXPECTED = {}; /* v94: filled from each seed file's own length at re-seed time — never hardcode counts here, they go stale every menu expansion */
 function menuApiSeedPost(store, items, retried){
   return menuApiIdToken(false).then(function(tok){
     if(!tok) return { ok: false, reason: "no-auth" };
@@ -31253,28 +31254,37 @@ function fetchLinkedUpcs(){
 function reseedMenuToCloudflare(statusEl){
   function setStatus(t){ if(statusEl) statusEl.textContent = t; }
   setStatus("Seeding…");
-  var failed = [];
+  var failed = []; /* v94: entries are "store (reason)" so the row says exactly what failed */
+  function failStatus(){ setStatus("Failed: " + failed.join(", ") + " — tap to retry"); }
   function next(i, linked, photos){
     if(i >= MENU_SEED_STORES.length){
       return fetch(MENU_API_URL + "/menu/version").then(function(r){ return r.json(); }).then(function(v){
         var stores = (v && v.stores) || {};
-        var bad = MENU_SEED_STORES.filter(function(s){ return ((stores[s]||{}).count) !== MENU_SEED_EXPECTED[s]; });
-        if(failed.length || bad.length){ setStatus("Failed — try again"); return false; }
+        MENU_SEED_STORES.forEach(function(s){
+          var got = (stores[s]||{}).count;
+          if(MENU_SEED_EXPECTED[s] != null && got !== MENU_SEED_EXPECTED[s] &&
+             !failed.some(function(f){ return f.indexOf(s + " ") === 0; }))
+            failed.push(s + " (count " + got + ", expected " + MENU_SEED_EXPECTED[s] + ")");
+        });
+        if(failed.length){ failStatus(); return false; }
         setStatus("Done ✓");
         return true;
-      }).catch(function(){ setStatus(failed.length ? "Failed — try again" : "Done ✓"); return !failed.length; });
+      }).catch(function(){ if(failed.length) failStatus(); else setStatus("Done ✓"); return !failed.length; });
     }
     var store = MENU_SEED_STORES[i];
     setStatus("Seeding " + store + "… (" + (i+1) + "/4)");
     return Promise.all([
-      fetch("data/" + store + ".json").then(function(r){ return r.json(); }).then(function(j){ return (j && j.items) || []; }),
+      fetch("data/" + store + ".json").then(function(r){ if(!r.ok) throw new Error("seed file http-" + r.status); return r.json(); })
+        .then(function(j){ if(!j || !Array.isArray(j.items)) throw new Error("seed file bad format"); return j.items; }),
       fetchLiveMenuItems(store)
     ]).then(function(parts){
+      MENU_SEED_EXPECTED[store] = parts[0].length; /* v94: expected = the seed file itself */
       return menuApiSeedPost(store, mergeSeedPhotos(mergeSeedUpcs(parts[0], parts[1], linked), parts[1], photos, store), false);
     }).then(function(res){
-      if(!(res && res.ok)) failed.push(store);
+      if(!(res && res.ok)) failed.push(store + " (" + ((res && res.reason) || "unknown") + ")");
+      else if(res.count !== MENU_SEED_EXPECTED[store]) failed.push(store + " (count " + res.count + ", expected " + MENU_SEED_EXPECTED[store] + ")");
       return next(i+1, linked, photos);
-    }).catch(function(){ failed.push(store); return next(i+1, linked, photos); });
+    }).catch(function(e){ failed.push(store + " (" + ((e && e.message) || "offline") + ")"); return next(i+1, linked, photos); });
   }
   return Promise.all([fetchLinkedUpcs(), fetchAddedPhotos()]).then(function(pair){
     return next(0, pair[0] || {}, pair[1] || {});
@@ -35117,14 +35127,63 @@ function init(){
       var n = el;
       while(n && n !== portal){
         if(n.classList){
-          if(want === "drawer" && n.classList.contains("drawerRow")) return n;
-          if(want === "drawer" && (n.id === "drawerAccountBtn" || n.id === "drawerTestModeBtn")) return n;
-          if(want === "settings" && n.classList.contains("setRow")) return n;
-          if(want === "settings" && n.id === "settingsBackBtn") return n;
+          if(want === "drawer" && n.classList.contains("drawerRow")) return zoneVerified(n, x, y);
+          if(want === "drawer" && (n.id === "drawerAccountBtn" || n.id === "drawerTestModeBtn")) return zoneVerified(n, x, y);
+          if(want === "settings" && n.classList.contains("setRow")) return zoneVerified(n, x, y);
+          if(want === "settings" && n.id === "settingsBackBtn") return zoneVerified(n, x, y);
         }
         n = n.parentElement;
       }
       return null;
+    }
+    /* v94 (nick, Dec 8 2026: "tap space is off again" in the sidebar):
+       since v80 the drawer/settings are ANCHORED up by --menu-vv-t, so
+       their layout rect already sits on the visual row — but the v61
+       fallback still vvShifted every rect by offsetTop (-53), shifting
+       each tap zone a full row above its visible row whenever
+       elementFromPoint missed, and elementFromPoint itself answers in
+       layout coords while the pointer arrives in visual coords, so its
+       hit can be the neighbouring row. Realignment: a hit is only
+       trusted if the point lies inside that element's raw rect OR its
+       vvShifted rect; otherwise geometry decides, choosing among ALL
+       rows (raw + shifted zones) the one whose zone centre is nearest
+       the finger — the tap zone ends up exactly on the visible row in
+       both the anchored and unanchored states. */
+    /* The ONE correct visual zone for a drawer/settings row: the anchor
+       var already moved the layout rect by --menu-vv-t, and the pointer
+       lives offsetTop from layout, so visual = raw + (offsetTop - var).
+       Anchored (var = offsetTop = -53): visual = raw. Unanchored
+       (var 0, offsetTop -53): visual = raw - 53. Testing both zones
+       instead would overlap the neighbouring row (rows are ~57px) and
+       arm the wrong one — measured in the v94 harness. */
+    function menuZoneRect(r){
+      try{
+        var vv = window.visualViewport || null;
+        var off = vv ? (vv.offsetTop || 0) : 0;
+        var varT = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--menu-vv-t")) || 0;
+        var dy = off - varT;
+        if(!dy) return r;
+        return { left: r.left, top: r.top + dy, right: r.right, bottom: r.bottom + dy, width: r.width, height: r.height };
+      }catch(e){ return r; }
+    }
+    function zoneVerified(el, x, y){
+      try{
+        if(inZone(x, y, menuZoneRect(el.getBoundingClientRect()), 4)) return el;
+      }catch(e){}
+      return null; /* hit disagrees with the visual zone — geometry fallback decides */
+    }
+    function nearestInZone(els, x, y){
+      var best = null, bestD = Infinity;
+      for(var i = 0; i < els.length; i++){
+        var r = els[i].getBoundingClientRect();
+        if(!r.width || !r.height) continue;
+        var zz = menuZoneRect(r);
+        if(!inZone(x, y, zz, 4)) continue;
+        var dx = x - (zz.left + zz.width / 2), dy = y - (zz.top + zz.height / 2);
+        var d = dx * dx + dy * dy;
+        if(d < bestD){ bestD = d; best = els[i]; }
+      }
+      return best;
     }
     /* The echo click: the browser fires a click for the same tap right after
        pointerdown. By then an overlay the tap opened (drawer, settings) may
@@ -35184,18 +35243,8 @@ function init(){
         if(drawerOpen){
           var _hit = armAtPoint(x, y, "drawer");
           if(_hit){ armTap(_hit, x, y); return; }
-          var rows = drawer.querySelectorAll(".drawerRow");
-          for(i=0;i<rows.length;i++){
-            r = vvShiftRect(rows[i].getBoundingClientRect()); /* v61: visual-viewport coords, not layout coords */
-            if(!r.width || !r.height) continue;
-            if(inZone(x, y, r, 4)){ armTap(rows[i], x, y); return; }
-          }
-          var pills = drawer.querySelectorAll("#drawerAccountBtn, #drawerTestModeBtn");
-          for(i=0;i<pills.length;i++){
-            r = vvShiftRect(pills[i].getBoundingClientRect()); /* v61 */
-            if(!r.width || !r.height) continue;
-            if(inZone(x, y, r, 4)){ armTap(pills[i], x, y); return; }
-          }
+          var _near = nearestInZone(drawer.querySelectorAll(".drawerRow, #drawerAccountBtn, #drawerTestModeBtn"), x, y); /* v94 */
+          if(_near){ armTap(_near, x, y); return; }
           return; /* drawer open: only drawer zones are live */
         }
         /* Settings zones: only when a settings view is open. Same
@@ -35203,17 +35252,8 @@ function init(){
         if(svOpen){
           var _shit = armAtPoint(x, y, "settings");
           if(_shit){ armTap(_shit, x, y); return; }
-          var srows = sv.querySelectorAll(".setRow");
-          for(i=0;i<srows.length;i++){
-            r = vvShiftRect(srows[i].getBoundingClientRect()); /* v61 */
-            if(!r.width || !r.height) continue;
-            if(inZone(x, y, r, 4)){ armTap(srows[i], x, y); return; }
-          }
-          var back = $("settingsBackBtn");
-          if(back){
-            r = vvShiftRect(back.getBoundingClientRect()); /* v61 */
-            if(r.width && r.height && inZone(x, y, r, 4)){ armTap(back, x, y); return; }
-          }
+          var _snear = nearestInZone(sv.querySelectorAll(".setRow, #settingsBackBtn"), x, y); /* v94 */
+          if(_snear){ armTap(_snear, x, y); return; }
           return;
         }
         /* Main map buttons: exact on-screen box, 6px finger tolerance.
