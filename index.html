@@ -462,12 +462,17 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
    while the turn-by-turn banner is up the dial slides below the banner
    (set inline by updateMapBtnPositions, so any banner height clears).
    The yellow pills below the map are gone. */
-#compassMapBtn{position:absolute;left:var(--nav-edge);top:var(--nav-top-card);z-index:var(--z-nav-buttons);width:64px;height:64px;border-radius:50%;background:rgba(20,20,20,.92);color:#fff;border:1px solid #555;padding:0;display:flex;align-items:center;justify-content:center;transition:top .18s ease}
+/* v92 (nick, Dec 8 2026): Apple Maps compass look — small dark circle,
+   tick marks, red north marker rotating around the dial with the map
+   bearing, current cardinal letter upright in the centre. Same 48px
+   button/footprint and tap zone as before; tap resets north-up. */
+#compassMapBtn{position:absolute;left:var(--nav-edge);top:var(--nav-top-card);z-index:var(--z-nav-buttons);width:64px;height:64px;border-radius:50%;background:rgba(28,28,30,.92);color:#fff;border:1px solid rgba(255,255,255,.18);padding:0;display:flex;align-items:center;justify-content:center;transition:top .18s ease}
 #compassMapBtn .cDial{position:absolute;inset:0;transform-origin:50% 50%}
-#compassMapBtn .cTick{position:absolute;left:50%;top:50%;width:2px;height:6px;margin:-3px 0 0 -1px;background:#999;transform:rotate(var(--a)) translateY(-28px)}
-#compassMapBtn .cLetter{position:absolute;left:50%;top:50%;font-weight:800;font-size:13px;line-height:1;color:#fff;transform:translate(-50%,-50%) rotate(var(--a)) translateY(-21px)}
-#compassMapBtn .cLetter.cN{color:#DE0202}
-#compassMapBtn.off{opacity:.55}
+#compassMapBtn .cTick{position:absolute;left:50%;top:50%;width:2px;height:5px;margin:-2.5px 0 0 -1px;background:#8e8e93;transform:rotate(var(--a)) translateY(-28px)}
+#compassMapBtn .cTick:nth-child(3n+1){height:8px;margin-top:-4px;background:#d1d1d6}
+#compassMapBtn .cNorth{position:absolute;left:50%;top:3px;width:0;height:0;margin-left:-5px;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:9px solid #ff3b30}
+#compassMapBtn .cCardinal{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;line-height:1;color:#fff;pointer-events:none}
+#compassMapBtn.off{opacity:1}
 #compassMapBtn.stale{border-style:dashed}
 /* ---- Street-name pill on the road ---- */
 #roadNamePill{position:absolute;z-index:var(--z-pill);background:#01193D;color:#fff;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700;transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.5)}
@@ -508,7 +513,7 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 /* ---- Offline map (nick, Dec 3 2026: pack + cache-as-you-drive) ---- */
 #offlineMapBarWrap{height:10px;background:#2e2e2e;border:1px solid #444;border-radius:999px;overflow:hidden;margin:6px 0}
 #offlineMapBar{height:100%;width:0%;background:#01193D;border-radius:999px}
-.dot{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#DE0202;border:3px solid #fff;box-shadow:0 0 0 3px rgba(59,130,246,.35)}
+.dot{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#0a84ff;border:3px solid #fff;box-shadow:0 0 0 3px rgba(10,132,255,.35)} /* v92: Apple blue dot, white ring */
 .dotCone{position:absolute;width:120px;height:120px;pointer-events:none}
 .greenPin{position:absolute;width:26px;height:26px;margin:-26px 0 0 -13px;background:#DE0202;border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,.5)}
 .greenPin.moving{outline:3px dashed #fff;outline-offset:2px;box-shadow:0 0 0 4px rgba(34,197,94,.45),0 0 18px 8px rgba(34,197,94,.75)}
@@ -743,6 +748,16 @@ body.flash-on #navSheet{top:calc(6px + var(--offer-vv-t,0px) + var(--offer-safe-
    retired: recenter and shield are on opposite corners now, so a tap aimed
    at one can no longer clip the other. */
 #recenterBtn{left:var(--nav-edge);bottom:calc(var(--nav-clear-b) + var(--nav-corner-b) + var(--nav-vv-b,0px))} /* v74: + var(--nav-vv-b,0px) gap lock (see #goOnlineBtn). */
+/* v92 (nick, Dec 8 2026): Apple Maps location arrow as the recenter
+   button's centre icon — button/footprint/tap zone unchanged, only the
+   icon. Off (panned away): outlined, angled. Centered north-up: filled
+   blue, angled. Heading-up: filled blue, upright, with stem. */
+#recenterBtn .locSvg{width:26px;height:26px;overflow:visible;pointer-events:none}
+#recenterBtn .locArrow{fill:none;stroke:#fff;stroke-width:1.8;stroke-linejoin:round;transform-box:fill-box;transform-origin:center;transform:rotate(38deg);transition:transform .18s ease,fill .18s ease,stroke .18s ease}
+#recenterBtn .locStem{stroke:#0a84ff;stroke-width:2.4;stroke-linecap:round;opacity:0;transition:opacity .18s ease}
+#recenterBtn[data-mode="centered"] .locArrow{fill:#0a84ff;stroke:#0a84ff}
+#recenterBtn[data-mode="heading"] .locArrow{fill:#0a84ff;stroke:#0a84ff;transform:rotate(0deg)}
+#recenterBtn[data-mode="heading"] .locStem{opacity:1}
 #safetyQuickBtn{right:var(--nav-edge);bottom:calc(var(--nav-clear-b) + var(--nav-corner-b) + var(--nav-vv-b,0px));background:#DE0202;border-color:#DE0202} /* v74: + var(--nav-vv-b,0px) gap lock (see #goOnlineBtn). */
 /* v74 (nick, Dec 7 2026): the shield GLYPH sits ~1px high in its circle
    next to the recenter crosshair and the pill text (measured from his
@@ -977,9 +992,9 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
         <button id="goOnlineBtn" type="button">GO ONLINE</button>
         <div id="lookingPill" class="hidden" aria-live="polite"><span class="lookingTxt">Looking for offers</span><span class="lookingDots"><span></span><span></span><span></span></span></div>
         <button id="updatePill" type="button" class="hidden" title="Reload to the newest driver build">New driver update ready — tap to reload</button>
-        <button id="recenterBtn" type="button" title="Recenter">&#x2316;</button>
+        <button id="recenterBtn" type="button" title="Recenter" data-mode="centered"><svg class="locSvg" viewBox="0 0 24 24" aria-hidden="true"><path class="locArrow" d="M12 2 L18 16.5 L12 13 L6 16.5 Z"/><line class="locStem" x1="12" y1="14.5" x2="12" y2="21.5"/></svg></button>
         <button id="safetyQuickBtn" type="button" title="Safety"><span class="shieldGlyph">&#x1f6e1;</span></button>
-        <button id="compassMapBtn" type="button" title="Compass: off"><span class="cDial" id="compassMapDial"><span class="cTick" style="--a:0deg"></span><span class="cTick" style="--a:30deg"></span><span class="cTick" style="--a:60deg"></span><span class="cTick" style="--a:90deg"></span><span class="cTick" style="--a:120deg"></span><span class="cTick" style="--a:150deg"></span><span class="cTick" style="--a:180deg"></span><span class="cTick" style="--a:210deg"></span><span class="cTick" style="--a:240deg"></span><span class="cTick" style="--a:270deg"></span><span class="cTick" style="--a:300deg"></span><span class="cTick" style="--a:330deg"></span><span class="cLetter cN" style="--a:0deg">N</span><span class="cLetter" style="--a:90deg">E</span><span class="cLetter" style="--a:180deg">S</span><span class="cLetter" style="--a:270deg">W</span></span></button>
+        <button id="compassMapBtn" type="button" title="Compass — tap to reset north"><span class="cDial" id="compassMapDial"><span class="cTick" style="--a:0deg"></span><span class="cTick" style="--a:30deg"></span><span class="cTick" style="--a:60deg"></span><span class="cTick" style="--a:90deg"></span><span class="cTick" style="--a:120deg"></span><span class="cTick" style="--a:150deg"></span><span class="cTick" style="--a:180deg"></span><span class="cTick" style="--a:210deg"></span><span class="cTick" style="--a:240deg"></span><span class="cTick" style="--a:270deg"></span><span class="cTick" style="--a:300deg"></span><span class="cTick" style="--a:330deg"></span><span class="cNorth"></span></span><span class="cCardinal" id="compassCardinal">N</span></button>
         <div id="roadNamePill" class="hidden"></div>
         <div id="routeOptions" class="hidden"></div>
         <button id="chatToast" type="button" class="hidden" title="Open chat"></button>
@@ -1081,7 +1096,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v91 · Dec 8, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v92 · Dec 8, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1128,7 +1143,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v91</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v92</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1188,7 +1203,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v91 · Dec 8, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v92 · Dec 8, 2026</p>
           </div>
         </div>
       </div>
@@ -1290,7 +1305,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v91 =================
+/* ================= Carolina Dasher Driver Portal — browser build v92 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -23959,7 +23974,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v91 · Dec 8, 2026";
+var BUILD_VERSION = "browser v92 · Dec 8, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -25440,6 +25455,33 @@ function scheduleRender(){
   nav._rafPending = true;
   requestAnimationFrame(function(){ nav._rafPending = false; renderTiles(); });
 }
+/* v92 (nick, Dec 8 2026): Apple Maps location modes. off = panned away
+   (outlined angled arrow); centered = following, north-up (filled angled
+   arrow); heading = following, heading-up (filled upright arrow + stem).
+   Derived from follow + compass so pan/overview/offer paths that clear
+   follow land in off mode with no extra bookkeeping. */
+function locMode(){ return !nav.follow ? "off" : (settings.compass ? "heading" : "centered"); }
+function updateLocUI(){
+  var mode = locMode(), rb = $("recenterBtn");
+  if(rb){
+    rb.dataset.mode = mode;
+    rb.title = mode === "heading" ? "Heading-up — tap for north-up"
+      : mode === "centered" ? "Centered — tap for heading-up" : "Recenter";
+    rb.setAttribute("aria-label", rb.title);
+  }
+  var ca = $("compassMapDial");
+  if(ca) ca.style.transform = "rotate(" + nav.rot + "deg) scale(0.75)"; // dial + red north marker turn with map bearing
+  var card = $("compassCardinal");
+  if(card){
+    var top = ((360 - nav.rot) % 360 + 360) % 360; // direction at the top of the map
+    card.textContent = ["N","E","S","W"][Math.round(top / 90) % 4];
+  }
+  var cb = $("compassMapBtn");
+  if(cb){
+    cb.classList.toggle("off", !settings.compass);
+    cb.classList.toggle("stale", !!(settings.compass && nav.compassStale));
+  }
+}
 function renderTiles(){
   var box = $("navBox"); if(!box) return;
   updateMapBtnPositions(); // compass/recenter never cover the banner or the route sheet
@@ -25458,8 +25500,7 @@ function renderTiles(){
   /* Compass DIAL turns with the map (heading-up): north on screen is
      rotated clockwise by nav.rot, so the dial ring rotates by the same and
      the letter at the top is the direction faced. */
-  var ca = $("compassMapDial");
-  if(ca) ca.style.transform = "rotate(" + (settings.compass ? nav.rot : 0) + "deg) scale(0.75)"; // compass is 48px now (v56, was 44px in v49)
+  updateLocUI(); // v92: compass dial + arrow state follow bearing/mode
   /* Cover the rotated viewport: span from the box diagonal, 2-tile overscan. */
   var diag = Math.sqrt(w*w + h*h);
   var seen = {};
@@ -26133,7 +26174,7 @@ function renderPins(){
   var box = $("navBox"); var w = box.clientWidth, h = box.clientHeight;
   /* Persistent elements — created once, moved, never recreated (no flicker/doubling). */
   if(!nav.pinEl){ nav.pinEl = document.createElement("div"); nav.pinEl.className = "greenPin"; layer.appendChild(nav.pinEl); }
-  if(!nav.coneEl){ nav.coneEl = document.createElement("div"); nav.coneEl.className = "dotCone"; nav.coneEl.innerHTML = '<svg width="120" height="120" viewBox="0 0 120 120"><defs><radialGradient id="coneGrad" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#DE0202" stop-opacity="0.38"/><stop offset="100%" stop-color="#DE0202" stop-opacity="0.06"/></radialGradient></defs><path d="M60 60 L29.3 10.8 A58 58 0 0 1 90.7 10.8 Z" fill="url(#coneGrad)"/></svg>'; layer.appendChild(nav.coneEl); }
+  if(!nav.coneEl){ nav.coneEl = document.createElement("div"); nav.coneEl.className = "dotCone"; nav.coneEl.innerHTML = '<svg width="120" height="120" viewBox="0 0 120 120"><defs><radialGradient id="coneGrad" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#0a84ff" stop-opacity="0.38"/><stop offset="100%" stop-color="#0a84ff" stop-opacity="0.06"/></radialGradient></defs><path d="M60 60 L29.3 10.8 A58 58 0 0 1 90.7 10.8 Z" fill="url(#coneGrad)"/></svg>'; layer.appendChild(nav.coneEl); }
   if(!nav.dotEl){ nav.dotEl = document.createElement("div"); nav.dotEl.className = "dot"; layer.appendChild(nav.dotEl); }
   if(nav.dest){
     var p = project(nav.dest.lat, nav.dest.lng, nav.zoom, w, h);
@@ -26153,10 +26194,8 @@ function renderPins(){
        heading's screen angle is heading + nav.rot — so heading-up
        (rot = -heading) puts the cone straight up, and a panned-away
        north-up map shows it at the heading itself (323 = up-left). */
-    var heading = null;
-    if(settings.compass && nav.compassHeading != null) heading = nav.compassHeading;
-    else if(nav.gpsHeading != null) heading = nav.gpsHeading;
-    if(settings.compass && heading != null){
+    var heading = nav.compassHeading != null ? nav.compassHeading : nav.gpsHeading; // v92: true heading whenever known
+    if(heading != null){ /* v92: cone points true heading whenever known, north-up too (Apple) */
       nav.coneEl.style.display = "block";
       nav.coneEl.style.left = g.x + "px"; nav.coneEl.style.top = g.y + "px";
       nav.coneEl.style.transform = "translate(-50%,-50%) rotate(" + ((heading + nav.rot) % 360) + "deg)";
@@ -33963,6 +34002,7 @@ function initShopperPhoto(){
    the bottom-right corner button and the Navigator settings row. */
 function doRecenter(){
   if(nav.overview){ exitRouteOverview(); return; } // Recenter returns to the follow view from the overview
+  var mode = locMode(); // mode BEFORE this tap drives the cycle
   nav.follow = true;
   /* Recenter keeps the current zoom (nick, Dec 4 2026) — it just slides
      back onto the dot. Exception: zoomed out far enough to see other
@@ -33970,11 +34010,20 @@ function doRecenter(){
      outlines-just-shown level instead. */
   if(nav.zoom < RECENTER_FAR_ZOOM) nav.zoom = DEFAULT_ZOOM;
   if(nav.gps){ nav.center = { lat: nav.gps.lat, lng: nav.gps.lng }; if(nav.dotSmooth) nav.dotSmooth = { lat: nav.gps.lat, lng: nav.gps.lng }; /* v64: a deliberate recenter snaps the DISPLAYED dot to the true fix too, so the dot lands exactly centred instead of gliding in from a lagging displayed spot */ }
-  /* Resume heading-up at once when the compass is on; leave rot alone when
-     the compass is off (stays north-up). Heading-up is rot = -heading:
-     the map layer rotates clockwise by nav.rot, so the heading sits at
-     the top when rot = 360 - heading. */
-  if(settings.compass && nav.compassHeading != null) nav.rot = (360 - nav.compassHeading) % 360;
+  /* v92 Apple arrow cycle (nick, Dec 8 2026): tap centers north-up, tap
+     again heading-up, tap again back to north-up centered. Heading-up is
+     rot = -heading: the map layer rotates clockwise by nav.rot, so the
+     heading sits at the top when rot = 360 - heading. */
+  if(mode === "centered"){
+    settings.compass = true; saveSettings();
+    nav.compassBlocked = false; nav.compassStale = false;
+    enableCompass(); // gesture entry: iOS permission only from a tap
+    if(nav.compassHeading != null) nav.rot = (360 - nav.compassHeading) % 360;
+  } else {
+    settings.compass = false; saveSettings();
+    nav.rot = 0;
+  }
+  applyNavToggles();
   scheduleRender();
   /* v59 ROOT CAUSE 1: recenter mutates the tile layer (renderTiles lays out
      from box.clientWidth/clientHeight) but nothing re-anchors the 100dvh
@@ -34989,11 +35038,13 @@ function init(){
   $("homeNavBtn").onclick = function(){ startHomeNav(); };
   $("setHomeBtn").onclick = function(){ setHome(); };
   $("compassMapBtn").onclick = function(){
-    settings.compass = !settings.compass; saveSettings();
+    /* v92 Apple function: tapping the compass resets north-up. Heading-up
+       is engaged from the arrow button now (tap cycle in doRecenter). */
+    settings.compass = false; saveSettings();
     nav.compassBlocked = false; nav.compassStale = false;
+    nav.rot = 0;
     applyNavToggles();
-    if(settings.compass) enableCompass();
-    else { if(nav.follow) nav.rot = 0; scheduleRender(); } /* reset rotation only when follow is on; a panned map stays as left */
+    scheduleRender();
   };
   applyNavToggles();
   if(settings.compass){
@@ -35005,7 +35056,7 @@ function init(){
     setTimeout(function(){
       if(settings.compass && !nav.compassLive){
         nav.compassStale = true; applyNavToggles();
-        var note = $("navStatus"); if(note) note.textContent = "Compass isn't responding - tap Compass off and on to allow it.";
+        var note = $("navStatus"); if(note) note.textContent = "Compass isn't responding - tap the arrow to north-up, then again for heading-up to allow it.";
       }
     }, 4000);
   }
@@ -35179,11 +35230,8 @@ function applyNavToggles(){
   var cb = $("compassMapBtn"); if(!cb) return;
   var state = settings.compass ? (nav.compassStale ? "tap to enable" : "on")
     : (nav.compassBlocked ? "blocked" : "off");
-  cb.title = "Compass: " + state + " — tap to turn " + (settings.compass ? "off" : "on");
-  cb.classList.toggle("off", !settings.compass);
-  cb.classList.toggle("stale", !!(settings.compass && nav.compassStale));
-  var ca = $("compassMapDial");
-  if(ca) ca.style.transform = "rotate(" + (settings.compass ? nav.rot : 0) + "deg) scale(0.75)"; // compass is 48px now (v56, was 44px in v49)
+  cb.title = "Compass: " + state + " — tap to reset north";
+  updateLocUI(); // v92: dial rotation, cardinal, arrow mode/state
   /* The Voice pill is gone (nick, Dec 3 2026) — the Voice Controls sheet
      (Muted / Alerts Only / Unmuted) is now the only way voice is set, so
      there is no pill text to update here. settings.voice itself stays as
@@ -35836,7 +35884,7 @@ function compassDenied(){
   settings.compass = false; saveSettings();
   nav.compassBlocked = true; nav.compassListening = false;
   applyNavToggles();
-  var note = $("navStatus"); if(note) note.textContent = "Compass permission denied - tap Compass to retry.";
+  var note = $("navStatus"); if(note) note.textContent = "Compass permission denied - tap the arrow to retry heading-up.";
 }
 function enableCompass(){
   /* Gesture-only entry point: iOS grants DeviceOrientation permission only
