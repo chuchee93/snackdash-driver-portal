@@ -1081,7 +1081,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v90 · Dec 8, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v91 · Dec 8, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1128,7 +1128,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v90</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v91</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1188,7 +1188,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v90 · Dec 8, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v91 · Dec 8, 2026</p>
           </div>
         </div>
       </div>
@@ -1290,7 +1290,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v90 =================
+/* ================= Carolina Dasher Driver Portal — browser build v91 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -1637,7 +1637,12 @@ function ffPickupComplete(o){
   var active = ffActiveItems(o);
   if(!active.length) return false;
   var v = o.ffVerified || {};
-  for(var i = 0; i < active.length; i++){ if(!v[active[i].key]) return false; }
+  for(var i = 0; i < active.length; i++){
+    /* v91: a refunded original (declined substitution) is resolved —
+       it never blocks pickup completion. */
+    if(active[i].origIdx != null && o.refundedItems && o.refundedItems[active[i].origIdx]) continue;
+    if(!v[active[i].key]) return false;
+  }
   /* v87 (nick, Dec 8 2026): choosing "Bag is sealed — can't verify"
      goes to the next step. The receipt may be sealed inside, so a
      sealed bag satisfies the receipt step too — nick is never stuck
@@ -1842,6 +1847,20 @@ function ffSubmitReport(){
 function ffToggleVerify(idx){
   var o = shopperOrder(); if(!o) return;
   var id = o.orderId || o._id;
+  /* v91: verifying an item with a driver-added substitution confirms
+     the substitute (same money rule as a grocery scan) — but only
+     after the customer accepted it (and paid any top-up). A declined
+     substitution is refunded, never verified. */
+  var _origIdx91 = /^\d+$/.test(String(idx)) ? +idx : null;
+  var _sub91 = _origIdx91 != null ? ((o.substitutes || {})[_origIdx91] || {}) : {};
+  if(_sub91.status === "driver-sub" && !(o.ffVerified && o.ffVerified[idx] === "verified")){
+    var _pick91 = customerPickFor(o, _origIdx91);
+    if(_pick91 && _pick91.kind === "refund"){ alert("The customer declined that substitution — refund the original item from its \u2022\u2022\u2022 menu instead of verifying it."); return; }
+    if(!driverSubAccepted(o, _origIdx91)){ alert("Waiting for the customer to accept the substitution" + ((+_sub91.subPrice || 0) > (+((o.items || [])[_origIdx91] || {}).price || 0) ? " and pay the price difference" : "") + " — it can't be verified yet."); return; }
+    if(!confirmSubstitute(o, _origIdx91, _sub91.barcode || upcForMenuId(_sub91.menuId) || "", _sub91.subName || "", (typeof _sub91.subPrice === "number" ? _sub91.subPrice : null))){
+      alert("That substitute costs more than the original and the customer hasn't paid the difference yet, so it can't be verified."); return;
+    }
+  }
   var v = {};
   var cur = o.ffVerified || {};
   Object.keys(cur).forEach(function(k){ v[k] = cur[k]; });
@@ -23940,7 +23959,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v90 · Dec 8, 2026";
+var BUILD_VERSION = "browser v91 · Dec 8, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -27909,6 +27928,7 @@ function openNavSheet(kind){
   else if(kind === "shopper-qty") body.innerHTML = sheetShopperQtyHTML();
   else if(kind === "shopper-oos") body.innerHTML = sheetShopperOosHTML();
   else if(kind === "shopper-sub") body.innerHTML = sheetShopperSubHTML();
+  else if(kind === "shopper-addsub") body.innerHTML = sheetAddSubHTML();
   else if(kind === "shopper-checkout") body.innerHTML = sheetShopperCheckoutHTML();
   else if(kind === "shopper-delivery") body.innerHTML = sheetShopperDeliveryHTML();
   else if(kind === "fastfood-pickup") body.innerHTML = sheetFastFoodPickupHTML();
@@ -28265,6 +28285,10 @@ function wireSheet(kind, body){
     body.querySelectorAll("[data-shop-oos]").forEach(function(b){
       b.onclick = function(){ openShopperOos(+b.getAttribute("data-shop-oos")); };
     });
+    /* v91: Add substitution, inside the item's ... menu (nick). */
+    body.querySelectorAll("[data-shop-addsub]").forEach(function(b){
+      b.onclick = function(){ openAddSubstitution(+b.getAttribute("data-shop-addsub"), "shopper-list"); };
+    });
     body.querySelectorAll("[data-shop-refund]").forEach(function(b){
       b.onclick = function(){ var i = +b.getAttribute("data-shop-refund"); shopperMenuIdx = null; refundItemByIdx(id, i, "refund").then(function(){ openShopperList(id); }); };
     });
@@ -28302,6 +28326,27 @@ function wireSheet(kind, body){
     if(nb) nb.onclick = function(){ openShopperPhoto("shelf-noloc", shopperOosIdx); };
     var fb = body.querySelector("#shopOosFoundBtn");
     if(fb) fb.onclick = function(){ shopperMenuIdx = null; openShopperList(shopperOrderId); };
+    var ab91 = body.querySelector("#shopOosAddSubBtn");
+    if(ab91) ab91.onclick = function(){ openAddSubstitution(shopperOosIdx, "shopper-sub"); };
+  }
+  if(kind === "shopper-addsub"){
+    var bk91 = body.querySelector("#addSubBackBtn");
+    if(bk91) bk91.onclick = function(){
+      if(shopperAddSubReturn === "fastfood-pickup" || shopperAddSubReturn === "fastfood-report") openNavSheet("fastfood-pickup");
+      else if(shopperAddSubReturn === "shopper-sub") openShopperSub(shopperAddSubIdx);
+      else { shopperMenuIdx = shopperAddSubIdx; openShopperList(shopperOrderId); }
+    };
+    var search91 = body.querySelector("#addSubSearch");
+    if(search91) search91.oninput = function(){
+      shopperAddSubQuery = search91.value;
+      var pos91 = search91.selectionStart;
+      openNavSheet("shopper-addsub");
+      var s91 = $("addSubSearch");
+      if(s91){ s91.focus(); try{ s91.setSelectionRange(pos91, pos91); }catch(e){} }
+    };
+    body.querySelectorAll("[data-addsub]").forEach(function(b){
+      b.onclick = function(){ addSubstitution(b.getAttribute("data-addsub")); };
+    });
   }
   if(kind === "shopper-sub"){
     var sp = body.querySelector("#shopSubPhotoBtn");
@@ -28316,6 +28361,8 @@ function wireSheet(kind, body){
     if(sr) sr.onclick = function(){ var i = shopperOosIdx; refundItemByIdx(shopperOrderId, i, "refund").then(function(){ openShopperList(shopperOrderId); }); };
     var sb = body.querySelector("#shopSubBackBtn");
     if(sb) sb.onclick = function(){ shopperMenuIdx = null; openShopperList(shopperOrderId); };
+    var asb91 = body.querySelector("#shopSubAddSubBtn");
+    if(asb91) asb91.onclick = function(){ openAddSubstitution(shopperOosIdx, "shopper-sub"); };
   }
   if(kind === "shopper-checkout"){
     var cid = shopperOrderId;
@@ -28425,6 +28472,14 @@ function wireSheet(kind, body){
     if(rs) rs.onclick = function(){ ffSubmitReport(); };
     var rb = body.querySelector("#ffReportBackBtn");
     if(rb) rb.onclick = function(){ ffReportIdx = null; ffReportKind = null; ffReportDetailsDraft = ""; openNavSheet("fastfood-pickup"); };
+    /* v91: Add substitution inside the fast-food item's ... menu —
+       same picker and money rules as grocery/gas (nick: every shop). */
+    var asf91 = body.querySelector("#ffAddSubBtn");
+    if(asf91) asf91.onclick = function(){ openAddSubstitution(ffReportIdx, "fastfood-report"); };
+    var ftu91 = body.querySelector("#ffSubTopUpBtn");
+    if(ftu91) ftu91.onclick = function(){ var i91 = ffReportIdx; confirmTopUpVenmo(shopperOrderId, i91); setTimeout(function(){ ffReportIdx = i91; openNavSheet("fastfood-report"); }, 350); };
+    var rfo91 = body.querySelector("#ffSubRefundBtn");
+    if(rfo91) rfo91.onclick = function(){ var i91 = ffReportIdx; refundItemByIdx(shopperOrderId, i91, "refund").then(function(){ ffReportIdx = null; openNavSheet("fastfood-pickup"); }); };
   }
 }
 /* End Route: ends guidance for this trip. The order itself stays open on
@@ -29602,6 +29657,18 @@ function markItemFoundManually(orderId, idx){
   var o = state.orders[orderId] || {};
   var it = (o.items||[])[idx] || {};
   if(!it.name) return;
+  /* v91: Mark found on an item with a driver-added substitution is
+     the no-barcode verification of that substitute — same accept +
+     top-up gate and money rule as scanning it. */
+  var _sub91 = ((o.substitutes || {})[idx] || {});
+  if(_sub91.status === "driver-sub"){
+    var _pick91 = customerPickFor(o, idx);
+    if(_pick91 && _pick91.kind === "refund"){ alert("The customer declined that substitution — use Mark refunded for the original item instead."); return; }
+    if(!driverSubAccepted(o, idx)){ alert("Waiting for the customer to accept the substitution before it can be marked found."); return; }
+    if(!confirmSubstitute(o, idx, _sub91.barcode || upcForMenuId(_sub91.menuId) || "", _sub91.subName || "", (typeof _sub91.subPrice === "number" ? _sub91.subPrice : null))){
+      alert("That substitute costs more than the original and the customer hasn't paid the difference yet, so it can't be used."); return;
+    }
+  }
   var need = +it.qty || 1;
   /* Sync the live counts from the order's persisted counts first, so
      items found in an earlier scanner session still count toward
@@ -29817,6 +29884,14 @@ function handleSubstituteScan(o, code){
   } else {
     var subEntry = ((o.substitutes || {})[subIdx]) || {};
     var subPick2 = customerPickFor(o, subIdx);
+    /* v91: a driver-added substitute only counts once the customer
+       accepted it (pricier: and paid the difference top-up). */
+    if(subEntry.status === "driver-sub" && !driverSubAccepted(o, subIdx)){
+      res.innerHTML = '<p class="err">' + (subPick2 && subPick2.kind === "refund"
+        ? 'The customer declined that substitution — refund the original item instead.'
+        : 'Waiting for the customer to accept that substitution' + ((+subEntry.subPrice || 0) > (+subIt.price || 0) ? ' and pay the price difference' : '') + ' — it does not count yet.') + '</p>' + scanProgressHtml(o);
+      return true;
+    }
     var subName2 = subEntry.subName || (subPick2 && subPick2.name) || ("barcode " + code);
     /* v53: the list scan confirms the substitute too (a chat-pick
        barcode has no prior link) — same price rule as the
@@ -29850,6 +29925,15 @@ function handleBarcode(code){
       return;
     }
     var sPick = customerPickFor(so, sIdx);
+    /* v91: same accept gate when scanning a driver-added substitute
+       from the substitution screen. */
+    var _sEntry91 = ((so.substitutes || {})[sIdx] || {});
+    if(_sEntry91.status === "driver-sub" && !driverSubAccepted(so, sIdx)){
+      res.innerHTML = '<p class="err">' + (sPick && sPick.kind === "refund"
+        ? 'The customer declined that substitution — refund the original item instead.'
+        : 'Waiting for the customer to accept that substitution' + ((+_sEntry91.subPrice || 0) > (+sIt.price || 0) ? ' and pay the price difference' : '') + ' — it does not count yet.') + '</p>' + scanProgressHtml(so);
+      return;
+    }
     var sHit = findItemByUpc(code);
     var sName = "";
     if(sHit){ var sProd = productForItem({ id: sHit.id }); sName = sProd ? sProd.name : sHit.id; }
@@ -32326,7 +32410,7 @@ function subscribeChat(id){
   msgsRef.on("value", function(s){
     var v = s.val()||{};
     var prev = chatCache[id] || null; // null on the first load: prime only, never notify for backlog
-    var next = Object.keys(v).map(function(k){ var m = v[k]||{}; return { id: k, sender: m.sender||"", text: m.text||"", img: m.img||"", subPick: m.subPick||null, subPrice: (typeof m.subPrice === "number" ? m.subPrice : null), ffAddPay: m.ffAddPay||null, topUp: m.topUp||null, createdAt: m.createdAt||0 }; });
+    var next = Object.keys(v).map(function(k){ var m = v[k]||{}; return { id: k, sender: m.sender||"", text: m.text||"", img: m.img||"", subPick: m.subPick||null, subPrice: (typeof m.subPrice === "number" ? m.subPrice : null), subOffer: m.subOffer||null, ffAddPay: m.ffAddPay||null, topUp: m.topUp||null, createdAt: m.createdAt||0 }; });
     chatCache[id] = next;
     processFfAddPayments(id);
     paintChatMsgs(id);
@@ -32687,6 +32771,11 @@ function subBarcodeForOrder(o, idx){
   var subs = (o && o.substitutes) || {};
   var e = subs[idx];
   if(e && e.barcode) return String(e.barcode);
+  /* v91: a driver-added substitute's menu barcode is recognised on
+     scan even before the customer answers — handleSubstituteScan then
+     holds it at the accept/top-up gate instead of calling it a
+     wrong item. */
+  if(e && e.status === "driver-sub" && e.menuId){ var _u91 = upcForMenuId(e.menuId); if(_u91) return _u91; }
   var pick = customerPickFor(o, idx);
   if(pick){
     if(pick.barcode) return String(pick.barcode);
@@ -32861,7 +32950,166 @@ function confirmTopUpVenmo(orderId, idx){
   cur.topUpPaid = { method: "venmo", amountCents: amt, confirmedAt: Date.now() };
   subs[idx] = cur;
   o.substitutes = subs; // optimistic local copy
-  updateOrder(orderId, { substitutes: subs }).then(function(){ openShopperSub(idx); }).catch(function(e){ alert("Confirm failed: " + (e && e.message ? e.message : e)); });
+  updateOrder(orderId, { substitutes: subs }).then(function(){ if(isFastFoodOrder(state.orders[orderId] || o)){ ffReportIdx = idx; openNavSheet("fastfood-report"); } else openShopperSub(idx); }).catch(function(e){ alert("Confirm failed: " + (e && e.message ? e.message : e)); });
+}
+
+/* ---- Driver-added substitution (v91, nick Dec 8 2026) ----
+   "If the item is out of stock there should be a way to add a
+   substitution" — from the item's ... menu, in EVERY shop: Walmart,
+   Food Lion, gas, and every fast-food chain (pickup item ... menu).
+   Choosing from the searchable same-store menu records the offer on
+   the order against the ORIGINAL item index:
+     substitutes[idx] = { status:"driver-sub", subName, subPrice,
+       menuId, subImg, subSize, addedBy:"driver", subAt,
+       origName, origPrice }
+   and sends the customer a chat update (name/photo/price, subOffer
+   payload + subPrice, same shape as a substitute photo suggestion).
+   The customer accepts or declines in their summary picker — accept
+   is the existing customer pick (kind "menu", menuId), pricier pays
+   ONLY the difference as the existing top-up (test orders simulated),
+   decline is the existing refund pick and the driver refunds the
+   original. Verification (grocery scan / Mark found, fast-food
+   Verify) then runs the existing confirmSubstitute money rule:
+   pricier confirms only with the top-up paid, cheaper refunds the
+   difference, same price no charge, never an extra delivery fee.
+   A refunded original or a verified substitute resolves the item, so
+   checkout/pickup completion is never blocked by the original. */
+var shopperAddSubIdx = null, shopperAddSubQuery = "", shopperAddSubReturn = "shopper-list";
+function driverSubAccepted(o, idx){
+  var e = ((o && o.substitutes) || {})[idx] || {};
+  if(e.status !== "driver-sub") return false;
+  var pick = customerPickFor(o, idx);
+  if(!pick || pick.kind === "refund") return false;
+  if(e.menuId && pick.menuId) return pick.menuId === e.menuId;
+  return !!pick.name && pick.name === e.subName;
+}
+function driverSubStateText(o, idx){
+  var e = ((o && o.substitutes) || {})[idx] || {};
+  var pick = customerPickFor(o, idx);
+  if(pick && pick.kind === "refund") return "customer declined — refund the original";
+  if(driverSubAccepted(o, idx)){
+    var it = (o.items || [])[idx] || {};
+    if((+e.subPrice || 0) > (+it.price || 0) + 0.001 && !topUpPaidFor(o, idx)) return "accepted — waiting for the price-difference top-up";
+    return "customer accepted";
+  }
+  return "waiting for the customer to accept or decline";
+}
+function subStoreChainFor(o, it){
+  var p = it ? productForItem(it) : null;
+  if(p && FF_CHAINS.indexOf(p.cat) >= 0) return p.cat;
+  if(p && p.cat === "foodlion") return "foodlion";
+  if(p && p.cat === "gas") return "gas";
+  if(p && p.chain && p.chain !== "fastfood") return p.chain;
+  var k = pickupKeyFor(o);
+  if(k === "hotspot") return "gas";
+  return k;
+}
+function subMenuItemsFor(o, it){
+  var chain = subStoreChainFor(o, it);
+  var raw = [];
+  try{ raw = menuItems() || []; }catch(e){ raw = []; }
+  if(!raw.length) raw = PRODUCTS.map(function(p){
+    return { id:p.id, name:p.name, size:p.size || "", price:p.price, cat:p.cat,
+      chain:(FF_CHAINS.indexOf(p.cat) >= 0 ? p.cat : menuApiStoreOf(p)),
+      imgUrl:productPhotoFor(p), oos:!!p.oos, upc:p.upc || null, hidden:!!p.hidden };
+  });
+  /* Gas items can live only in the Firebase added-items record. */
+  var seen = {};
+  raw.forEach(function(p){ seen[p.id] = true; });
+  Object.keys(addedItems || {}).forEach(function(id){
+    if(seen[id]) return;
+    var r = addedItems[id] || {};
+    raw.push({ id:id, name:r.name, size:r.size || "", price:r.price, cat:r.cat || "gas",
+      chain:(r.cat === "foodlion" ? "foodlion" : FF_CHAINS.indexOf(r.cat) >= 0 ? r.cat : (r.cat === "gas" ? "gas" : "walmart")),
+      imgUrl:photoUrlOf(r.photo || r.img || ""), oos:!!r.oos, upc:r.upc || null, hidden:!!r.hidden });
+  });
+  return raw.filter(function(p){
+    return p && p.id && p.name && !p.hidden && p.chain === chain && (!it || p.id !== it.id);
+  });
+}
+function openAddSubstitution(idx, returnKind){
+  shopperAddSubIdx = idx;
+  shopperAddSubQuery = "";
+  shopperAddSubReturn = returnKind || "shopper-list";
+  shopperOosIdx = idx;
+  openNavSheet("shopper-addsub");
+}
+function sheetAddSubHTML(){
+  var o = shopperOrder();
+  var it = o ? (o.items || [])[shopperAddSubIdx] : null;
+  if(!o || !it) return '<div class="sheetTitle"><span>Add substitution</span><button type="button" id="sheetClose">Done</button></div><p class="muted">No item selected.</p>';
+  var st = pickupStoreFor(o);
+  var q = shopperAddSubQuery.trim().toLowerCase();
+  function tokens(s){ return String(s || "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(" ").filter(function(w){ return w.length > 2; }); }
+  var ot = tokens(it.name);
+  var menu = subMenuItemsFor(o, it).filter(function(p){
+    if(q && (p.name + " " + (p.size || "")).toLowerCase().indexOf(q) === -1) return false;
+    return true;
+  }).map(function(p){
+    var pt = tokens(p.name), overlap = 0;
+    ot.forEach(function(w){ if(pt.indexOf(w) >= 0) overlap++; });
+    return { p:p, score:overlap };
+  }).sort(function(a, b){ return b.score - a.score || String(a.p.name).localeCompare(String(b.p.name)); })
+    .slice(0, 60).map(function(x){ return x.p; });
+  var h = '<div class="sheetTitle"><span>Add substitution — ' + esc(st.short || st.name) + '</span><button type="button" id="addSubBackBtn">Back</button><button type="button" id="sheetClose">Done</button></div>';
+  h += '<p class="muted small" style="margin:0 0 8px">Substitute for <b>' + esc(it.name) + '</b> (' + money(+it.price || 0) + '). Pick from the same store menu — the customer accepts or declines it in their order summary. If it costs more they pay only the difference; if it costs less the difference is refunded. No extra delivery fee.</p>';
+  h += '<input type="text" id="addSubSearch" placeholder="Search the menu…" value="' + esc(shopperAddSubQuery) + '" autocomplete="off">';
+  if(!menu.length) h += '<p class="muted" style="margin-top:10px">No matching items on this store\'s menu.</p>';
+  menu.forEach(function(p){
+    var price = +p.price || 0, diff = price - (+it.price || 0);
+    var diffTxt = diff > 0.001 ? '+' + money(diff) + ' more' : diff < -0.001 ? money(-diff) + ' less' : 'same price';
+    var img = p.imgUrl || productPhotoFor(p) || "";
+    h += '<button type="button" class="sheetRow" data-addsub="' + esc(p.id) + '"' + (p.oos ? ' disabled style="opacity:.45"' : '') + '>'
+      + (img ? '<img src="' + esc(img) + '" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:8px;flex:0 0 44px">' : '')
+      + '<span style="flex:1"><b>' + esc(p.name) + '</b>' + (p.size ? '<span class="rowSub">' + esc(p.size) + '</span>' : '')
+      + '<span class="rowSub">' + diffTxt + (p.oos ? ' · Out of stock' : '') + '</span></span><b>' + money(price) + '</b></button>';
+  });
+  return h;
+}
+function addSubstitution(productId){
+  var o = shopperOrder(); if(!o) return;
+  var idx = shopperAddSubIdx;
+  var it = (o.items || [])[idx]; if(!it) return;
+  if(o.refundedItems && o.refundedItems[idx]){ alert("That item was already refunded — a substitution can't be added for it."); return; }
+  var cur = ((o.substitutes || {})[idx] || {});
+  if(cur.status === "substituted"){ alert("That item already has a confirmed substitute."); return; }
+  var p = null;
+  subMenuItemsFor(o, it).forEach(function(x){ if(x.id === productId) p = x; });
+  if(!p) return;
+  var id = o.orderId || o._id;
+  var price = Math.round((+p.price || 0) * 100) / 100;
+  var img = p.imgUrl || productPhotoFor(p) || "";
+  var subs = Object.assign({}, o.substitutes || {});
+  var entry = Object.assign({}, cur, {
+    status: "driver-sub", subName: p.name, subPrice: price, menuId: p.id,
+    subImg: img || null, subSize: p.size || null, addedBy: "driver",
+    subAt: Date.now(), origName: it.name, origPrice: +it.price || 0
+  });
+  /* A fresh offer never inherits the old offer's money state. */
+  delete entry.barcode; delete entry.topUp; delete entry.topUpPaid;
+  delete entry.subDiffCents; delete entry.subRefundId; delete entry.subRefundFailed;
+  subs[idx] = entry;
+  o.substitutes = subs; // optimistic local copy — the listener confirms it
+  (shopperSubSent[id] = shopperSubSent[id] || {})[idx] = true;
+  updateOrder(id, { substitutes: subs }).catch(function(){});
+  var diff = price - (+it.price || 0);
+  var moneyTxt = diff > 0.001 ? " That's " + money(diff * (+it.qty || 1)) + " more — you'd pay only the difference, no extra delivery fee."
+    : diff < -0.001 ? " That's " + money(-diff * (+it.qty || 1)) + " less — the difference will be refunded to you."
+    : " Same price as the original — no extra charge.";
+  var caption = "Substitute suggestion — " + it.name + ": " + p.name + " — " + money(price) + " (was " + money(+it.price || 0) + ")." + moneyTxt + " Accept or decline it in your order summary.";
+  var extra = { subPrice: price, subOffer: { idx: idx, menuId: p.id, name: p.name, price: price, photo: img || "", size: p.size || "", addedBy: "driver" } };
+  if(img) chatSendImage(id, img, caption, extra);
+  else if(db){
+    var mid = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    var body = { id: mid, sender: "driver", text: caption, createdAt: firebase.database.ServerValue.TIMESTAMP };
+    Object.keys(extra).forEach(function(k){ body[k] = extra[k]; });
+    db.ref(CHAT_NODE + "/" + id + "/messages/" + mid).set(body).catch(function(){});
+  }
+  shopperAddSubQuery = "";
+  if(shopperAddSubReturn === "fastfood-pickup" || shopperAddSubReturn === "fastfood-report"){
+    ffReportIdx = null; ffReportKind = null; ffReportDetailsDraft = "";
+    openNavSheet("fastfood-pickup");
+  } else openShopperSub(idx);
 }
 function subMatchForBarcode(o, code){
   var items = (o && o.items) || [];
@@ -33146,7 +33394,8 @@ function shopperItemCard(o, it, i){
   h += '<div class="shopName">' + esc(it.name) + badge + oosNote + '</div>';
   /* v53: a confirmed substitute shows its price on the list card. */
   var _sub = ((o.substitutes||{})[i]) || {};
-  var _subNote = (_sub.status === "substituted" && typeof _sub.subPrice === "number") ? ' · Substitute: ' + esc(_sub.subName || "") + ' ' + money(_sub.subPrice) + ((_sub.topUp && _sub.topUp.status === "paid") || _sub.topUpPaid ? ' (top-up paid)' : '') : "";
+  var _subNote = (_sub.status === "substituted" && typeof _sub.subPrice === "number") ? ' · Substitute: ' + esc(_sub.subName || "") + ' ' + money(_sub.subPrice) + ((_sub.topUp && _sub.topUp.status === "paid") || _sub.topUpPaid ? ' (top-up paid)' : '')
+    : (_sub.status === "driver-sub" && _sub.subName) ? ' · Substitute added: ' + esc(_sub.subName) + ' ' + money(+_sub.subPrice || 0) + ' — ' + driverSubStateText(o, i) : "";
   h += '<div class="shopMeta">' + (_locForCard ? esc(_locForCard) + ' · ' : '') + need + '×' + (size ? ' | ' + esc(size) : '') + ' | ' + money((+it.price || 0) * (+it.qty || 1)) + _subNote + (stt === "toshop" && got > 0 ? ' · scanned ' + Math.min(got, need) + '/' + need : '') + '</div>';
   /* v54: the customer's per-item note, with a Chat button — same box on the To shop and Done tabs. */
   h += shopperNoteHTML(it, true, i);
@@ -33164,7 +33413,11 @@ function shopperItemCard(o, it, i){
        handler, same scanner — only the surface changed. */
     h += '<div class="row"><button type="button" data-shop-scan="' + i + '" style="flex:1;font-size:17px;padding:14px 12px">Scan</button>' + (_isProduce ? '<button type="button" class="secondary" data-shop-found="' + i + '" style="flex:1">Mark found</button>' : '') + '<button type="button" class="secondary" data-shop-menu="' + i + '" style="flex:0 0 48px">…</button></div>';
     if(shopperMenuIdx === i){
-      h += '<div class="shopMenu"><button type="button" data-shop-oos="' + i + '">Out of stock</button><button type="button" data-shop-refund="' + i + '">Mark refunded</button><button type="button" data-shop-edit="' + i + '">Edit aisle / price</button><button type="button" data-shop-found="' + i + '">Mark found</button></div>';
+      /* v91 (nick): Add substitution lives in the item's ... menu,
+         appended AFTER the existing menu buttons so their tap zones
+         stay exactly where they were; the new button gets its own
+         full-width row below them. */
+      h += '<div class="shopMenu"><button type="button" data-shop-oos="' + i + '">Out of stock</button><button type="button" data-shop-refund="' + i + '">Mark refunded</button><button type="button" data-shop-edit="' + i + '">Edit aisle / price</button><button type="button" data-shop-found="' + i + '">Mark found</button><button type="button" data-shop-addsub="' + i + '">Add substitution</button></div>';
     }
   } else if(stt === "refunded"){
     h += '<div class="row"><button type="button" class="secondary" data-shop-unrefund="' + i + '" style="flex:1">Undo refund</button></div>';
@@ -33257,6 +33510,7 @@ function sheetShopperOosHTML(){
   h += '<button type="button" class="sheetRow" id="shopOosEmptyBtn">Found empty shelf</button>';
   h += '<button type="button" class="sheetRow" id="shopOosNoLocBtn">Can\'t find item location</button>';
   h += '<button type="button" class="sheetRow danger" id="shopOosFoundBtn">Found item</button>';
+  h += '<button type="button" class="sheetRow" id="shopOosAddSubBtn">Add substitution</button>';
   return h;
 }
 function sheetShopperSubHTML(){
@@ -33300,6 +33554,12 @@ function sheetShopperSubHTML(){
     var _topUp = (linked.topUp && linked.topUp.status === "paid" && typeof linked.topUp.amountCents === "number") ? linked.topUp.amountCents/100 : ((linked.topUpPaid && typeof linked.topUpPaid.amountCents === "number") ? linked.topUpPaid.amountCents/100 : 0);
     h += '<p class="ok">✓ Substitute confirmed: ' + esc(linked.subName || "substitute") + ' ' + money(linked.subPrice) + ' (was ' + money(+it.price || 0) + ')' + (_topUp > 0 ? ' — ' + money(_topUp) + ' top-up paid' + (linked.topUp && linked.topUp.captured ? ' ✓ captured' : '') : _diff > 0 ? ' — ' + money(_diff) + ' back to the customer' + (o.paymentMethod === "stripe" ? (linked.subRefundId ? ' ✓' : linked.subRefundFailed ? ' — refund FAILED, sort it out' : ' — refund sending…') : '') : ' — same price, no refund') + '</p>';
   }
+  /* v91: the driver-added substitute and where it stands with the
+     customer (waiting / accepted / declined). */
+  if(linked.status === "driver-sub" && linked.subName){
+    h += '<p class="ok">Substitute added: <b>' + esc(it.name) + ' \u2192 ' + esc(linked.subName) + '</b> ' + money(+linked.subPrice || 0) + ' (was ' + money(+it.price || 0) + ') — ' + esc(driverSubStateText(o, shopperOosIdx)) + '.</p>';
+    if(linked.subImg) h += '<img src="' + esc(linked.subImg) + '" alt="Substitute added" style="max-width:100%;border-radius:10px;margin:4px 0">';
+  }
   var lastCust = latestCustomerTextFor(o);
   if(lastCust) h += '<p class="muted small">Customer: &ldquo;' + esc(lastCust) + '&rdquo;</p>';
   h += '<p style="font-size:20px;font-weight:800;margin:6px 0">See a good substitution on the shelf? Try sending a picture.</p>';
@@ -33314,6 +33574,7 @@ function sheetShopperSubHTML(){
   }
   h += '<button type="button" class="sheetRow" id="shopSubRefundBtn">Refund</button>';
   h += '<button type="button" class="sheetRow" id="shopSubBackBtn">Back to shopping list</button>';
+  h += '<button type="button" class="sheetRow" id="shopSubAddSubBtn">Add substitution</button>';
   return h;
 }
 function sheetShopperCheckoutHTML(){
@@ -33421,6 +33682,8 @@ function sheetFastFoodPickupHTML(){
       + (cust ? '<div class="muted small">' + esc(cust) + '</div>' : '')
       + (it.note ? '<div class="muted small">Note: ' + esc(it.note) + '</div>' : '')
       + (rep ? '<div class="ok small">✓ Reported: ' + esc(rep.kind) + '</div>' : '')
+      + (e.origIdx != null && ((o.substitutes || {})[e.origIdx] || {}).subName && ((o.substitutes || {})[e.origIdx] || {}).status !== "oos" ? '<div class="muted small">Substitute: ' + esc(it.name) + ' \u2192 ' + esc(((o.substitutes || {})[e.origIdx] || {}).subName) + ' ' + money(+((o.substitutes || {})[e.origIdx] || {}).subPrice || 0) + (((o.substitutes || {})[e.origIdx] || {}).status === "driver-sub" ? ' — ' + esc(driverSubStateText(o, e.origIdx)) : '') + '</div>' : '')
+      + (e.origIdx != null && o.refundedItems && o.refundedItems[e.origIdx] ? ' <span class="badge red">Refunded</span>' : '')
       + '</div><div class="ffItemBtns">'
       + (e.addId && !e.removed && ffAddedAccounting(o).byId[e.addId].pendingCents > 0 ? '<button type="button" class="secondary small" data-ff-confirm-venmo="' + esc(e.addId) + '">Confirm Venmo</button>' : '')
       + (e.addId && !e.removed && ffAddPaymentsList(it).some(function(pay){ return pay.captureFailed; }) ? '<button type="button" class="secondary small" data-ff-retry-capture="1">Retry capture</button>' : '')
@@ -33462,10 +33725,14 @@ function sheetFastFoodStepsHTML(){
   h += '<p style="font-size:18px;font-weight:800;margin:12px 0 2px">2. Verify items</p><p class="muted small" style="margin:0 0 6px">Verify the items you can see. If the bag is sealed, report it can\'t be verified.</p>';
   active.forEach(function(e){
     var it = e.it, st = v[e.key];
+    var _sub91 = e.origIdx != null ? ((o.substitutes || {})[e.origIdx] || {}) : {};
+    var _ref91 = e.origIdx != null && o.refundedItems && o.refundedItems[e.origIdx];
     h += '<div class="shopItem"><div class="grow"><b>' + esc(it.name) + '</b> ×' + (+it.qty || 1)
       + (e.addId ? ' <span class="badge green">Added by Nick</span> <span class="muted small">' + esc(ffAddStatusText(o, e.addId)) + '</span>' : '')
+      + (_sub91.subName && _sub91.status !== "oos" ? '<div class="muted small">Substitute: ' + esc(it.name) + ' \u2192 ' + esc(_sub91.subName) + ' ' + money(+_sub91.subPrice || 0) + (_sub91.status === "driver-sub" ? ' — ' + esc(driverSubStateText(o, e.origIdx)) : '') + '</div>' : '')
+      + (_ref91 ? ' <span class="badge red">Refunded</span>' : '')
       + (st === "verified" ? ' <span class="badge green">✓ Verified</span>' : st === "sealed" ? ' <span class="badge">Sealed — can\'t verify</span>' : '')
-      + '</div><button type="button" class="secondary small" data-ff-verify="' + esc(e.key) + '">' + (st === "verified" ? "✓ Verified" : "Verify") + '</button></div>';
+      + '</div><button type="button" class="secondary small" data-ff-verify="' + esc(e.key) + '"' + (_ref91 ? ' disabled style="opacity:.45"' : '') + '>' + (_ref91 ? "Refunded" : st === "verified" ? "✓ Verified" : "Verify") + '</button></div>';
   });
   h += '<button type="button" class="sheetRow" id="ffSealedBtn">' + (o.ffSealedMessagedAt ? "✓ Bag sealed — customer messaged" : "Bag is sealed — can\'t verify") + '</button>';
   /* v83 (nick): the way forward is always on screen as Next step. It
@@ -33497,6 +33764,17 @@ function sheetFastFoodReportHTML(){
   if(rep) h += '<p class="ok small">✓ Already reported: ' + esc(rep.kind) + ' — submitting again updates it.</p>';
   h += '<button type="button" class="sheetRow danger" id="ffReportSubmitBtn"' + (kind ? "" : " disabled") + '>Submit</button>';
   h += '<button type="button" class="sheetRow" id="ffReportBackBtn">Go Back</button>';
+  /* v91 (nick): Add substitution inside the fast-food item's ...
+     menu, appended after the existing buttons so their tap zones
+     stay exactly where they were. Same picker/money as grocery. */
+  var _sub91 = ((o.substitutes || {})[ffReportIdx] || {});
+  var _pick91 = customerPickFor(o, ffReportIdx);
+  if(_sub91.status === "driver-sub" && _sub91.subName) h += '<p class="ok small">Substitute added: ' + esc(it.name) + ' \u2192 ' + esc(_sub91.subName) + ' ' + money(+_sub91.subPrice || 0) + ' — ' + esc(driverSubStateText(o, ffReportIdx)) + '.</p>';
+  h += '<button type="button" class="sheetRow" id="ffAddSubBtn">Add substitution</button>';
+  if(_pick91 && _pick91.kind === "refund" && !(o.refundedItems && o.refundedItems[ffReportIdx]))
+    h += '<button type="button" class="sheetRow" id="ffSubRefundBtn">Refund original item</button>';
+  if(_pick91 && _pick91.kind !== "refund" && _pick91.topUp && _pick91.topUp.method === "venmo" && _pick91.topUp.status === "pending" && typeof _pick91.topUp.amountCents === "number" && !topUpPaidFor(o, ffReportIdx))
+    h += '<button type="button" class="sheetRow danger" id="ffSubTopUpBtn">✓ Confirm Venmo top-up received (' + money(_pick91.topUp.amountCents/100) + ')</button>';
   return h;
 }
 
