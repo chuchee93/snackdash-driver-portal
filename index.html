@@ -555,6 +555,11 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 .shopTab.sel{color:#fff;border-bottom-color:#DE0202}
 .shopGroup{font-size:15px;font-weight:800;margin:14px 0 6px;color:#fff}
 .shopItem{background:#2c2c2e;border:1px solid #444;border-radius:12px;padding:12px;margin-bottom:10px}
+.ffItemRow{position:relative;padding-right:118px}
+.ffItemBtns{position:absolute;right:12px;top:12px;display:flex;gap:6px}
+.ffRemoved{opacity:.65}
+.ffAddWrap{position:relative}
+#ffAddItemBtn{position:absolute;right:0;top:50%;transform:translateY(-50%);background:#2c2c2e;color:#fff;border:1px solid #666;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:800}
 .shopPhotos{display:flex;gap:8px;margin-bottom:8px}
 .shopPhotos img{width:96px;height:96px;object-fit:cover;border-radius:10px;background:#111}
 .shopNoPhoto{width:96px;height:96px;border-radius:10px;background:#1c1c1e;border:1px dashed #555;color:#999;font-size:12px;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px}
@@ -1067,7 +1072,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v82 · Dec 8, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v83 · Dec 8, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1114,7 +1119,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v82</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v83</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1174,7 +1179,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v82 · Dec 8, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v83 · Dec 8, 2026</p>
           </div>
         </div>
       </div>
@@ -1276,7 +1281,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v82 =================
+/* ================= Carolina Dasher Driver Portal — browser build v83 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -1383,13 +1388,38 @@ function ffShortCustomerName(o){
   if(parts.length < 2) return parts[0] || "Customer";
   return parts[0] + " " + parts[parts.length - 1].charAt(0);
 }
+/* v83 (nick, Dec 8 2026): driver add/remove on the pickup screen.
+   Original order items are NEVER rewritten. Driver-added lines live in
+   o.ffAddedItems (map by add-id) and removed originals in
+   o.ffRemovedItems (map by original index), both written by the driver
+   to the order node (rules v13: snackdash-state .write is driver-UID,
+   so targeted order updates are allowed; the customer reads its own
+   order, so its summary can render the same record). Paid totals are
+   untouched — an added line only carries its menu price as a record. */
+function ffAddedList(o){
+  var m = (o && o.ffAddedItems) || {};
+  return Object.keys(m).map(function(k){ var it = Object.assign({}, m[k]); it._addId = k; return it; })
+    .sort(function(a,b){ return (+a.addedAt||0) - (+b.addedAt||0); });
+}
+function ffEffectiveItems(o){
+  var removed = (o && o.ffRemovedItems) || {};
+  var out = [];
+  ((o && o.items) || []).forEach(function(it, i){
+    out.push({ key:String(i), it:it, origIdx:i, addId:null, removed:!!removed[i] });
+  });
+  ffAddedList(o).forEach(function(it){
+    out.push({ key:"add-" + it._addId, it:it, origIdx:null, addId:it._addId, removed:!!it.removed });
+  });
+  return out;
+}
+function ffActiveItems(o){ return ffEffectiveItems(o).filter(function(e){ return !e.removed; }); }
 function ffOrderSummary(o){
-  var items = (o && o.items) || [];
   var n = 0, drinks = 0;
-  items.forEach(function(it){
+  ffActiveItems(o).forEach(function(e){
+    var it = e.it;
     n += (+it.qty || 1);
     var p = productForItem(it);
-    if(p && p.kind === "drink") drinks += (+it.qty || 1);
+    if((p && p.kind === "drink") || it.kind === "drink") drinks += (+it.qty || 1);
   });
   var s = n + (n === 1 ? " item" : " items");
   if(drinks) s += " · " + drinks + (drinks === 1 ? " drink" : " drinks");
@@ -1409,10 +1439,10 @@ function ffRefreshPickupBy(){
 }
 function ffPickupComplete(o){
   if(!o || !o.ffReceiptPhotoDataUrl) return false;
-  var items = o.items || [];
-  if(!items.length) return false;
+  var active = ffActiveItems(o);
+  if(!active.length) return false;
   var v = o.ffVerified || {};
-  for(var i = 0; i < items.length; i++){ if(!v[i]) return false; }
+  for(var i = 0; i < active.length; i++){ if(!v[active[i].key]) return false; }
   return true;
 }
 function openFastFoodFlow(id){
@@ -1435,6 +1465,69 @@ function ffSetWaitReason(reason){
   var id = o.orderId || o._id;
   updateOrder(id, { ffWaitReason: reason, ffWaitAt: Date.now() }).catch(function(){});
   var msg = $("ffWaitMsg"); if(msg) msg.textContent = "✓ Noted — " + reason + ".";
+}
+var ffAddQuery = "";
+function ffAddItem(productId){
+  var o = shopperOrder(); if(!o) return;
+  var p = null;
+  PRODUCTS.forEach(function(x){ if(x.id === productId) p = x; });
+  if(!p) return;
+  var id = o.orderId || o._id;
+  var added = Object.assign({}, o.ffAddedItems || {});
+  var existingKey = null;
+  Object.keys(added).forEach(function(k){ if(added[k].id === p.id && !added[k].removed) existingKey = k; });
+  if(existingKey){
+    added[existingKey] = Object.assign({}, added[existingKey], { qty:(+added[existingKey].qty || 1) + 1 });
+  } else {
+    var addId = "a" + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+    added[addId] = { id:p.id, name:p.name, qty:1, price:(+p.price || 0),
+      detail:(p.size || null), kind:(p.kind || null), addedAt:Date.now(), addedBy:"driver" };
+  }
+  o.ffAddedItems = added; // optimistic local copy; Firebase listener confirms
+  updateOrder(id, { ffAddedItems: added }).catch(function(){});
+  ffChatText(id, "Item added: " + p.name + " " + money(+p.price || 0) + " — added by Nick at pickup.");
+  ffAddQuery = "";
+  openNavSheet("fastfood-pickup");
+}
+function ffRemoveItem(key){
+  var o = shopperOrder(); if(!o) return;
+  var id = o.orderId || o._id;
+  var entry = null;
+  ffEffectiveItems(o).forEach(function(e){ if(e.key === key) entry = e; });
+  if(!entry || entry.removed) return;
+  if(entry.addId){
+    var added = Object.assign({}, o.ffAddedItems || {});
+    added[entry.addId] = Object.assign({}, added[entry.addId], { removed:true, removedAt:Date.now() });
+    o.ffAddedItems = added;
+    updateOrder(id, { ffAddedItems: added }).catch(function(){});
+  } else {
+    var removed = Object.assign({}, o.ffRemovedItems || {});
+    removed[entry.origIdx] = { name:entry.it.name, at:Date.now() };
+    o.ffRemovedItems = removed;
+    updateOrder(id, { ffRemovedItems: removed }).catch(function(){});
+  }
+  ffChatText(id, "Item removed: " + entry.it.name + " — removed by Nick at pickup.");
+  openNavSheet("fastfood-pickup");
+}
+function sheetFastFoodAddHTML(){
+  var o = shopperOrder();
+  if(!o) return '<div class="sheetTitle"><span>Add item</span><button type="button" id="sheetClose">Done</button></div><p class="muted">No active order.</p>';
+  var storeKey = pickupKeyFor(o);
+  var st = pickupStoreFor(o);
+  var q = ffAddQuery.trim().toLowerCase();
+  var menu = PRODUCTS.filter(function(p){
+    if(p.cat !== storeKey) return false;
+    if(q && (p.name + " " + (p.size || "")).toLowerCase().indexOf(q) === -1) return false;
+    return true;
+  }).slice(0, 60);
+  var h = '<div class="sheetTitle"><span>Add item — ' + esc(st.short || st.name) + '</span><button type="button" id="ffAddBackBtn">Back</button><button type="button" id="sheetClose">Done</button></div>';
+  h += '<p class="muted small" style="margin:0 0 8px">Pick from the ' + esc(st.short || st.name) + ' menu. The paid total does not change — the added item is recorded at its menu price.</p>';
+  h += '<input type="text" id="ffAddSearch" placeholder="Search the menu…" value="' + esc(ffAddQuery) + '" autocomplete="off">';
+  if(!menu.length) h += '<p class="muted" style="margin-top:10px">No matching items on this store\'s menu.</p>';
+  menu.forEach(function(p){
+    h += '<button type="button" class="sheetRow" data-ff-add="' + esc(p.id) + '"' + (p.oos ? ' disabled style="opacity:.45"' : '') + '><span style="flex:1"><b>' + esc(p.name) + '</b>' + (p.size ? '<span class="rowSub">' + esc(p.size) + '</span>' : '') + (p.oos ? '<span class="rowSub">Out of stock</span>' : '') + '</span><b>' + money(+p.price || 0) + '</b></button>';
+  });
+  return h;
 }
 function ffChatText(id, text){
   if(!id || !db || !text) return Promise.resolve(false);
@@ -1469,6 +1562,7 @@ function ffToggleVerify(idx){
   Object.keys(cur).forEach(function(k){ v[k] = cur[k]; });
   if(v[idx] === "verified") delete v[idx];
   else v[idx] = "verified";
+  o.ffVerified = v; // optimistic: Next step appears without waiting on the listener
   updateOrder(id, { ffVerified: v }).catch(function(){});
   openNavSheet("fastfood-steps");
 }
@@ -1477,7 +1571,8 @@ function ffSealBag(){
   var id = o.orderId || o._id;
   var v = {};
   var cur = o.ffVerified || {};
-  (o.items || []).forEach(function(it, i){ v[i] = cur[i] || "sealed"; });
+  ffActiveItems(o).forEach(function(e){ v[e.key] = cur[e.key] || "sealed"; });
+  o.ffVerified = v; // optimistic, same as ffToggleVerify
   updateOrder(id, { ffVerified: v }).catch(function(){});
   openNavSheet("fastfood-steps");
 }
@@ -23529,7 +23624,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v82 · Dec 8, 2026";
+var BUILD_VERSION = "browser v83 · Dec 8, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -27475,6 +27570,7 @@ function openNavSheet(kind){
   else if(kind === "fastfood-pickup") body.innerHTML = sheetFastFoodPickupHTML();
   else if(kind === "fastfood-steps") body.innerHTML = sheetFastFoodStepsHTML();
   else if(kind === "fastfood-report") body.innerHTML = sheetFastFoodReportHTML();
+  else if(kind === "fastfood-add") body.innerHTML = sheetFastFoodAddHTML();
   wireSheet(kind, body);
   show($("navScrim"), true); show(sheet, true);
   var handle = $("sheetHandle");
@@ -27913,17 +28009,39 @@ function wireSheet(kind, body){
     body.querySelectorAll("[data-ff-report]").forEach(function(b){
       b.onclick = function(){ ffReportIdx = +b.getAttribute("data-ff-report"); ffReportKind = null; ffReportDetailsDraft = ""; openNavSheet("fastfood-report"); };
     });
+    var addBtn = body.querySelector("#ffAddItemBtn");
+    if(addBtn) addBtn.onclick = function(){ ffAddQuery = ""; openNavSheet("fastfood-add"); };
+    body.querySelectorAll("[data-ff-remove]").forEach(function(b){
+      b.onclick = function(){ ffRemoveItem(b.getAttribute("data-ff-remove")); };
+    });
     body.querySelectorAll("[data-ff-wait]").forEach(function(b){
       b.onclick = function(){ ffSetWaitReason(b.getAttribute("data-ff-wait")); };
     });
     var sp = body.querySelector("#ffStartPickupBtn");
     if(sp) sp.onclick = function(){ ffStartPickup(); };
   }
+  if(kind === "fastfood-add"){
+    var ab = body.querySelector("#ffAddBackBtn");
+    if(ab) ab.onclick = function(){ openNavSheet("fastfood-pickup"); };
+    var search = body.querySelector("#ffAddSearch");
+    if(search) search.oninput = function(){
+      ffAddQuery = search.value;
+      var pos = search.selectionStart;
+      openNavSheet("fastfood-add");
+      var s2 = $("ffAddSearch");
+      if(s2){ s2.focus(); try{ s2.setSelectionRange(pos, pos); }catch(e){} }
+    };
+    body.querySelectorAll("[data-ff-add]").forEach(function(b){
+      b.onclick = function(){ ffAddItem(b.getAttribute("data-ff-add")); };
+    });
+  }
   if(kind === "fastfood-steps"){
+    var bk = body.querySelector("#ffStepsBackBtn");
+    if(bk) bk.onclick = function(){ openNavSheet("fastfood-pickup"); };
     var sr = body.querySelector("#ffScanReceiptBtn");
     if(sr) sr.onclick = function(){ openShopperPhoto("ff-receipt"); };
     body.querySelectorAll("[data-ff-verify]").forEach(function(b){
-      b.onclick = function(){ ffToggleVerify(+b.getAttribute("data-ff-verify")); };
+      b.onclick = function(){ ffToggleVerify(b.getAttribute("data-ff-verify")); };
     });
     var sb = body.querySelector("#ffSealedBtn");
     if(sb) sb.onclick = function(){ ffSealBag(); };
@@ -32696,21 +32814,32 @@ function sheetFastFoodPickupHTML(){
   var storeKey = pickupKeyFor(o);
   var phone = (PICKUP_STORES[storeKey] && PICKUP_STORES[storeKey].phone) || null;
   var tel = phone ? telHref(phone) : null;
-  var items = o.items || [];
+  var entries = ffEffectiveItems(o);
+  var active = entries.filter(function(e){ return !e.removed; });
   var h = '<div class="sheetTitle"><span>Pickup — ' + esc(st.short || st.name) + '</span><button type="button" id="sheetClose">Done</button></div>';
   h += '<p style="font-size:20px;font-weight:800;margin:4px 0">Pick up by <span id="ffPickupBy">' + esc(ffPickupByTime(o)) + '</span></p>';
   h += '<p style="margin:0 0 4px"><b>Order for ' + esc(ffShortCustomerName(o)) + '</b></p>';
-  h += '<p class="muted" style="margin:0 0 8px">Order Includes: ' + esc(ffOrderSummary(o)) + '</p>';
-  h += '<button type="button" class="sheetRow" id="ffItemsToggle" data-ff-count="' + items.length + '">' + items.length + ' item' + (items.length === 1 ? "" : "s") + ' ▴</button>';
+  /* v83: Add item rides on the Order Includes line (absolute, right) so
+     no existing button moves when it appears (alignment rule). */
+  h += '<p class="muted ffAddWrap" style="margin:0 0 8px">Order Includes: ' + esc(ffOrderSummary(o)) + '<button type="button" id="ffAddItemBtn">＋ Add item</button></p>';
+  h += '<button type="button" class="sheetRow" id="ffItemsToggle" data-ff-count="' + active.length + '">' + active.length + ' item' + (active.length === 1 ? "" : "s") + ' ▴</button>';
   h += '<div id="ffItemsList">';
-  items.forEach(function(it, i){
+  entries.forEach(function(e){
+    var it = e.it;
     var cust = (it.custom && it.custom.length) ? it.custom.join(", ") : "";
-    var rep = (o.ffReports || {})[i];
-    h += '<div class="shopItem"><div class="grow"><b>' + esc(it.name) + '</b> ×' + (+it.qty || 1)
+    var rep = e.origIdx != null ? (o.ffReports || {})[e.origIdx] : null;
+    var strike = e.removed ? ' style="text-decoration:line-through"' : '';
+    h += '<div class="shopItem ffItemRow' + (e.removed ? ' ffRemoved' : '') + '"><div class="grow"><b' + strike + '>' + esc(it.name) + '</b> ×' + (+it.qty || 1)
+      + (e.addId ? ' <span class="badge green">Added by Nick</span> <span class="muted small">' + money(+it.price || 0) + '</span>' : '')
+      + (e.removed ? ' <span class="badge red">Removed</span>' : '')
       + (cust ? '<div class="muted small">' + esc(cust) + '</div>' : '')
       + (it.note ? '<div class="muted small">Note: ' + esc(it.note) + '</div>' : '')
       + (rep ? '<div class="ok small">✓ Reported: ' + esc(rep.kind) + '</div>' : '')
-      + '</div><button type="button" class="secondary small" data-ff-report="' + i + '" aria-label="Report an issue with ' + esc(it.name) + '">•••</button></div>';
+      + '</div><div class="ffItemBtns">'
+      + (e.removed ? '' : '<button type="button" class="secondary small" data-ff-remove="' + esc(e.key) + '" aria-label="Remove ' + esc(it.name) + '">Remove</button>')
+      + '</div>'
+      + (e.origIdx != null && !e.removed ? '<button type="button" class="secondary small" data-ff-report="' + e.origIdx + '" aria-label="Report an issue with ' + esc(it.name) + '">•••</button>' : '')
+      + '</div>';
   });
   h += '</div>';
   h += '<p style="margin:10px 0 2px"><b>Walk into store</b></p><p class="muted small" style="margin:0 0 8px">Enter the store and pick up the order.</p>';
@@ -32730,22 +32859,34 @@ function sheetFastFoodPickupHTML(){
 function sheetFastFoodStepsHTML(){
   var o = shopperOrder();
   if(!o) return '<div class="sheetTitle"><span>Pickup steps</span><button type="button" id="sheetClose">Done</button></div><p class="muted">No active order.</p>';
-  var items = o.items || [];
+  var active = ffActiveItems(o);
   var v = o.ffVerified || {};
-  var h = '<div class="sheetTitle"><span>Pickup steps</span><button type="button" id="sheetClose">Done</button></div>';
+  /* v83 (nick): Back sits between the title and Done — Done keeps its
+     exact right-edge rect (space-between), nothing else moves. */
+  var h = '<div class="sheetTitle"><span>Pickup steps</span><button type="button" id="ffStepsBackBtn">Back</button><button type="button" id="sheetClose">Done</button></div>';
   h += '<p style="font-size:18px;font-weight:800;margin:6px 0 2px">1. Scan receipt</p><p class="muted small" style="margin:0 0 6px">Scan the order details by focusing on the customer name.</p>';
   h += '<button type="button" class="sheetRow danger" id="ffScanReceiptBtn">📷 Scan receipt</button>';
   if(o.ffReceiptPhotoDataUrl) h += '<p class="ok">✓ Receipt photo saved — it will show on the customer\'s order page.</p>';
   h += '<p style="font-size:18px;font-weight:800;margin:12px 0 2px">2. Verify items</p><p class="muted small" style="margin:0 0 6px">Verify the items you can see. If the bag is sealed, report it can\'t be verified.</p>';
-  items.forEach(function(it, i){
-    var st = v[i];
+  active.forEach(function(e){
+    var it = e.it, st = v[e.key];
     h += '<div class="shopItem"><div class="grow"><b>' + esc(it.name) + '</b> ×' + (+it.qty || 1)
+      + (e.addId ? ' <span class="badge green">Added by Nick</span>' : '')
       + (st === "verified" ? ' <span class="badge green">✓ Verified</span>' : st === "sealed" ? ' <span class="badge">Sealed — can\'t verify</span>' : '')
-      + '</div><button type="button" class="secondary small" data-ff-verify="' + i + '">' + (st === "verified" ? "✓ Verified" : "Verify") + '</button></div>';
+      + '</div><button type="button" class="secondary small" data-ff-verify="' + esc(e.key) + '">' + (st === "verified" ? "✓ Verified" : "Verify") + '</button></div>';
   });
   h += '<button type="button" class="sheetRow" id="ffSealedBtn">Bag is sealed — can\'t verify</button>';
-  if(ffPickupComplete(o)) h += '<button type="button" class="sheetRow danger" id="ffToDeliveryBtn">Go to delivery</button>';
-  else h += '<p class="muted small">Scan the receipt and verify every item to continue to delivery.</p>';
+  /* v83 (nick): the way forward is always on screen as Next step. It
+     stays gated on receipt + every active item verified/sealed; until
+     then it is disabled and the hint says what is left. */
+  if(ffPickupComplete(o)) h += '<button type="button" class="sheetRow danger" id="ffToDeliveryBtn">Next step — Go to delivery</button>';
+  /* Disabled Next step occupies exactly the old hint paragraph's
+     footprint (46px + 8/9px margins = 63px) so no existing button
+     moves when it appears (alignment rule, verified vs v82 rects). */
+  /* Disabled Next step overlays the old hint paragraph's exact
+     footprint (41px wrapper) and extends 5px into the sheet's bottom
+     padding, so no existing button moves (alignment rule vs v82). */
+  else h += '<div style="position:relative;height:28px;margin:13px 0 0"><button type="button" class="sheetRow danger" id="ffToDeliveryBtn" disabled style="opacity:.45;position:absolute;left:0;right:0;top:0;height:46px;margin:0;padding-top:2px;padding-bottom:2px;line-height:1.15">Next step — Go to delivery<span style="display:block;font-size:11px;font-weight:400">' + (!o.ffReceiptPhotoDataUrl ? "Scan the receipt, then verify every item (or report the bag sealed)." : "Verify every item (or report the bag sealed).") + '</span></button></div>';
   return h;
 }
 function sheetFastFoodReportHTML(){
