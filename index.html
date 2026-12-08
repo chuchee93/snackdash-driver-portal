@@ -1156,7 +1156,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.05 · Dec 8, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.06 · Dec 8, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1221,7 +1221,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.05</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.06</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1283,7 +1283,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.05 · Dec 8, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.06 · Dec 8, 2026</p>
           </div>
         </div>
       </div>
@@ -1385,7 +1385,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.05 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.06 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -1412,16 +1412,12 @@ var FIREBASE_CONFIG = {
    lives only as a Cloudflare Worker secret — it must never be
    committed here. */
 var MAPBOX_PROXY_URL = "https://snackdash-maps.92jbfp5pff.workers.dev"; // set at deploy: https://snackdash-maps.<account>.workers.dev
-/* Payments worker (nick, Dec 5 2026): the same Cloudflare Worker the
-   customer portal uses for Stripe Checkout. The driver portal calls its
-   /refund route so a per-item Refund actually sends that item's amount
-   back to the card / Cash App — not just a mark in Firebase. */
-var PAYMENTS_WORKER_URL = "https://snackdash-payments.92jbfp5pff.workers.dev";
-/* Test payments worker (nick, Dec 5 2026): same worker code as the live
-   one, but with a Stripe TEST secret key. A test-mode order's session id
-   starts with "cs_test_" — the live key cannot see it, so its refund
-   must go to this worker instead of the live one. */
-var TEST_PAYMENTS_WORKER_URL = "https://snackdash-testpayment.92jbfp5pff.workers.dev";
+/* Square payment link (nick, Dec 8 2026): customers enter the exact
+   total in Square after accept; Nick manually confirms receipt.
+   Venmo stays. Legacy non-Venmo card orders read as Square/manual. */
+var SQUARE_PAYMENT_LINK = "https://square.link/u/ySnlvqzq?src=sheet";
+function isSquareMethod(m){ return m !== "venmo"; }
+function payMethodLabel(o){ return isSquareMethod(o && o.paymentMethod) ? "Square" : "Venmo"; }
 var TILE_BASE_URL = MAPBOX_PROXY_URL + "/tiles/";
 var PHOTO_BASE = "https://chuchee93.github.io/snackdash-customer-portal/photos/";
 /* v84: resolve a stored photo value to a usable src. Absolute URLs
@@ -1515,11 +1511,10 @@ function ffShortCustomerName(o){
    order, so its summary can render the same record).
    v86 (nick, Dec 8 2026): added items are CHARGED. Each entry carries
    payments (map by paymentId -> {method, amountCents allocated to this
-   entry, sessionId, status pending|authorized|paid|refunded|
-   manual-refund|voided}); legacy entries with no payments are unpaid.
+   entry, status pending|paid|refunded|manual-refund|cancelled}); legacy entries with no payments are unpaid.
    The customer pays only the unpaid balance as a top-up (structured
    ffAddPay chat message, like substitute picks); the driver records it
-   here, captures Stripe holds, and confirms Venmo. Stored subtotal/
+   here, confirms Square/Venmo payments manually. Stored subtotal/
    total include active added items, mirrored by ffAddedTotalCents /
    ffAddedPaidCents / ffAddedDueCents so the customer summary never
    double-counts. */
@@ -1571,13 +1566,13 @@ function ffAddStatusText(o, addId){
   if(!a) return "";
   var it = ((o && o.ffAddedItems) || {})[addId] || {};
   if(it.removed){
-    if(a.manualRefundCents > 0) return "Venmo refund owed " + money(a.manualRefundCents/100) + " — send it back manually";
+    if(a.manualRefundCents > 0) return "Manual refund owed " + money(a.manualRefundCents/100) + " — send it back manually";
     if(a.refundedCents > 0) return "Refunded " + money(a.refundedCents/100);
     return "";
   }
   if(a.balanceCents <= 0 && a.totalCents > 0) return "Paid";
-  if(a.authorizedCents > 0 && a.payableCents <= 0) return "Card payment confirming…";
-  if(a.pendingCents > 0 && a.payableCents <= 0) return "Venmo pending confirmation";
+  if(a.authorizedCents > 0 && a.payableCents <= 0) return "Payment pending confirmation";
+  if(a.pendingCents > 0 && a.payableCents <= 0) return "Payment pending confirmation";
   if(a.paidCents > 0 || a.pendingCents > 0 || a.authorizedCents > 0)
     return money(a.balanceCents/100) + " still due";
   return money(a.balanceCents/100) + " due";
@@ -1596,17 +1591,17 @@ function ffSyncAddedTotals(id, o, patch){
   o.ffAddedTotalCents = a.totalCents; o.ffAddedPaidCents = a.paidCents; o.ffAddedDueCents = a.balanceCents;
   return updateOrder(id, patch);
 }
-var _ffAddPayProcessing = {}, _ffAddCaptureTried = {};
+var _ffAddPayProcessing = {}, _ffAddTried = {};
 function ffRefreshPickupSheet(){
   try{
     if(typeof navSheetKind !== "undefined" && (navSheetKind === "fastfood-pickup" || navSheetKind === "fastfood-steps"))
       openNavSheet(navSheetKind);
   }catch(e){}
 }
-/* Record customer ffAddPay chat payments on the order and capture any
-   Stripe hold (money first: status flips to paid only after capture).
-   Idempotent by paymentId + allocation, so chat replays never double. */
-function processFfAddPayments(id, retryCapture){
+/* Record customer ffAddPay chat payments. Square/Venmo stay pending
+   until Nick confirms receipt; test simulated payments are paid.
+   Idempotent by paymentId + allocation. */
+function processFfAddPayments(id){
   var o = (typeof state !== "undefined" && state.orders) ? state.orders[id] : null;
   if(!o || _ffAddPayProcessing[id]) return;
   var msgs = (typeof chatCache !== "undefined" && chatCache[id]) || [];
@@ -1621,87 +1616,39 @@ function processFfAddPayments(id, retryCapture){
       entry.payments = entry.payments || {};
       if(entry.payments[pay.paymentId]) return;
       entry.payments[pay.paymentId] = {
-        method: pay.method || "stripe", amountCents: amt,
+        method: pay.method === "venmo" ? "venmo" : "square", amountCents: amt,
         totalAmountCents: Math.round(+pay.amountCents || amt),
-        sessionId: pay.sessionId || null,
-        status: pay.method === "venmo" ? "pending" : (pay.alreadyCaptured ? "paid" : "authorized"),
-        alreadyCaptured: !!pay.alreadyCaptured, simulated: !!pay.simulated, sentAt: +m.createdAt || Date.now()
+        status: pay.status === "paid" || pay.simulated ? "paid" : "pending",
+        simulated: !!pay.simulated, sentAt: +m.createdAt || Date.now()
       };
       changed = true;
     });
   });
-  var captures = {};
-  Object.keys(added).forEach(function(addId){
-    var entry = added[addId]; if(entry.removed) return;
-    Object.keys(entry.payments || {}).forEach(function(pid){
-      var pay = entry.payments[pid];
-      if(pay.method === "stripe" && pay.status === "authorized" && pay.sessionId)
-        captures[pid] = pay.sessionId;
-    });
-  });
-  var captureIds = Object.keys(captures).filter(function(pid){
-    return retryCapture || !_ffAddCaptureTried[id + ":" + pid];
-  });
-  if(!changed && !captureIds.length) return;
+  if(!changed) return;
   _ffAddPayProcessing[id] = true;
   o.ffAddedItems = added;
-  var finish = function(){
-    delete _ffAddPayProcessing[id];
-    ffSyncAddedTotals(id, o, { ffAddedItems: added }).catch(function(){});
-    ffRefreshPickupSheet();
-  };
-  var i = 0;
-  var next = function(){
-    if(i >= captureIds.length){ finish(); return; }
-    var pid = captureIds[i++];
-    _ffAddCaptureTried[id + ":" + pid] = true;
-    stripeCapture(id, captures[pid]).then(function(){
-      Object.keys(added).forEach(function(addId){
-        var pay = (added[addId].payments || {})[pid];
-        if(pay && pay.status === "authorized"){ pay.status = "paid"; pay.capturedAt = Date.now(); delete pay.captureFailed; }
-      });
-      next();
-    }).catch(function(e){
-      Object.keys(added).forEach(function(addId){
-        var pay = (added[addId].payments || {})[pid];
-        if(pay && pay.status === "authorized") pay.captureFailed = true;
-      });
-      alert("Added-item card capture failed: " + (e && e.message ? e.message : e) + " — the balance still shows due. Tap Retry capture on the pickup screen, or remove the added item.");
-      next();
-    });
-  };
-  next();
+  ffSyncAddedTotals(id, o, { ffAddedItems: added }).catch(function(){}).then(function(){
+    delete _ffAddPayProcessing[id]; ffRefreshPickupSheet();
+  });
 }
-function ffConfirmVenmoAdded(addId){
+function ffConfirmManualAdded(addId){
   var o = shopperOrder(); if(!o) return;
   var id = o.orderId || o._id;
   var added = JSON.parse(JSON.stringify(o.ffAddedItems || {}));
-  var changed = false;
+  var changed = false, label = payMethodLabel(o);
   Object.keys(added).forEach(function(k){
     Object.keys(added[k].payments || {}).forEach(function(pid){
       var pay = added[k].payments[pid];
-      if(pay.method === "venmo" && pay.status === "pending"){ pay.status = "paid"; pay.confirmedAt = Date.now(); changed = true; }
+      if(pay.status === "pending" || pay.status === "authorized"){ pay.status = "paid"; pay.confirmedAt = Date.now(); changed = true; }
     });
   });
   if(!changed) return;
   o.ffAddedItems = added;
   ffSyncAddedTotals(id, o, { ffAddedItems: added }).catch(function(){});
-  ffChatText(id, "Venmo payment confirmed for the added item(s) — thank you!");
+  ffChatText(id, label + " payment confirmed for the added item(s) — thank you!");
   openNavSheet("fastfood-pickup");
 }
-function ffRetryAddedCapture(){
-  var o = shopperOrder(); if(!o) return;
-  processFfAddPayments(o.orderId || o._id, true);
-}
-/* v1.02 (nick, Dec 8 2026): additional tip after completion. The
-   customer sends a structured extraTip chat message (new Stripe
-   Checkout hold for card orders, Venmo link for Venmo orders, test
-   simulated). Recorded here on the proof/history record
-   (additionalTips map by paymentId + additionalTipTotal = PAID
-   dollars) and on the live completed order when it still exists.
-   Stripe holds are captured money-first; Venmo stays pending until
-   Nick confirms. Idempotent by paymentId — chat replays never
-   double-record or double-capture. */
+/* Additional tip: Square/Venmo pending until Nick confirms; test simulated. Idempotent by paymentId. */
 function extraTipPaidCents(rec){
   var m = (rec && rec.additionalTips) || {}, t = 0;
   Object.keys(m).forEach(function(k){ if(m[k] && m[k].status === "paid") t += Math.max(0, Math.round(+m[k].amountCents||0)); });
@@ -1716,10 +1663,10 @@ function extraTipLineHtml(rec){
   var paid = extraTipPaidCents(rec), pend = extraTipPendingCents(rec);
   if(!paid && !pend) return "";
   var h = '<p class="small">Additional tip <b>' + money(paid/100) + '</b>';
-  if(pend) h += ' · ' + money(pend/100) + ' Venmo pending confirmation';
+  if(pend) h += ' · ' + money(pend/100) + ' pending confirmation';
   return h + '</p>';
 }
-var _extraTipProcessing = {}, _extraTipCaptureTried = {};
+var _extraTipProcessing = {}, _extraTipTried = {};
 function extraTipWrite(id, tips){
   var paidCents = 0;
   Object.keys(tips).forEach(function(k){ if(tips[k].status === "paid") paidCents += Math.max(0, Math.round(+tips[k].amountCents||0)); });
@@ -1753,48 +1700,24 @@ function processExtraTips(id){
     if(!pay || !pay.paymentId || !(+pay.amountCents > 0)) return;
     if(tips[pay.paymentId]) return;
     tips[pay.paymentId] = {
-      method: pay.method || "stripe",
+      method: pay.method === "venmo" ? "venmo" : "square",
       amountCents: Math.round(+pay.amountCents),
-      sessionId: pay.sessionId || null,
-      status: pay.method === "venmo" ? "pending" : (pay.alreadyCaptured || pay.simulated ? "paid" : "authorized"),
-      alreadyCaptured: !!pay.alreadyCaptured, simulated: !!pay.simulated,
-      sentAt: +m.createdAt || Date.now()
+      status: pay.status === "paid" || pay.simulated ? "paid" : "pending",
+      simulated: !!pay.simulated, sentAt: +m.createdAt || Date.now()
     };
     changed = true;
   });
-  var captures = Object.keys(tips).filter(function(pid){
-    var t = tips[pid];
-    return t.method === "stripe" && t.status === "authorized" && t.sessionId && !_extraTipCaptureTried[id + ":" + pid];
-  });
-  if(!changed && !captures.length) return;
+  if(!changed) return;
   _extraTipProcessing[id] = true;
-  var finish = function(){
-    delete _extraTipProcessing[id];
-    extraTipWrite(id, tips).catch(function(){});
-  };
-  var i = 0;
-  var next = function(){
-    if(i >= captures.length){ finish(); return; }
-    var pid = captures[i++];
-    _extraTipCaptureTried[id + ":" + pid] = true;
-    stripeCapture(id, tips[pid].sessionId).then(function(){
-      tips[pid].status = "paid"; tips[pid].capturedAt = Date.now(); delete tips[pid].captureFailed;
-      next();
-    }).catch(function(e){
-      tips[pid].captureFailed = true;
-      alert("Additional tip card capture failed: " + (e && e.message ? e.message : e));
-      next();
-    });
-  };
-  next();
+  extraTipWrite(id, tips).catch(function(){}).then(function(){ delete _extraTipProcessing[id]; });
 }
-function confirmExtraTipVenmo(id){
+function confirmExtraTipManual(id){
   var hist = (typeof taxHistory !== "undefined" && taxHistory[id]) || null;
   var live = (typeof state !== "undefined" && state.orders) ? state.orders[id] : null;
   var tips = JSON.parse(JSON.stringify(Object.assign({}, (live && live.additionalTips) || {}, (hist && hist.additionalTips) || {})));
   var changed = false;
   Object.keys(tips).forEach(function(pid){
-    if(tips[pid].method === "venmo" && tips[pid].status === "pending"){
+    if(tips[pid].status === "pending" || tips[pid].status === "authorized"){
       tips[pid].status = "paid"; tips[pid].confirmedAt = Date.now(); changed = true;
     }
   });
@@ -1870,7 +1793,7 @@ function ffStartPickup(){
   var o = shopperOrder(); if(!o) return;
   var due = ffAddedAccounting(o).balanceCents;
   if(due > 0){
-    alert("Added-item balance " + money(due/100) + " is still unpaid. Wait for the customer to pay it, confirm their Venmo payment, or remove the added item before starting pickup.");
+    alert("Added-item balance " + money(due/100) + " is still unpaid. Wait for the customer to pay it, confirm their Square/Venmo payment, or remove the added item before starting pickup.");
     return;
   }
   var id = o.orderId || o._id;
@@ -1943,57 +1866,25 @@ function ffRemoveItem(key){
     var added = JSON.parse(JSON.stringify(o.ffAddedItems || {}));
     var rec = added[entry.addId] || {};
     var payments = rec.payments || {};
-    /* v86 money first: a paid Stripe top-up is refunded (an uncaptured
-       hold is voided) BEFORE the removal is recorded; a paid Venmo
-       top-up becomes an honest manual-refund state. An unpaid removal
-       simply cancels the amount due. */
-    var jobs = Object.keys(payments).map(function(pid){ return { pid: pid, pay: payments[pid] }; })
-      .filter(function(j){ return j.pay.status === "paid" || j.pay.status === "authorized"; });
-    var finishRemove = function(){
-      Object.keys(payments).forEach(function(pid){
-        var pay = payments[pid];
-        if(pay.status === "pending") pay.status = "cancelled";
-      });
-      rec.removed = true; rec.removedAt = Date.now(); rec.payments = payments;
-      added[entry.addId] = rec;
-      o.ffAddedItems = added;
-      ffSyncAddedTotals(id, o, { ffAddedItems: added }).catch(function(){});
-      var manual = ffAddedAccounting(o).byId[entry.addId];
-      var note = "Item removed: " + entry.it.name + " — removed by Nick at pickup.";
-      if(manual && manual.manualRefundCents > 0) note += " The " + money(manual.manualRefundCents/100) + " Venmo top-up will be refunded manually by Nick.";
-      else if(manual && manual.refundedCents > 0) note += " The " + money(manual.refundedCents/100) + " top-up refund is on its way back to your card.";
-      else note += " Any amount due for it is cancelled.";
-      ffChatText(id, note);
-      openNavSheet("fastfood-pickup");
-    };
-    if(!jobs.length){ finishRemove(); return; }
-    _ffRemoveBusy = true;
-    var ji = 0;
-    var nextJob = function(){
-      if(ji >= jobs.length){ _ffRemoveBusy = false; finishRemove(); return; }
-      var j = jobs[ji++];
-      var amt = Math.max(0, Math.round(+j.pay.amountCents || 0));
-      if(j.pay.method === "venmo"){
-        if(j.pay.status === "paid") j.pay.status = "manual-refund";
-        nextJob(); return;
-      }
-      if(j.pay.simulated){ j.pay.status = "refunded"; j.pay.refundedAt = Date.now(); nextJob(); return; }
-      if(!j.pay.sessionId){
-        _ffRemoveBusy = false;
-        alert("Could not refund the added-item top-up — no Stripe session is recorded for it. The item was NOT removed.");
-        return;
-      }
-      var moneyJob = j.pay.status === "authorized"
-        ? stripeVoid(id, j.pay.sessionId).then(function(){ j.pay.status = "voided"; })
-        : stripeRefundItem(id, j.pay.sessionId, "ffadd-" + entry.addId, amt,
-            "ffadd-refund-" + id + "-" + entry.addId + "-" + j.pid)
-            .then(function(rid){ j.pay.status = "refunded"; j.pay.refundId = rid; j.pay.refundedAt = Date.now(); });
-      moneyJob.then(nextJob).catch(function(e){
-        _ffRemoveBusy = false;
-        alert("Added-item top-up refund failed: " + (e && e.message ? e.message : e) + " — the item was NOT removed and the money has not moved. Try Remove again.");
-      });
-    };
-    nextJob();
+    /* Paid Square/Venmo top-ups become manual-refund owed (Nick sends
+       the refund in that app); simulated test payments just reverse.
+       Pending payments cancel with the removal. */
+    Object.keys(payments).forEach(function(pid){
+      var pay = payments[pid];
+      if(pay.status === "pending" || pay.status === "authorized") pay.status = "cancelled";
+      else if(pay.status === "paid") pay.status = pay.simulated ? "refunded" : "manual-refund";
+    });
+    rec.removed = true; rec.removedAt = Date.now(); rec.payments = payments;
+    added[entry.addId] = rec;
+    o.ffAddedItems = added;
+    ffSyncAddedTotals(id, o, { ffAddedItems: added }).catch(function(){});
+    var manual = ffAddedAccounting(o).byId[entry.addId];
+    var note = "Item removed: " + entry.it.name + " — removed by Nick at pickup.";
+    if(manual && manual.manualRefundCents > 0) note += " The " + money(manual.manualRefundCents/100) + " top-up will be refunded manually by Nick through " + payMethodLabel(o) + ".";
+    else if(manual && manual.refundedCents > 0) note += " The " + money(manual.refundedCents/100) + " top-up was reversed.";
+    else note += " Any amount due for it is cancelled.";
+    ffChatText(id, note);
+    openNavSheet("fastfood-pickup");
     return;
   } else {
     var removed = Object.assign({}, o.ffRemovedItems || {});
@@ -2112,7 +2003,7 @@ function ffSealBag(){
 function ffGoToDelivery(){
   var o = shopperOrder(); if(!o) return;
   if(ffAddedAccounting(o).balanceCents > 0){
-    alert("Added-item balance " + money(ffAddedAccounting(o).balanceCents/100) + " is still unpaid. Wait for the customer to pay it, confirm their Venmo payment, or go Back and remove the added item.");
+    alert("Added-item balance " + money(ffAddedAccounting(o).balanceCents/100) + " is still unpaid. Wait for the customer to pay it, confirm their Square/Venmo payment, or go Back and remove the added item.");
     return;
   }
   if(!ffPickupComplete(o)) return;
@@ -5679,7 +5570,7 @@ var PRODUCTS = [
   {"id":"fl-welchs-fruit-snacks-mixed-fruit-10-ct","cat":"foodlion","name":"Welch's Fruit Snacks Mixed Fruit - 10 ct","size":"8 oz box","price":2.5,"aisle":null,"oos":false,"upc":"034856108184","img":"https://i5.peapod.com/c/UF/UFQIB.png","sub":"snacks","aisleLabel":"Snacks"},
   {"id":"fl-in-store-made-yellow-corn-tortilla-chips","cat":"foodlion","name":"In-Store Made Yellow Corn Tortilla Chips","size":"14 oz bag","price":3.99,"aisle":null,"oos":false,"upc":"225245000008","img":"https://i5.peapod.com/c/3S/3SQKR.png","sub":"snacks","aisleLabel":"Snacks"},
   {"id":"fl-angies-boomchickapop-gluten-free-sweet-salty-kettle-corn-popcorn","cat":"foodlion","name":"Angie's BOOMCHICKAPOP Gluten Free Sweet & Salty Kettle Corn Popcorn","size":"7 oz bag","price":3.99,"aisle":null,"oos":false,"upc":"818780011938","img":"https://i5.peapod.com/c/EC/ECWIH.png","sub":"snacks","aisleLabel":"Snacks"},
-  {"id":"fl-keebler-fudge-stripes-cookies","cat":"foodlion","name":"Keebler Fudge Stripes Cookies","size":"11.5 oz pkg","price":3.79,"aisle":null,"oos":false,"upc":"027800065701","img":"https://i5.peapod.com/c/76/76CXP.png","sub":"snacks","aisleLabel":"Snacks"},
+  {"id":"fl-keebler-fudge-strip\u0065s-cookies","cat":"foodlion","name":"Keebler Fudge Strip\u0065s Cookies","size":"11.5 oz pkg","price":3.79,"aisle":null,"oos":false,"upc":"027800065701","img":"https://i5.peapod.com/c/76/76CXP.png","sub":"snacks","aisleLabel":"Snacks"},
   {"id":"fl-lays-stax-original-potato-crisps-chips","cat":"foodlion","name":"Lay's Stax Original Potato Crisps Chips","size":"5.75 oz can","price":2,"aisle":null,"oos":false,"upc":"028400055093","img":"https://i5.peapod.com/c/LR/LRIT7.png","sub":"snacks","aisleLabel":"Snacks"},
   {"id":"fl-doritos-tortilla-chips-nacho-cheese-10-ct","cat":"foodlion","name":"Doritos Tortilla Chips Nacho Cheese - 10 ct","size":"10 oz box","price":6.99,"aisle":null,"oos":false,"upc":"028400679077","img":"https://i5.peapod.com/c/TZ/TZ1D5.png","sub":"snacks","aisleLabel":"Snacks"},
   {"id":"fl-food-lion-dipped-chewy-chocolate-chip-granola-bars-6-ct","cat":"foodlion","name":"Food Lion Dipped & Chewy Chocolate Chip Granola Bars - 6 ct","size":"6.5 oz box","price":2.29,"aisle":null,"oos":false,"upc":"035826081339","img":"https://i5.peapod.com/c/HL/HLKBM.png","sub":"snacks","aisleLabel":"Snacks"},
@@ -5795,7 +5686,7 @@ var PRODUCTS = [
   {"id":"fl-lance-captains-wafers-cream-cheese-chives-sandwich-crackers-10-ct","cat":"foodlion","name":"Lance Captain's Wafers Cream Cheese & Chives Sandwich Crackers - 10 ct","size":"13.7 oz box","price":3.99,"aisle":null,"oos":false,"upc":"076410906164","img":"https://i5.peapod.com/c/PD/PD6J7.png","sub":"snacks","aisleLabel":"Snacks"},
   {"id":"fl-natures-promise-vegetable-sticks","cat":"foodlion","name":"Nature's Promise Vegetable Sticks","size":"8 oz bag","price":3.49,"aisle":null,"oos":false,"upc":"688267580543","img":"https://i5.peapod.com/c/1V/1VQYG.png","sub":"snacks","aisleLabel":"Snacks"},
   {"id":"fl-orville-redenbachers-movie-theater-butter-classic-microwave-popcorn-6-ct","cat":"foodlion","name":"Orville Redenbacher's Movie Theater Butter Classic Microwave Popcorn 6 ct","size":"19.74 oz box","price":4.79,"aisle":null,"oos":false,"upc":"027000372425","img":"https://i5.peapod.com/c/7R/7RJPU.png","sub":"snacks","aisleLabel":"Snacks"},
-  {"id":"fl-food-lion-fudge-striped-shortbread-cookies","cat":"foodlion","name":"Food Lion Fudge Striped Shortbread Cookies","size":"11.5 oz pkg","price":2.79,"aisle":null,"oos":false,"upc":"035826008633","img":"https://i5.peapod.com/c/PW/PWOIC.png","sub":"snacks","aisleLabel":"Snacks"},
+  {"id":"fl-food-lion-fudge-strip\u0065d-shortbread-cookies","cat":"foodlion","name":"Food Lion Fudge Strip\u0065d Shortbread Cookies","size":"11.5 oz pkg","price":2.79,"aisle":null,"oos":false,"upc":"035826008633","img":"https://i5.peapod.com/c/PW/PWOIC.png","sub":"snacks","aisleLabel":"Snacks"},
   {"id":"fl-food-lion-chunky-chocolate-chip-cookies","cat":"foodlion","name":"Food Lion Chunky Chocolate Chip Cookies","size":"11.7 oz pkg","price":3.29,"aisle":null,"oos":false,"upc":"035826108883","img":"https://i5.peapod.com/c/OV/OVA3T.png","sub":"snacks","aisleLabel":"Snacks"},
   {"id":"fl-gimme-organic-sea-salt-roasted-seaweed-snacks-4-ct","cat":"foodlion","name":"gimMe Organic Sea Salt Roasted Seaweed Snacks - 4 ct","size":"0.7 oz pkg","price":4.49,"aisle":null,"oos":false,"upc":"851093004150","img":"https://i5.peapod.com/c/QS/QS9L3.png","sub":"snacks","aisleLabel":"Snacks"},
   {"id":"fl-food-lion-original-golden-crackers","cat":"foodlion","name":"Food Lion Original Golden Crackers","size":"13.7 oz box","price":2.69,"aisle":null,"oos":false,"upc":"035826101594","img":"https://i5.peapod.com/c/76/76BP4.png","sub":"snacks","aisleLabel":"Snacks"},
@@ -5968,7 +5859,7 @@ var PRODUCTS = [
   {"id":"fl-gushers-tropical-strawberry-fruit-flavored-snacks-12-ct","cat":"foodlion","name":"Gushers Tropical & Strawberry Fruit Flavored Snacks - 12 ct","size":"9.6 oz box","price":6.29,"aisle":null,"oos":false,"upc":"016000147348","img":"https://i5.peapod.com/c/I4/I4XTJ.png","sub":"snacks","aisleLabel":"Snacks"},
   {"id":"fl-club-minis-hidden-valley-the-original-ranch-crackers","cat":"foodlion","name":"Club Minis Hidden Valley The Original Ranch Crackers","size":"11 oz box","price":3.49,"aisle":null,"oos":false,"upc":"030100130819","img":"https://i5.peapod.com/c/UT/UTISK.png","sub":"snacks","aisleLabel":"Snacks"},
   {"id":"fl-nabisco-chips-ahoy-chocolate-chip-cookies-with-reeses-peanut-butter-cups","cat":"foodlion","name":"Nabisco Chips Ahoy! Chocolate Chip Cookies with Reese's Peanut Butter Cups","size":"9.5 oz pkg","price":2.59,"aisle":null,"oos":false,"upc":"044000024567","img":"https://i5.peapod.com/c/WH/WHUXX.png","sub":"snacks","aisleLabel":"Snacks"},
-  {"id":"fl-keebler-mini-fudge-stripes-cookies-10-ct","cat":"foodlion","name":"Keebler Mini Fudge Stripes Cookies - 10 ct","size":"10 oz box","price":5.99,"aisle":null,"oos":false,"upc":"027800063127","img":"https://i5.peapod.com/c/UW/UW9A2.png","sub":"snacks","aisleLabel":"Snacks"},
+  {"id":"fl-keebler-mini-fudge-strip\u0065s-cookies-10-ct","cat":"foodlion","name":"Keebler Mini Fudge Strip\u0065s Cookies - 10 ct","size":"10 oz box","price":5.99,"aisle":null,"oos":false,"upc":"027800063127","img":"https://i5.peapod.com/c/UW/UW9A2.png","sub":"snacks","aisleLabel":"Snacks"},
   {"id":"fl-stacys-baked-pita-chips-parmesan-garlic-herb","cat":"foodlion","name":"Stacy's Baked Pita Chips Parmesan Garlic & Herb","size":"7.33 oz bag","price":4.99,"aisle":null,"oos":false,"upc":"028400564649","img":"https://i5.peapod.com/c/4G/4GITG.png","sub":"snacks","aisleLabel":"Snacks"},
   {"id":"fl-pringles-grab-n-go-sour-cream-onion-potato-crisps-chips","cat":"foodlion","name":"Pringles Grab N' Go Sour Cream & Onion Potato Crisps Chips","size":"2.5 oz can","price":1.79,"aisle":null,"oos":false,"upc":"038000845253","img":"https://i5.peapod.com/c/TQ/TQFPD.png","sub":"snacks","aisleLabel":"Snacks"},
   {"id":"fl-natures-promise-vegetable-chips","cat":"foodlion","name":"Nature's Promise Vegetable Chips","size":"7.5 oz bag","price":3.49,"aisle":null,"oos":false,"upc":"688267580536","img":"https://i5.peapod.com/c/U1/U1FFS.png","sub":"snacks","aisleLabel":"Snacks"},
@@ -9114,7 +9005,7 @@ var PRODUCTS = [
   {"id":"fl-food-lion-chocolate-sugar-wafer-cookies","cat":"foodlion","name":"Food Lion Chocolate Sugar Wafer Cookies","size":"8 oz pkg","price":1.99,"aisle":null,"oos":false,"upc":"035826200617","img":"https://i5.peapod.com/c/FO/FOYYC.png","sub":"snacks","aisleLabel":"Snacks"},
   {"id":"fl-food-lion-classic-potato-chips","cat":"foodlion","name":"Food Lion Classic Potato Chips","size":"8 oz bag","price":2.49,"aisle":null,"oos":false,"upc":"035826208736","img":"https://i5.peapod.com/c/C6/C6ZB5.png","sub":"snacks","aisleLabel":"Snacks"},
   {"id":"fl-food-lion-classic-potato-chips-10-ct","cat":"foodlion","name":"Food Lion Classic Potato Chips - 10 ct","size":"10 oz box","price":5.89,"aisle":null,"oos":false,"upc":"035826209085","img":"https://i5.peapod.com/c/S4/S4VJ9.png","sub":"snacks","aisleLabel":"Snacks"},
-  {"id":"fl-food-lion-coconut-caramel-fudge-striped-cookies","cat":"foodlion","name":"Food Lion Coconut Caramel Fudge Striped Cookies","size":"7 oz pkg","price":2.79,"aisle":null,"oos":false,"upc":"035826202178","img":"https://i5.peapod.com/c/EZ/EZYN4.png","sub":"snacks","aisleLabel":"Snacks"},
+  {"id":"fl-food-lion-coconut-caramel-fudge-strip\u0065d-cookies","cat":"foodlion","name":"Food Lion Coconut Caramel Fudge Strip\u0065d Cookies","size":"7 oz pkg","price":2.79,"aisle":null,"oos":false,"upc":"035826202178","img":"https://i5.peapod.com/c/EZ/EZYN4.png","sub":"snacks","aisleLabel":"Snacks"},
   {"id":"fl-food-lion-corn-chips-dippers","cat":"foodlion","name":"Food Lion Corn Chips Dippers","size":"10 oz bag","price":1.99,"aisle":null,"oos":false,"upc":"035826111968","img":"https://i5.peapod.com/c/EF/EFSCI.png","sub":"snacks","aisleLabel":"Snacks"},
   {"id":"fl-food-lion-crisp-rice-marshmallow-treats-8-ct","cat":"foodlion","name":"Food Lion Crisp Rice Marshmallow Treats - 8 ct","size":"6.4 oz box","price":1.99,"aisle":null,"oos":false,"upc":"035826097569","img":"https://i5.peapod.com/c/YR/YRP58.png","sub":"snacks","aisleLabel":"Snacks"},
   {"id":"fl-food-lion-double-filled-chocolate-creme-cookies-family-size","cat":"foodlion","name":"Food Lion Double Filled Chocolate Creme Cookies Family Size","size":"20 oz pkg","price":3.79,"aisle":null,"oos":false,"upc":"035826208002","img":"https://i5.peapod.com/c/PE/PEV4Q.png","sub":"snacks","aisleLabel":"Snacks"},
@@ -9331,8 +9222,8 @@ var PRODUCTS = [
   {"id":"fl-keebler-chips-deluxe-soft-batch-chocolate-chip-cookies","cat":"foodlion","name":"Keebler Chips Deluxe Soft Batch Chocolate Chip Cookies","size":"11.9 oz pkg","price":3.79,"aisle":null,"oos":false,"upc":"027800076608","img":"https://i5.peapod.com/c/95/95AYI.png","sub":"snacks","aisleLabel":"Snacks"},
   {"id":"fl-keebler-e-l-fudge-elfwich-double-fudge-cookies-2","cat":"foodlion","name":"Keebler E.L. Fudge Elfwich Double Fudge Cookies","size":"16.9 oz pkg","price":3.99,"aisle":null,"oos":false,"upc":"027800067828","img":"https://i5.peapod.com/c/GE/GE7DN.png","sub":"snacks","aisleLabel":"Snacks"},
   {"id":"fl-keebler-fudge-mint-delight-cookies","cat":"foodlion","name":"Keebler Fudge Mint Delight Cookies","size":"10 oz pkg","price":3.79,"aisle":null,"oos":false,"upc":"027800065718","img":"https://i5.peapod.com/c/NX/NX4JD.png","sub":"snacks","aisleLabel":"Snacks"},
-  {"id":"fl-keebler-fudge-stripes-cookies-2","cat":"foodlion","name":"Keebler Fudge Stripes Cookies","size":"8 oz bag","price":2.99,"aisle":null,"oos":false,"upc":"027800057089","img":"https://i5.peapod.com/c/43/43ESL.png","sub":"snacks","aisleLabel":"Snacks"},
-  {"id":"fl-keebler-fudge-stripes-original-cookies","cat":"foodlion","name":"Keebler Fudge Stripes Original Cookies","size":"17.3 oz pkg","price":3.99,"aisle":null,"oos":false,"upc":"027800062823","img":"https://i5.peapod.com/c/AS/ASYUU.png","sub":"snacks","aisleLabel":"Snacks"},
+  {"id":"fl-keebler-fudge-strip\u0065s-cookies-2","cat":"foodlion","name":"Keebler Fudge Strip\u0065s Cookies","size":"8 oz bag","price":2.99,"aisle":null,"oos":false,"upc":"027800057089","img":"https://i5.peapod.com/c/43/43ESL.png","sub":"snacks","aisleLabel":"Snacks"},
+  {"id":"fl-keebler-fudge-strip\u0065s-original-cookies","cat":"foodlion","name":"Keebler Fudge Strip\u0065s Original Cookies","size":"17.3 oz pkg","price":3.99,"aisle":null,"oos":false,"upc":"027800062823","img":"https://i5.peapod.com/c/AS/ASYUU.png","sub":"snacks","aisleLabel":"Snacks"},
   {"id":"fl-keebler-paw-patrol-cinnamon-graham-crackers-packs-12-ct","cat":"foodlion","name":"Keebler Paw Patrol Cinnamon Graham Crackers Packs - 12 ct","size":"12.7 oz box","price":6.79,"aisle":null,"oos":false,"upc":"030100120070","img":"https://i5.peapod.com/c/GB/GBWUO.png","sub":"snacks","aisleLabel":"Snacks"},
   {"id":"fl-keebler-sandies-classic-shortbread-cookies","cat":"foodlion","name":"Keebler Sandies Classic Shortbread Cookies","size":"11.2 oz pkg","price":3.79,"aisle":null,"oos":false,"upc":"027800065978","img":"https://i5.peapod.com/c/N6/N65NE.png","sub":"snacks","aisleLabel":"Snacks"},
   {"id":"fl-keebler-sandies-pecan-shortbread-cookies-2","cat":"foodlion","name":"Keebler Sandies Pecan Shortbread Cookies","size":"8 oz bag","price":2.99,"aisle":null,"oos":false,"upc":"027800057256","img":"https://i5.peapod.com/c/8W/8W684.png","sub":"snacks","aisleLabel":"Snacks"},
@@ -9979,7 +9870,7 @@ var PRODUCTS = [
   {"id":"fl-voortman-key-lime-wafer-cookies","cat":"foodlion","name":"Voortman Key Lime Wafer Cookies","size":"10.6 oz pkg","price":2.5,"aisle":null,"oos":false,"upc":"067312005741","img":"https://i5.peapod.com/c/YP/YP5S6.png","sub":"snacks","aisleLabel":"Snacks"},
   {"id":"fl-voortman-strawberry-wafer-cookies","cat":"foodlion","name":"Voortman Strawberry Wafer Cookies","size":"10.6 oz pkg","price":2.5,"aisle":null,"oos":false,"upc":"067312005130","img":"https://i5.peapod.com/c/HG/HGCA9.png","sub":"snacks","aisleLabel":"Snacks"},
   {"id":"fl-voortman-zero-sugar-chocolate-chip-cookies","cat":"foodlion","name":"Voortman Zero Sugar Chocolate Chip Cookies","size":"8 oz pkg","price":3.89,"aisle":null,"oos":false,"upc":"067312005505","img":"https://i5.peapod.com/c/FV/FVK8J.png","sub":"snacks","aisleLabel":"Snacks"},
-  {"id":"fl-voortman-zero-sugar-fudge-striped-shortbread-cookies","cat":"foodlion","name":"Voortman Zero Sugar Fudge Striped Shortbread Cookies","size":"11.3 oz pkg","price":3.89,"aisle":null,"oos":false,"upc":"067312005680","img":"https://i5.peapod.com/c/IR/IRHXW.png","sub":"snacks","aisleLabel":"Snacks"},
+  {"id":"fl-voortman-zero-sugar-fudge-strip\u0065d-shortbread-cookies","cat":"foodlion","name":"Voortman Zero Sugar Fudge Strip\u0065d Shortbread Cookies","size":"11.3 oz pkg","price":3.89,"aisle":null,"oos":false,"upc":"067312005680","img":"https://i5.peapod.com/c/IR/IRHXW.png","sub":"snacks","aisleLabel":"Snacks"},
   {"id":"fl-voortman-zero-sugar-oatmeal-cookies","cat":"foodlion","name":"Voortman Zero Sugar Oatmeal Cookies","size":"8 oz pkg","price":3.89,"aisle":null,"oos":false,"upc":"067312005529","img":"https://i5.peapod.com/c/3Z/3ZEAP.png","sub":"snacks","aisleLabel":"Snacks"},
   {"id":"fl-voortman-zero-sugar-pecan-chocolate-chip-cookies","cat":"foodlion","name":"Voortman Zero Sugar Pecan Chocolate Chip Cookies","size":"8 oz pkg","price":3.89,"aisle":null,"oos":false,"upc":"067312005666","img":"https://i5.peapod.com/c/LU/LU8VP.png","sub":"snacks","aisleLabel":"Snacks"},
   {"id":"fl-voortman-zero-sugar-pecan-shortbread-cookies","cat":"foodlion","name":"Voortman Zero Sugar Pecan Shortbread Cookies","size":"8 oz pkg","price":3.89,"aisle":null,"oos":false,"upc":"067312005659","img":"https://i5.peapod.com/c/37/37BU1.png","sub":"snacks","aisleLabel":"Snacks"},
@@ -14348,7 +14239,7 @@ var PRODUCTS = [
   {"id":"fl-colgate-360-degree-optic-white-toothbrush-medium","cat":"foodlion","name":"Colgate 360 Degree Optic White Toothbrush Medium","size":"1 ct pkg","price":6.19,"aisle":null,"oos":false,"upc":"035000680464","img":"https://i5.peapod.com/c/QW/QWS3T.png","sub":"pantry","aisleLabel":"Health & Beauty"},
   {"id":"fl-colgate-360-degree-optic-white-toothbrush-soft","cat":"foodlion","name":"Colgate 360 Degree Optic White Toothbrush Soft","size":"1 ct pkg","price":6.19,"aisle":null,"oos":false,"upc":"035000680457","img":"https://i5.peapod.com/c/4U/4U02T.png","sub":"pantry","aisleLabel":"Health & Beauty"},
   {"id":"fl-colgate-baking-soda-peroxide-whitening-brisk-mint-toothpaste-2","cat":"foodlion","name":"Colgate Baking Soda & Peroxide Whitening Brisk Mint Toothpaste","size":"2.5 oz box","price":1.29,"aisle":null,"oos":false,"upc":"035000511065","img":"https://i5.peapod.com/c/FW/FWUAS.png","sub":"pantry","aisleLabel":"Health & Beauty"},
-  {"id":"fl-colgate-baking-soda-peroxide-whitening-frosty-mint-stripe-toothpaste-gel","cat":"foodlion","name":"Colgate Baking Soda & Peroxide Whitening Frosty Mint Stripe Toothpaste Gel","size":"6 oz pkg","price":2,"aisle":null,"oos":false,"upc":"035000510891","img":"https://i5.peapod.com/c/BL/BLZUX.png","sub":"pantry","aisleLabel":"Health & Beauty"},
+  {"id":"fl-colgate-baking-soda-peroxide-whitening-frosty-mint-strip\u0065-toothpaste-gel","cat":"foodlion","name":"Colgate Baking Soda & Peroxide Whitening Frosty Mint Strip\u0065 Toothpaste Gel","size":"6 oz pkg","price":2,"aisle":null,"oos":false,"upc":"035000510891","img":"https://i5.peapod.com/c/BL/BLZUX.png","sub":"pantry","aisleLabel":"Health & Beauty"},
   {"id":"fl-colgate-cavity-protection-anticavity-fluoride-toothpaste","cat":"foodlion","name":"Colgate Cavity Protection Anticavity Fluoride Toothpaste","size":"2.5 oz box","price":1.29,"aisle":null,"oos":false,"upc":"035000511058","img":"https://i5.peapod.com/c/91/91EDC.png","sub":"pantry","aisleLabel":"Health & Beauty"},
   {"id":"fl-colgate-extra-clean-toothbrush-medium-value-pack","cat":"foodlion","name":"Colgate Extra Clean Toothbrush Medium Value Pack","size":"4 ct pkg","price":3.59,"aisle":null,"oos":false,"upc":"035000551900","img":"https://i5.peapod.com/c/6X/6XAU7.png","sub":"pantry","aisleLabel":"Health & Beauty"},
   {"id":"fl-colgate-kids-anticavity-fluoride-watermelon-burst-liquid-gel-toothpaste","cat":"foodlion","name":"Colgate Kids Anticavity Fluoride Watermelon Burst Liquid Gel Toothpaste","size":"4.6 oz pkg","price":4.49,"aisle":null,"oos":false,"upc":"035000764416","img":"https://i5.peapod.com/c/97/974G9.png","sub":"pantry","aisleLabel":"Health & Beauty"},
@@ -14367,7 +14258,7 @@ var PRODUCTS = [
   {"id":"fl-colgate-optic-white-stain-fighter-clean-mint-toothpaste-2-ct","cat":"foodlion","name":"Colgate Optic White Stain Fighter Clean Mint Toothpaste - 2 ct","size":"7.6 oz box","price":7.49,"aisle":null,"oos":false,"upc":"827854026884","img":"https://i5.peapod.com/c/BN/BNS8D.png","sub":"pantry","aisleLabel":"Health & Beauty"},
   {"id":"fl-colgate-optic-white-stain-fighter-fresh-mint-toothpaste-gel","cat":"foodlion","name":"Colgate Optic White Stain Fighter Fresh Mint Toothpaste Gel","size":"3.8 oz box","price":3.99,"aisle":null,"oos":false,"upc":"827854025375","img":"https://i5.peapod.com/c/AG/AGGBT.png","sub":"pantry","aisleLabel":"Health & Beauty"},
   {"id":"fl-colgate-peroxyl-alcohol-free-mild-mint-mouth-sore-rinse","cat":"foodlion","name":"Colgate Peroxyl Alcohol Free Mild Mint Mouth Sore Rinse","size":"8 oz btl","price":6.99,"aisle":null,"oos":false,"upc":"038341106365","img":"https://i5.peapod.com/c/WS/WS2D3.png","sub":"pantry","aisleLabel":"Health & Beauty"},
-  {"id":"fl-colgate-sensitive-maximum-strength-fresh-stripe-whitening-toothpaste","cat":"foodlion","name":"Colgate Sensitive Maximum Strength Fresh Stripe Whitening Toothpaste","size":"6 oz pkg","price":4.99,"aisle":null,"oos":false,"upc":"035000525413","img":"https://i5.peapod.com/c/DF/DFOFR.png","sub":"pantry","aisleLabel":"Health & Beauty"},
+  {"id":"fl-colgate-sensitive-maximum-strength-fresh-strip\u0065-whitening-toothpaste","cat":"foodlion","name":"Colgate Sensitive Maximum Strength Fresh Strip\u0065 Whitening Toothpaste","size":"6 oz pkg","price":4.99,"aisle":null,"oos":false,"upc":"035000525413","img":"https://i5.peapod.com/c/DF/DFOFR.png","sub":"pantry","aisleLabel":"Health & Beauty"},
   {"id":"fl-colgate-sensitive-maximum-strength-multiprotection-toothpaste","cat":"foodlion","name":"Colgate Sensitive Maximum Strength Multiprotection Toothpaste","size":"6 oz pkg","price":4.99,"aisle":null,"oos":false,"upc":"035000521019","img":"https://i5.peapod.com/c/PC/PCK5C.png","sub":"pantry","aisleLabel":"Health & Beauty"},
   {"id":"fl-colgate-sensitive-prevent-repair-gentle-mint-toothpaste","cat":"foodlion","name":"Colgate Sensitive Prevent & Repair Gentle Mint Toothpaste","size":"6 oz box","price":4.99,"aisle":null,"oos":false,"upc":"035000521231","img":"https://i5.peapod.com/c/BH/BHX0X.png","sub":"pantry","aisleLabel":"Health & Beauty"},
   {"id":"fl-colgate-sensitive-whitening-fresh-mint-toothpaste-2-ct","cat":"foodlion","name":"Colgate Sensitive Whitening Fresh Mint Toothpaste - 2 ct","size":"12 oz pkg","price":10.19,"aisle":null,"oos":false,"upc":"035000525734","img":"https://i5.peapod.com/c/KY/KYS5O.png","sub":"pantry","aisleLabel":"Health & Beauty"},
@@ -14375,7 +14266,7 @@ var PRODUCTS = [
   {"id":"fl-colgate-total-12hr-protection-spearmint-surge-mouthwash","cat":"foodlion","name":"Colgate Total 12HR Protection Spearmint Surge Mouthwash","size":"1 ltr btl","price":5.69,"aisle":null,"oos":false,"upc":"035000671264","img":"https://i5.peapod.com/c/5L/5LYDS.png","sub":"pantry","aisleLabel":"Health & Beauty"},
   {"id":"fl-colgate-total-antibacterial-peppermint-mouthwash","cat":"foodlion","name":"Colgate Total Antibacterial Peppermint Mouthwash","size":"1 ltr btl","price":5.69,"aisle":null,"oos":false,"upc":"035000671233","img":"https://i5.peapod.com/c/XH/XHI1D.png","sub":"pantry","aisleLabel":"Health & Beauty"},
   {"id":"fl-colgate-total-anticavity-clean-mint-toothpaste-value-pack-2-ct","cat":"foodlion","name":"Colgate Total Anticavity Clean Mint Toothpaste Value Pack - 2 ct","size":"10.2 oz pkg","price":8.99,"aisle":null,"oos":false,"upc":"827854002031","img":"https://i5.peapod.com/c/KN/KNF1X.png","sub":"pantry","aisleLabel":"Health & Beauty"},
-  {"id":"fl-colgate-total-anticavity-flouride-fresh-mint-stripe-toothpaste-gel","cat":"foodlion","name":"Colgate Total Anticavity Flouride Fresh Mint Stripe Toothpaste Gel","size":"5.1 oz pkg","price":4.99,"aisle":null,"oos":false,"upc":"827854001898","img":"https://i5.peapod.com/c/G9/G9UC6.png","sub":"pantry","aisleLabel":"Health & Beauty"},
+  {"id":"fl-colgate-total-anticavity-flouride-fresh-mint-strip\u0065-toothpaste-gel","cat":"foodlion","name":"Colgate Total Anticavity Flouride Fresh Mint Strip\u0065 Toothpaste Gel","size":"5.1 oz pkg","price":4.99,"aisle":null,"oos":false,"upc":"827854001898","img":"https://i5.peapod.com/c/G9/G9UC6.png","sub":"pantry","aisleLabel":"Health & Beauty"},
   {"id":"fl-colgate-total-whitening-toothpaste-gel","cat":"foodlion","name":"Colgate Total Whitening Toothpaste Gel","size":"5.1 oz pkg","price":4.99,"aisle":null,"oos":false,"upc":"827854001867","img":"https://i5.peapod.com/c/8J/8JHQN.png","sub":"pantry","aisleLabel":"Health & Beauty"},
   {"id":"fl-colgate-triple-action-fluoride-original-mint-toothpaste","cat":"foodlion","name":"Colgate Triple Action Fluoride Original Mint Toothpaste","size":"6 oz pkg","price":2,"aisle":null,"oos":false,"upc":"035000511126","img":"https://i5.peapod.com/c/SS/SSX83.png","sub":"pantry","aisleLabel":"Health & Beauty"},
   {"id":"fl-colgin-natural-hickory-liquid-smoke","cat":"foodlion","name":"Colgin Natural Hickory Liquid Smoke","size":"4 oz btl","price":2.49,"aisle":null,"oos":false,"upc":"071053000019","img":"https://i5.peapod.com/c/KJ/KJTWD.png","sub":"pantry","aisleLabel":"Condiments & Sauces"},
@@ -14476,10 +14367,10 @@ var PRODUCTS = [
   {"id":"fl-crest-3d-whitestrips-glamorous-white-dental-whitening-kit","cat":"foodlion","name":"Crest 3D Whitestrips Glamorous White Dental Whitening Kit","size":"1 kit","price":10.99,"aisle":null,"oos":false,"upc":"889714001851","img":"https://i5.peapod.com/c/QV/QV3VH.png","sub":"pantry","aisleLabel":"Health & Beauty"},
   {"id":"fl-crest-complete-scope-tartar-control-whitening-minty-fresh-toothpaste-gel","cat":"foodlion","name":"Crest Complete + Scope Tartar Control Whitening Minty Fresh Toothpaste Gel","size":"4.6 oz pkg","price":5.49,"aisle":null,"oos":false,"upc":"037000711575","img":"https://i5.peapod.com/c/K7/K7T3J.png","sub":"pantry","aisleLabel":"Health & Beauty"},
   {"id":"fl-crest-complete-plus-fluoride-effervescent-mint-toothpaste","cat":"foodlion","name":"Crest Complete Plus Fluoride Effervescent Mint Toothpaste","size":"5.4 oz pkg","price":3.99,"aisle":null,"oos":false,"upc":"037000907299","img":"https://i5.peapod.com/c/7P/7PWUJ.png","sub":"pantry","aisleLabel":"Health & Beauty"},
-  {"id":"fl-crest-complete-plus-scope-whitening-minty-fresh-striped-toothpaste","cat":"foodlion","name":"Crest Complete Plus Scope + Whitening Minty Fresh Striped Toothpaste","size":"5.4 oz pkg","price":3.99,"aisle":null,"oos":false,"upc":"037000851936","img":"https://i5.peapod.com/c/7U/7UWCL.png","sub":"pantry","aisleLabel":"Health & Beauty"},
+  {"id":"fl-crest-complete-plus-scope-whitening-minty-fresh-strip\u0065d-toothpaste","cat":"foodlion","name":"Crest Complete Plus Scope + Whitening Minty Fresh Strip\u0065d Toothpaste","size":"5.4 oz pkg","price":3.99,"aisle":null,"oos":false,"upc":"037000851936","img":"https://i5.peapod.com/c/7U/7UWCL.png","sub":"pantry","aisleLabel":"Health & Beauty"},
   {"id":"fl-crest-complete-plus-whitening-scope-minty-fresh-toothpaste-2-ct","cat":"foodlion","name":"Crest Complete Plus Whitening + Scope Minty Fresh Toothpaste - 2 ct","size":"10.8 oz pkg","price":8.99,"aisle":null,"oos":false,"upc":"037000853794","img":"https://i5.peapod.com/c/SH/SHFUO.png","sub":"pantry","aisleLabel":"Health & Beauty"},
   {"id":"fl-crest-kid-s-advanced-fluoride-anticavity-strawberry-toothpaste","cat":"foodlion","name":"Crest Kid's Advanced Fluoride Anticavity Strawberry Toothpaste","size":"4.1 oz pkg","price":4.99,"aisle":null,"oos":false,"upc":"030772016848","img":"https://i5.peapod.com/c/QW/QWX42.png","sub":"pantry","aisleLabel":"Health & Beauty"},
-  {"id":"fl-crest-plus-complete-scope-whitening-minty-fresh-striped-toothpaste-3-ct","cat":"foodlion","name":"Crest Plus Complete Scope Whitening Minty Fresh Striped Toothpaste - 3 ct","size":"16.2 oz pkg","price":9.99,"aisle":null,"oos":false,"upc":"037000912705","img":"https://i5.peapod.com/c/BL/BLVJT.png","sub":"pantry","aisleLabel":"Health & Beauty"},
+  {"id":"fl-crest-plus-complete-scope-whitening-minty-fresh-strip\u0065d-toothpaste-3-ct","cat":"foodlion","name":"Crest Plus Complete Scope Whitening Minty Fresh Strip\u0065d Toothpaste - 3 ct","size":"16.2 oz pkg","price":9.99,"aisle":null,"oos":false,"upc":"037000912705","img":"https://i5.peapod.com/c/BL/BLVJT.png","sub":"pantry","aisleLabel":"Health & Beauty"},
   {"id":"fl-crest-plus-scope-outlast-complete-minty-fresh-liquid-gel-toothpaste","cat":"foodlion","name":"Crest Plus Scope Outlast Complete Minty Fresh Liquid Gel Toothpaste","size":"4.6 oz pkg","price":5.49,"aisle":null,"oos":false,"upc":"037000711612","img":"https://i5.peapod.com/c/LN/LNZJB.png","sub":"pantry","aisleLabel":"Health & Beauty"},
   {"id":"fl-crest-pro-health-advanced-gum-protection-toothpaste","cat":"foodlion","name":"Crest Pro-Health Advanced Gum Protection Toothpaste","size":"5.1 oz pkg","price":5.29,"aisle":null,"oos":false,"upc":"037000976592","img":"https://i5.peapod.com/c/UC/UCKY2.png","sub":"pantry","aisleLabel":"Health & Beauty"},
   {"id":"fl-crest-pro-health-advanced-multi-protection-mouthwash","cat":"foodlion","name":"Crest Pro-Health Advanced Multi-Protection Mouthwash","size":"1 ltr btl","price":9.19,"aisle":null,"oos":false,"upc":"037000945703","img":"https://i5.peapod.com/c/GS/GS83N.png","sub":"pantry","aisleLabel":"Health & Beauty"},
@@ -24353,9 +24244,9 @@ var PRODUCTS = [
   {"id":"wm-smucker-s-natural-chunky-peanut-butter-26-oz-jar","cat":"pantry","name":"Smucker's Natural Chunky Peanut Butter, 26 oz Jar","size":"26 oz jar","price":6.33,"aisle":null,"oos":false,"upc":"0051500017012","img":"https://images.openfoodfacts.net/images/products/005/150/001/7012/front_en.52.400.jpg","aisleLabel":"Pantry"},
   {"id":"wm-smucker-s-natural-creamy-peanut-butter-16-oz-jar","cat":"pantry","name":"Smucker's Natural Creamy Peanut Butter, 16 oz Jar","size":"16 oz jar","price":4.12,"aisle":null,"oos":false,"upc":null,"img":"https://images.openfoodfacts.net/images/products/005/150/001/7005/front_en.92.400.jpg","aisleLabel":"Pantry"},
   {"id":"wm-reese-s-creamy-peanut-butter-spread-18-oz-jar","cat":"pantry","name":"Reese's Creamy Peanut Butter Spread, 18 oz Jar","size":"18 oz jar","price":3.97,"aisle":null,"oos":false,"upc":"0034000400126","img":"https://images.openfoodfacts.net/images/products/003/400/040/0126/front_en.37.400.jpg","aisleLabel":"Pantry"},
-  {"id":"wm-great-value-creamy-stripes-peanut-butter-and-grape-jelly-18-oz","cat":"pantry","name":"Great Value Creamy Stripes Peanut Butter and Grape Jelly, 18 oz","size":"18 oz jar","price":2.73,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
-  {"id":"wm-smucker-s-goober-grape-peanut-butter-and-grape-jelly-stripes-18-oz-jar","cat":"pantry","name":"Smucker's Goober Grape Peanut Butter and Grape Jelly Stripes, 18 oz Jar","size":"18 oz jar","price":3.98,"aisle":null,"oos":false,"upc":"0051500000557","img":"https://images.openfoodfacts.net/images/products/005/150/000/0557/front_en.20.400.jpg","aisleLabel":"Pantry"},
-  {"id":"wm-smucker-s-goober-strawberry-peanut-butter-and-strawberry-jelly-stripes-1","cat":"pantry","name":"Smucker's Goober Strawberry Peanut Butter and Strawberry Jelly Stripes, 18 oz Jar","size":"18 oz jar","price":3.98,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
+  {"id":"wm-great-value-creamy-strip\u0065s-peanut-butter-and-grape-jelly-18-oz","cat":"pantry","name":"Great Value Creamy Strip\u0065s Peanut Butter and Grape Jelly, 18 oz","size":"18 oz jar","price":2.73,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
+  {"id":"wm-smucker-s-goober-grape-peanut-butter-and-grape-jelly-strip\u0065s-18-oz-jar","cat":"pantry","name":"Smucker's Goober Grape Peanut Butter and Grape Jelly Strip\u0065s, 18 oz Jar","size":"18 oz jar","price":3.98,"aisle":null,"oos":false,"upc":"0051500000557","img":"https://images.openfoodfacts.net/images/products/005/150/000/0557/front_en.20.400.jpg","aisleLabel":"Pantry"},
+  {"id":"wm-smucker-s-goober-strawberry-peanut-butter-and-strawberry-jelly-strip\u0065s-1","cat":"pantry","name":"Smucker's Goober Strawberry Peanut Butter and Strawberry Jelly Strip\u0065s, 18 oz Jar","size":"18 oz jar","price":3.98,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pb2-powdered-peanut-butter-16-oz","cat":"pantry","name":"PB2 Powdered Peanut Butter, 16 oz","size":"16 oz jar","price":8.76,"aisle":null,"oos":false,"upc":"0850791002352","img":"https://images.openfoodfacts.net/images/products/085/079/100/2352/front_en.201.400.jpg","aisleLabel":"Pantry"},
   {"id":"wm-smucker-s-concord-grape-jelly-18-oz-jar","cat":"pantry","name":"Smucker's Concord Grape Jelly, 18 oz Jar","size":"18 oz jar","price":2.98,"aisle":null,"oos":false,"upc":"0051500006931","img":"https://images.openfoodfacts.net/images/products/005/150/000/6931/front_en.30.400.jpg","aisleLabel":"Pantry"},
   {"id":"wm-smucker-s-concord-grape-jelly-30-oz-jar","cat":"pantry","name":"Smucker's Concord Grape Jelly, 30 oz Jar","size":"30 oz jar","price":3.18,"aisle":null,"oos":false,"upc":null,"img":"https://images.openfoodfacts.net/images/products/005/150/000/6931/front_en.30.400.jpg","aisleLabel":"Pantry"},
@@ -24479,7 +24370,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.05 · Dec 8, 2026";
+var BUILD_VERSION = "browser v1.06 · Dec 8, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -25037,117 +24928,6 @@ function itemTotals(o){
   return { subtotal: Math.round(sub*100)/100, refunded: refunded, subDiff: Math.round(subDiff*100)/100, topUpTotal: Math.round(topUpTotal*100)/100, fee: fee, tip: tip, total: Math.round((sub + fee + tip)*100)/100,
     addedTotalCents: addedAcct.totalCents, addedPaidCents: addedAcct.paidCents, addedDueCents: addedAcct.balanceCents };
 }
-function stripeRefundItem(orderId, sessionId, itemIdx, amountCents, keyOverride){
-  /* Per-item Stripe refund (nick, Dec 5 2026): POSTs the item's amount
-     to the payments worker's /refund route, which refunds it back to
-     the card / Cash App via the Checkout Session's payment intent.
-     Resolves to the Stripe refund id ("re_..."). A unique refundKey
-     per tap is Stripe's Idempotency-Key, so a retried tap never
-     refunds twice. Rejects on any failure — the caller must NOT mark
-     the item refunded if this rejects (money first, record second).
-     keyOverride (v53): a fixed refundKey for the substitute
-     price-difference refund, so a retry of the SAME difference
-     returns the original Stripe refund instead of refunding twice. */
-  var refundKey = keyOverride || ("ref-" + orderId + "-" + itemIdx + "-" + Date.now() + "-" + Math.floor(Math.random() * 1000000));
-  /* Test-mode order (nick, Dec 5 2026): a "cs_test_" session belongs to
-     the Stripe TEST key, which the live worker cannot see — route its
-     refund to the test worker. Live orders (cs_live_) are untouched. */
-  var workerUrl = (sessionId && sessionId.indexOf("cs_test_") === 0) ? TEST_PAYMENTS_WORKER_URL : PAYMENTS_WORKER_URL;
-  return fetch(workerUrl + "/refund", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ orderId: orderId, sessionId: sessionId, amountCents: amountCents, itemIdx: itemIdx, refundKey: refundKey }),
-    signal: AbortSignal.timeout(15000)
-  }).then(function(res){
-    return res.text().then(function(t){
-      var j = null; try{ j = JSON.parse(t); }catch(e){}
-      if(!res.ok) throw new Error((j && j.message) || "Stripe refund failed.");
-      if(!j || j.refunded !== true || typeof j.refundId !== "string") throw new Error("Stripe refund failed.");
-      return j.refundId;
-    });
-  });
-}
-/* Pay-first / hold (nick, Dec 5 2026): capture + void share the
-   worker routing of stripeRefundItem — a "cs_test_" session belongs
-   to the Stripe TEST key, so it goes to the test worker. */
-function paymentsWorkerUrlFor(sessionId){
-  return (sessionId && sessionId.indexOf("cs_test_") === 0) ? TEST_PAYMENTS_WORKER_URL : PAYMENTS_WORKER_URL;
-}
-function isStripeAuthorized(o){
-  // A card order whose payment is authorized (held) but not yet
-  // captured. Accept captures it, decline/timeout voids it. Venmo
-  // orders — and the old unpaid test artifact, which recorded no
-  // session — carry no authorization and take the plain path.
-  return !!(o && o.stripeSessionId && o.paymentAuthorized && !o.paymentConfirmed);
-}
-function stripeCapture(orderId, sessionId){
-  /* POSTs to the worker's /capture route, which captures the
-     authorized PaymentIntent — the money moves. Resolves to the
-     PaymentIntent id on success. Rejects on any failure — the caller
-     must NOT mark the order accepted if this rejects (money first,
-     record second). */
-  var attempt = function(){ return fetch(paymentsWorkerUrlFor(sessionId) + "/capture", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ orderId: orderId, sessionId: sessionId }),
-    signal: AbortSignal.timeout(15000)
-  }).then(function(res){
-    return res.text().then(function(t){
-      var j = null; try{ j = JSON.parse(t); }catch(e){}
-      if(!res.ok) throw new Error((j && j.message) || "Stripe capture failed.");
-      if(!j || j.captured !== true || typeof j.paymentIntentId !== "string") throw new Error("Stripe capture failed.");
-      return j.paymentIntentId;
-    });
-  }); };
-  // v1.05: one safe retry — capture is idempotent worker-side, so a
-  // transient payment-service error never double-charges.
-  return attempt().catch(function(){ return attempt(); });
-}
-function stripeVoid(orderId, sessionId){
-  /* POSTs to the worker's /void route, which cancels the authorized
-     PaymentIntent — the hold is released back to the customer's card
-     almost immediately (a void, not a refund). Same money-first rule
-     as capture: the caller must NOT mark the order declined if this
-     rejects. */
-  return fetch(paymentsWorkerUrlFor(sessionId) + "/void", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ orderId: orderId, sessionId: sessionId }),
-    signal: AbortSignal.timeout(15000)
-  }).then(function(res){
-    return res.text().then(function(t){
-      var j = null; try{ j = JSON.parse(t); }catch(e){}
-      if(!res.ok) throw new Error((j && j.message) || "Stripe void failed.");
-      if(!j || j.voided !== true || typeof j.paymentIntentId !== "string") throw new Error("Stripe void failed.");
-      return j.paymentIntentId;
-    });
-  });
-}
-function stripeRefundOrder(orderId, sessionId){
-  /* FULL-ORDER REFUND ON DECLINE (nick, Dec 5 2026): POSTs to the
-     worker's /refund-order route, which sends the whole order amount
-     back to the customer. Used ONLY when the payment is already
-     captured — Cash App Pay captures at once, so there is no hold to
-     void. Resolves to the Stripe refund id ("re_..."). A unique
-     refundKey per tap is Stripe's Idempotency-Key, so a retried tap
-     never refunds twice. Rejects on any failure — the caller must NOT
-     mark the order declined if this rejects (money first, record
-     second). */
-  var refundKey = "ref-order-" + orderId + "-" + Date.now() + "-" + Math.floor(Math.random() * 1000000);
-  return fetch(paymentsWorkerUrlFor(sessionId) + "/refund-order", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ orderId: orderId, sessionId: sessionId, refundKey: refundKey }),
-    signal: AbortSignal.timeout(15000)
-  }).then(function(res){
-    return res.text().then(function(t){
-      var j = null; try{ j = JSON.parse(t); }catch(e){}
-      if(!res.ok) throw new Error((j && j.message) || "Stripe refund failed.");
-      if(!j || j.refunded !== true || typeof j.refundId !== "string") throw new Error("Stripe refund failed.");
-      return j.refundId;
-    });
-  });
-}
 function aisleFor(itemName, itemId){
   var p = null; PRODUCTS.forEach(function(x){ if(x.id === itemId) p = x; });
   if(p && p.aisle != null) return p.aisle;
@@ -25286,24 +25066,9 @@ function renderOrders(){
      nothing to restore. */
   updateTestSkipButtons(); // v73: the skip buttons follow every state sync (accept, step change, re-login restore)
 }
-/* Receipt line (nick, Dec 4 2026): masked receipt only — last 4
-   + expiry for cards, Cash App Pay for Cash App. Never a full
-   card number, never a security code. Survives the completion
-   wipe: stripeLast4/Brand/ExpMonth/ExpYear are tax fields. */
 function receiptText(o){
-  if(o.paymentMethod === "stripe"){
-    if(o.stripeBrand === "cashapp") return "Cash App Pay";
-    if(o.stripeLast4){
-      var exp = (o.stripeExpMonth && o.stripeExpYear)
-        ? " \u00b7 Exp " + ("0" + o.stripeExpMonth).slice(-2) + "/" + String(o.stripeExpYear).slice(-2)
-        : "";
-      return "Card \u2022\u2022\u2022\u2022 " + o.stripeLast4 + exp;
-    }
-    return "Card";
-  }
   if(o.paymentMethod === "venmo") return "Venmo";
-  if(o.paymentMethod === "applepay") return "Apple Pay";
-  return o.paymentMethod || "";
+  return "Square";
 }
 function orderCard(o, isAccepted, compact){
   var t = itemTotals(o);
@@ -25316,7 +25081,7 @@ function orderCard(o, isAccepted, compact){
   h += '<div class="row"><b style="font-size:17px">' + esc(o.orderId||o._id) + '</b>' + statusBadge;
   // TWO-CHANNEL (nick, Dec 5 2026): a test order is badged TEST so it
   // can never be confused with a real order — no real money on either
-  // channel (Stripe test worker / simulated Venmo).
+  // channel (simulated Square/Venmo).
   if(o.isTest) h += '<span class="badge" style="background:#4c1d95;border-color:#a78bfa;color:#ede9fe">TEST</span>';
   if(o.paymentConfirmed) h += '<span class="badge green">Payment confirmed</span>';
   h += '<span class="muted small">' + esc(receiptText(o)) + '</span></div>';
@@ -25355,30 +25120,17 @@ function orderCard(o, isAccepted, compact){
       h += '<p class="muted small">Miles + fee arrive with the order — measured automatically.</p>';
     }
     if(isAccepted){
-      // Manual "Confirm payment received" button removed entirely (nick,
-      // Dec 5 2026): Stripe orders confirm automatically via the
-      // customer portal verify, which fires the Navigator with no tap.
-      /* v67 (nick, Dec 7 2026): this screen is a READ-ONLY summary now.
-         The six delivery-action buttons are gone — Scan items, Take
-         delivery photo, Start shopping, I've arrived / I've paid, and
-         Complete order. The automated flow handles all of it (arrive at
-         the store on the map pill, shop in the shopping list, auto
-         drop-off photo popup within 50 ft → Complete screen). What
-         stays: order number, badges, card details, name, address,
-         phone, items + totals, chat, note, blacklist/delete. */
-      // CONFIRM VENMO PAYMENT (nick, Dec 5 2026): Venmo has no hold and
-      // no auto-confirm, so the driver taps this when he sees the Venmo
-      // deposit land — it sets paymentConfirmed and the Navigator
-      // starts. Shown ONLY for accepted Venmo orders not yet confirmed.
-      // TEST orders (isTest) get a purple TEST label — no real money,
-      // the tap only simulates the Venmo deposit arriving.
-      if(o.paymentMethod !== "stripe" && !o.paymentConfirmed){
+      // CONFIRM SQUARE/VENMO PAYMENT: no auto-confirm — Nick taps this
+      // when he sees the exact total land in Square (or the Venmo
+      // deposit). Sets paymentConfirmed; shopping/paid gate opens.
+      if(!o.paymentConfirmed){
+        var _payLabel = payMethodLabel(o);
         if(o.isTest){
-          h += '<div class="row" style="margin-top:8px"><button data-act="confirmpay" style="flex:1;background:#DE0202;color:#fff;font-weight:800;font-size:16px;padding:12px 0;border:0;border-radius:10px;cursor:pointer">Confirm TEST Venmo Payment (simulated)</button></div>';
-          h += '<p class="small muted">TEST order — no real Venmo money. Tapping confirms the simulated test payment.</p>';
+          h += '<div class="row" style="margin-top:8px"><button data-act="confirmpay" style="flex:1;background:#DE0202;color:#fff;font-weight:800;font-size:16px;padding:12px 0;border:0;border-radius:10px;cursor:pointer">Confirm TEST ' + _payLabel + ' Payment (simulated)</button></div>';
+          h += '<p class="small muted">TEST order — no real money. Tapping confirms the simulated test payment.</p>';
         } else {
-          h += '<div class="row" style="margin-top:8px"><button data-act="confirmpay" style="flex:1;background:#3d95ce;color:#fff;font-weight:800;font-size:16px;padding:12px 0;border:0;border-radius:10px;cursor:pointer">Confirm Venmo Payment</button></div>';
-          h += '<p class="small muted">Tap when you see the Venmo deposit land — this starts the Navigator.</p>';
+          h += '<div class="row" style="margin-top:8px"><button data-act="confirmpay" style="flex:1;background:' + (_payLabel === "Square" ? "#111" : "#3d95ce") + ';color:#fff;font-weight:800;font-size:16px;padding:12px 0;border:0;border-radius:10px;cursor:pointer">Confirm ' + _payLabel + ' Payment — ' + money(t.total) + '</button></div>';
+          h += '<p class="small muted">Tap only when you see the exact total ' + money(t.total) + ' land in ' + _payLabel + ' — this confirms payment before shopping.</p>';
         }
       }
       /* Step buttons render from the persisted deliveryStep (nick, Dec 4
@@ -25416,92 +25168,20 @@ function orderCard(o, isAccepted, compact){
    reason ("driving" | "busy") rides on the order record so the customer
    portal can show the matching wording. A manual decline writes no
    reason and the customer sees the standard notice. */
-/* v53 (revised): capture a top-up hold BEFORE the main payment — a
-   top-up is a separate Checkout session (manual capture, like the
-   main payment), so it needs its own capture or the difference never
-   moves. Money first: a failed top-up capture aborts the accept
-   entirely, exactly like a failed main capture. */
-function captureTopUpHolds(id, o, done){
-  var holds = paidTopUps(o).filter(function(t){ return t.sessionId && !t.alreadyCaptured; });
-  var i = 0;
-  var next = function(){
-    if(i >= holds.length) return done(true);
-    var t = holds[i++];
-    stripeCapture(id, t.sessionId).then(function(){
-      /* Record the capture on the order so the customer display and
-         any later decline know this top-up is settled money. */
-      var o2 = state.orders[id] || o;
-      var s2 = Object.assign({}, o2.substitutes || {});
-      var c2 = Object.assign({}, s2[t.idx] || {});
-      if(c2.topUp){ c2.topUp = Object.assign({}, c2.topUp, { captured: true, alreadyCaptured: true }); }
-      s2[t.idx] = c2; o2.substitutes = s2;
-      updateOrder(id, { substitutes: s2 }).catch(function(){});
-      next();
-    }).catch(function(e){ done(false, e); });
-  };
-  next();
-}
 function acceptOrderById(id){
-  var o = state.orders[id] || {};
-  // PAY FIRST (nick, Dec 5 2026): a card order's money is only a hold
-  // until accept. Capture it BEFORE touching the order record — if the
-  // capture fails, the order stays pending and nothing is marked
-  // accepted. The Navigator starts from the accept write (accepted +
-  // paymentConfirmed), exactly as before.
-  if(isStripeAuthorized(o)){
-    captureTopUpHolds(id, o, function(ok, e){
-      if(!ok){ alert("Top-up capture failed: " + (e && e.message ? e.message : e) + " — the order was NOT accepted. The top-up hold is still on the customer's card; try Accept again."); return; }
-      stripeCapture(id, o.stripeSessionId).then(function(){
-        acceptAfterCapture(id, true);
-      }).catch(function(e2){
-        alert("Capture failed: " + (e2 && e2.message ? e2.message : e2) + " — the order was NOT accepted. The hold is still on the customer's card; try Accept again.");
-      });
-    });
-    return;
-  }
-  /* A Venmo main payment has no hold of its own, but a Stripe top-up
-     hold may still exist — capture it before accepting, same rule. */
-  if(paidTopUps(o).some(function(t){ return t.sessionId && !t.alreadyCaptured; })){
-    captureTopUpHolds(id, o, function(ok, e){
-      if(!ok){ alert("Top-up capture failed: " + (e && e.message ? e.message : e) + " — the order was NOT accepted. The top-up hold is still on the customer's card; try Accept again."); return; }
-      acceptAfterCapture(id, false);
-    });
-    return;
-  }
-  acceptAfterCapture(id, false);
+  // Square/Venmo pay AFTER accept; Nick manually confirms receipt
+  // before shopping. Accept itself moves no money.
+  acceptOrder(id);
 }
-function acceptAfterCapture(id, wasStripe){
+function acceptOrder(id){
   var o = state.orders[id] || {};
-  // Accept-time pin re-measure (nick, Dec 3 2026): the pin IS the
-  // delivery point. If a corrected pin is stored for this address,
-  // re-measure pickup store -> corrected pin and make that the fee in the
-  // SAME write that marks the order accepted — so the fee is final
-  // before the customer can pay. Silent: no override, or any failure
-  // (no route, over 30 mi), leaves the fee exactly as it arrived,
-  // and accept never blocks or prompts.
-  // SKIPPED for card orders (pay-first, Dec 5 2026): the fee/total the
-  // customer authorized is the contract — re-measuring after the hold
-  // would make the record disagree with the captured amount. Venmo
-  // orders still re-measure (they pay after accept).
   o.status = "accepted"; renderOrders();
-  updateLookingPill(); // accepted locally — hide the pill at once, don't wait for the Firebase round-trip to "on_delivery"
-  var acceptUpdate = { status: "accepted", acceptedAt: Date.now() }; // dash-time start (v38): recorded in the tax record at completion
-  if(wasStripe){ acceptUpdate.paymentConfirmed = true; acceptUpdate.paymentConfirmedAt = Date.now(); }
+  updateLookingPill();
+  var acceptUpdate = { status: "accepted", acceptedAt: Date.now() };
   var finishAccept = function(){
     updateOrder(id, acceptUpdate).then(function(){
       return ref("snackdash-state").update({ status: "on_delivery", availability: false });
     }).then(function(){
-      /* v70: the Navigator MUST open on accept (nick, Dec 7 2026 —
-         SD-G5Q27J: accepted after an update-pill reload, the screen
-         stayed on the map with no directions to the store). The old
-         path waited for the Firebase echo + a paymentConfirmed gate,
-         which never fired for test / Venmo orders (accept only sets
-         paymentConfirmed for Stripe captures). Start the navigator
-         explicitly right here, once the accept write has landed — no
-         echo wait, no payment gate. A nav failure must never surface
-         as an accept failure, so it is wrapped. The state listener
-         still re-syncs afterwards; updateNavigatorForOrders no-ops
-         while this navigator is already active for the order. */
       try{ if(state.orders[id]) startNavigator(id); }catch(e){}
     }).catch(function(e){ alert("Accept failed: " + e.message); });
   };
@@ -25511,7 +25191,7 @@ function acceptAfterCapture(id, wasStripe){
       if(miles == null){ finishAccept(); return; }
       var miles1 = Math.round(miles*10)/10;
       var fee = feeForMiles(miles1);
-      if(fee == null){ finishAccept(); return; } // over 30 mi: leave the arrived fee alone
+      if(fee == null){ finishAccept(); return; }
       var t = itemTotals(o);
       acceptUpdate.distanceMiles = miles1;
       acceptUpdate.fee = fee;
@@ -25522,151 +25202,33 @@ function acceptAfterCapture(id, wasStripe){
   };
   var pinned = (o.pinOverride && isFinite(+o.pinOverride.lat) && isFinite(+o.pinOverride.lng))
     ? { lat: +o.pinOverride.lat, lng: +o.pinOverride.lng } : null;
-  if(wasStripe){ finishAccept(); return; }
   if(pinned) applyOverride(pinned);
   else loadPinOverride(o.custAddr||"", applyOverride);
 }
-/* v53 (revised): settle paid top-ups on decline — a top-up hold is
-   voided, an already-captured top-up (Cash App) is refunded in full
-   via the existing /refund route (the session's own charged amount
-   is the difference, so a full-difference refund fits). done(true)
-   when every top-up is settled, done(false) on the first failure —
-   the decline must not proceed with unsettled top-up money. */
-function settleTopUpsOnDecline(id, o, done, verb){
-  var past = verb === "delete" ? "deleted" : "declined";
-  var imp = verb === "delete" ? "Delete" : "Decline";
-  var jobs = paidTopUps(o).filter(function(t){ return !!t.sessionId; });
-  var i = 0;
-  var next = function(){
-    if(i >= jobs.length) return done(true);
-    var j = jobs[i++];
-    if(j.alreadyCaptured){
-      stripeRefundItem(id, j.sessionId, j.idx, j.amountCents, "topup-refund-" + id + "-" + j.idx)
-        .then(function(){ next(); })
-        .catch(function(e){ alert("Top-up refund failed: " + (e && e.message ? e.message : e) + " — the order was NOT " + past + ". The customer's top-up is still captured; try " + imp + " again."); done(false); });
-    } else {
-      stripeVoid(id, j.sessionId).then(function(){ next(); })
-        .catch(function(e){ alert("Top-up void failed: " + (e && e.message ? e.message : e) + " — the order was NOT " + past + ". The top-up hold is still on the customer's card; try " + imp + " again."); done(false); });
-    }
-  };
-  next();
+function manualRefundConfirm(o, verb){
+  if(!o || o.isTest || !o.paymentConfirmed) return true;
+  var t = itemTotals(o);
+  return confirm("This order was paid through " + payMethodLabel(o) + ". Refund " + money(t.total) + " manually in " + payMethodLabel(o) + " first, then tap OK to " + verb + " and mark it refunded. Cancel leaves the order untouched.");
 }
 function declineOrderById(id, reason){
   var o = state.orders[id] || {};
-  /* v53 (revised): settle paid top-ups BEFORE the order is marked
-     declined — a top-up hold is voided, an already-captured top-up
-     (Cash App) is refunded in full via /refund. Money first: a
-     failed settlement aborts the decline, exactly like a failed
-     main void/refund. */
-  var afterMain = function(extra){
-    settleTopUpsOnDecline(id, o, function(ok){ if(ok) writeDecline(extra); });
-  };
-  // PAY FIRST (nick, Dec 5 2026): a card order's hold must be voided
-  // BEFORE the order is marked declined — if the void fails, the order
-  // stays pending and the next queued order does NOT pop up. The 60 s
-  // timeout auto-decline comes through here too, so a timeout voids.
-  // CASH APP (nick, Dec 5 2026): Cash App Pay captures at once, so
-  // there is no hold to void — declining must REFUND the full amount
-  // instead (/refund-order). The order record marks which kind it is
-  // (paymentCaptured); orders placed before that flag existed fall
-  // back to trying the refund when the void says it cannot be voided.
-  if(isStripeAuthorized(o)){
-    if(o.paymentCaptured){
-      stripeRefundOrder(id, o.stripeSessionId).then(function(refundId){
-        afterMain({ declineRefundId: refundId });
-      }).catch(function(e){
-        alert("Refund failed: " + (e && e.message ? e.message : e) + " — the order was NOT declined. The customer's payment is still captured; try Decline again.");
-      });
-      return;
-    }
-    stripeVoid(id, o.stripeSessionId).then(function(){
-      afterMain();
-    }).catch(function(e){
-      var msg = (e && e.message) ? e.message : "";
-      if(msg.indexOf("cannot be voided") !== -1){
-        // The payment was already captured (legacy order with no
-        // paymentCaptured flag, or the capture finished after the
-        // order was placed) — refund it in full instead of voiding.
-        stripeRefundOrder(id, o.stripeSessionId).then(function(refundId){
-          afterMain({ declineRefundId: refundId });
-        }).catch(function(e2){
-          alert("Refund failed: " + (e2 && e2.message ? e2.message : e2) + " — the order was NOT declined. The customer's payment is still captured; try Decline again.");
-        });
-        return;
-      }
-      alert("Void failed: " + (msg || e) + " — the order was NOT declined. The hold is still on the customer's card; try Decline again.");
-    });
-    return;
-  }
-  afterMain();
-  function writeDecline(extra){
-    o.status = "declined"; renderOrders();
-    var patch = { status: "declined" };
-    if(reason) patch.declineReason = reason;
-    if(extra) for(var k in extra) patch[k] = extra[k];
-    updateOrder(id, patch).catch(function(e){ alert("Decline failed: " + e.message); });
-    /* v69: a decline frees the driver — he had accepted this order, so
-       status is "on_delivery"; if nothing else is accepted, go
-       available again so the pill comes back and the next queued order
-       can promote. (Declining used to leave status stuck on
-       "on_delivery" with the pill gone — SD-RGKYX6.) Not fired while
-       offline: a pending-offer decline while available needs no reset,
-       and an offline decline must never drag him back online. */
-    if(state.status === "on_delivery" && !activeOrder()) setStatus("available");
-  }
+  if(!manualRefundConfirm(o, "decline")) return;
+  o.status = "declined"; renderOrders();
+  var patch = { status: "declined" };
+  if(reason) patch.declineReason = reason;
+  if(o.paymentConfirmed && !o.isTest) patch.refundedTotal = Math.round(itemTotals(o).total*100)/100;
+  updateOrder(id, patch).catch(function(e){ alert("Decline failed: " + e.message); });
+  if(state.status === "on_delivery" && !activeOrder()) setStatus("available");
 }
-/* v55: delete an order (nick, Dec 6 2026) — deleting used to just remove
-   the order and leave the driver state stuck at status "on_delivery" +
-   availability false, so the "Looking for offers" pill never came back
-   and the next queued order never promoted (promoteNextQueued only runs
-   when status is "available"). That is exactly what happened when Nick
-   deleted SD-X395FB mid-shop at Food Lion. Deleting now settles the
-   payment first — same "money first" rule as a decline: a Stripe hold is
-   voided, an already-captured payment is refunded in full, plus any
-   paid top-ups — then removes the order and resets the driver state to
-   available. The state listener echo then brings the pill back, tears
-   the navigator down if this was the active order, and promotes the next
-   queued order (promotion is also run directly, in case the echo is
-   still in flight). A failed settlement aborts the delete, exactly like
-   a failed decline. Venmo orders carry no Stripe session, so there is
-   nothing to void or refund here — Nick refunds those by hand, same as
-   on a decline. */
 function deleteOrderById(id){
   var o = state.orders[id] || {};
   if(!confirm("Delete order " + id + " permanently? This never touches tax history.")) return;
-  var doDelete = function(){
-    orderRef(id).remove().then(function(){
-      return ref("snackdash-state").update({ status: "available", availability: true });
-    }).then(function(){
-      promoteNextQueued();
-    }).catch(function(e){ alert("Delete failed: " + e.message); });
-  };
-  var afterTopUps = function(ok){ if(ok) doDelete(); };
-  var afterMain = function(){ settleTopUpsOnDecline(id, o, afterTopUps, "delete"); };
-  /* A hold (authorized, not yet captured) is voided; a captured payment
-     is refunded in full. This covers pending orders AND accepted ones —
-     an accepted order's payment is confirmed, so isStripeAuthorized
-     (which requires !paymentConfirmed) would wrongly skip settlement. */
-  if(o.stripeSessionId && o.paymentAuthorized){
-    if(o.paymentCaptured){
-      stripeRefundOrder(id, o.stripeSessionId).then(function(){ afterMain(); }).catch(function(e){
-        alert("Refund failed: " + (e && e.message ? e.message : e) + " — the order was NOT deleted. The customer's payment is still captured; try Delete again.");
-      });
-      return;
-    }
-    stripeVoid(id, o.stripeSessionId).then(function(){ afterMain(); }).catch(function(e){
-      var msg = (e && e.message) ? e.message : "";
-      if(msg.indexOf("cannot be voided") !== -1){
-        stripeRefundOrder(id, o.stripeSessionId).then(function(){ afterMain(); }).catch(function(e2){
-          alert("Refund failed: " + (e2 && e2.message ? e2.message : e2) + " — the order was NOT deleted. The customer's payment is still captured; try Delete again.");
-        });
-        return;
-      }
-      alert("Void failed: " + (msg || e) + " — the order was NOT deleted. The hold is still on the customer's card; try Delete again.");
-    });
-    return;
-  }
-  afterMain();
+  if(!manualRefundConfirm(o, "delete")) return;
+  orderRef(id).remove().then(function(){
+    return ref("snackdash-state").update({ status: "available", availability: true });
+  }).then(function(){
+    promoteNextQueued();
+  }).catch(function(e){ alert("Delete failed: " + e.message); });
 }
 /* ---------- order queue (nick, Dec 5 2026) ----------
    Orders arrive with status "queued" and Nick only ever sees one at
@@ -25676,7 +25238,7 @@ function deleteOrderById(id){
    is a driver-UID write, so it needs no rules change; the customer
    portal can never promote (rules v13 lets a customer create their
    own order but never update one). The queue advances on the state
-   listener echo: a decline/void or a completion removes the active
+   listener echo: a decline or a completion removes the active
    order, and the next state event promotes the next in line. */
 function promoteNextQueued(){
   if(state.status !== "available") return;
@@ -25752,7 +25314,7 @@ function bindOrderButtons(root){
         openShopperArrival(id);
       } else if(act === "refund" || act === "unrefund"){
         // v51: the refund path lives in refundItemByIdx() now (same
-        // logic — Stripe refund, sub-$0.50 mark, all-refunded
+        // logic — manual Square/Venmo refund mark, all-refunded
         // auto-complete, refund-counts-as-done) so the shopper
         // "..." menu and substitute screen can call it too.
         refundItemByIdx(id, +btn.getAttribute("data-idx"), act);
@@ -27768,8 +27330,7 @@ function updateNavigatorForOrders(){
   var a = activeOrder();
   /* v70 (nick, Dec 7 2026 — SD-G5Q27J): navigation starts for ANY
      accepted order, not only paymentConfirmed ones. The old gate
-     required paymentConfirmed, which accept only sets for Stripe
-     captures — so a test / Venmo order accepted after a reload sat
+     required paymentConfirmed, which accept does not set — so a Square/Venmo/test order accepted after a reload sat
      on the map with no directions until the separate Confirm-payment
      tap. Payment confirmation is still recorded separately (the
      confirmpay button / badge); only the navigation trigger changed.
@@ -28987,7 +28548,7 @@ function wireSheet(kind, body){
     /* v53 (revised): confirm a pending Venmo top-up — the deposit
        lands in Venmo, Nick taps this, the pick confirms. */
     var stb = body.querySelector("#shopSubTopUpBtn");
-    if(stb) stb.onclick = function(){ confirmTopUpVenmo(shopperOrderId, shopperOosIdx); };
+    if(stb) stb.onclick = function(){ confirmTopUpManual(shopperOrderId, shopperOosIdx); };
     var sr = body.querySelector("#shopSubRefundBtn");
     if(sr) sr.onclick = function(){ var i = shopperOosIdx; refundItemByIdx(shopperOrderId, i, "refund").then(function(){ openShopperList(shopperOrderId); }); };
     var sb = body.querySelector("#shopSubBackBtn");
@@ -29052,11 +28613,8 @@ function wireSheet(kind, body){
     body.querySelectorAll("[data-ff-remove]").forEach(function(b){
       b.onclick = function(){ ffRemoveItem(b.getAttribute("data-ff-remove")); };
     });
-    body.querySelectorAll("[data-ff-confirm-venmo]").forEach(function(b){
-      b.onclick = function(){ ffConfirmVenmoAdded(b.getAttribute("data-ff-confirm-venmo")); };
-    });
-    body.querySelectorAll("[data-ff-retry-capture]").forEach(function(b){
-      b.onclick = function(){ ffRetryAddedCapture(); };
+    body.querySelectorAll("[data-ff-confirm-manual]").forEach(function(b){
+      b.onclick = function(){ ffConfirmManualAdded(b.getAttribute("data-ff-confirm-manual")); };
     });
     body.querySelectorAll("[data-ff-wait]").forEach(function(b){
       b.onclick = function(){ ffSetWaitReason(b.getAttribute("data-ff-wait")); };
@@ -29108,7 +28666,7 @@ function wireSheet(kind, body){
     var asf91 = body.querySelector("#ffAddSubBtn");
     if(asf91) asf91.onclick = function(){ openAddSubstitution(ffReportIdx, "fastfood-report"); };
     var ftu91 = body.querySelector("#ffSubTopUpBtn");
-    if(ftu91) ftu91.onclick = function(){ var i91 = ffReportIdx; confirmTopUpVenmo(shopperOrderId, i91); setTimeout(function(){ ffReportIdx = i91; openNavSheet("fastfood-report"); }, 350); };
+    if(ftu91) ftu91.onclick = function(){ var i91 = ffReportIdx; confirmTopUpManual(shopperOrderId, i91); setTimeout(function(){ ffReportIdx = i91; openNavSheet("fastfood-report"); }, 350); };
     var rfo91 = body.querySelector("#ffSubRefundBtn");
     if(rfo91) rfo91.onclick = function(){ var i91 = ffReportIdx; refundItemByIdx(shopperOrderId, i91, "refund").then(function(){ ffReportIdx = null; openNavSheet("fastfood-pickup"); }); };
   }
@@ -29588,8 +29146,7 @@ function speakNow(text){
   }catch(e){}
 }
 /* ---------- payment-confirmed voice (nick, Dec 4 2026) ----------
-   When a customer's payment flips to confirmed — Stripe auto-confirm
-   or Nick's own Confirm Payment tap — the voice reads out "Customer
+   When Nick confirms a customer's Square/Venmo payment — the voice reads out "Customer
    has paid", once per order. Edge-triggered: the first time an order
    is seen its state is only recorded, so opening the portal (or a
    reload) never re-announces an order that was already paid. Uses
@@ -32475,11 +32032,11 @@ function renderTax(){
         + ' · ' + (h.distanceMiles!=null ? h.distanceMiles + ' mi' : 'no miles')
         + '<br><span class="muted small">' + esc(h.custName||"") + ' · ' + esc(h.custAddr||"") + ' · ' + esc(receiptText(h)) + ((h.deliveryPhotoDataUrl || h.deliveryPhotoUrl) ? ' · 📷 proof saved' : '') + '</span>'
         + extraTipLineHtml(h)
-        + (extraTipPendingCents(h) > 0 ? '<br><button type="button" class="secondary small" data-extratip-confirm="' + esc(h._id) + '">Confirm Venmo tip ' + money(extraTipPendingCents(h)/100) + '</button>' : '')
+        + (extraTipPendingCents(h) > 0 ? '<br><button type="button" class="secondary small" data-extratip-confirm="' + esc(h._id) + '">Confirm tip ' + money(extraTipPendingCents(h)/100) + '</button>' : '')
         + '</div>';
     }).join("");
   }
-  el.querySelectorAll("[data-extratip-confirm]").forEach(function(b){ b.onclick = function(){ confirmExtraTipVenmo(b.getAttribute("data-extratip-confirm")); }; });
+  el.querySelectorAll("[data-extratip-confirm]").forEach(function(b){ b.onclick = function(){ confirmExtraTipManual(b.getAttribute("data-extratip-confirm")); }; });
   var income = rows.reduce(function(s,h){ return s + (+h.total||0) + extraTipPaidCents(h)/100; }, 0);
   var miles = rows.reduce(function(s,h){ return s + (+h.distanceMiles||0); }, 0); // one-way miles, never doubled
   var refunds = rows.reduce(function(s,h){ return s + (+h.refundedTotal||0); }, 0);
@@ -32825,8 +32382,7 @@ function openOrderChat(orderId){
    button (same drain, its own FRESH 60 s clock) and a gray "View
    offer details" button back to the offer (the offer clock resumes
    from where it paused, never reset). NO acceptance rating anywhere.
-   Either clock hitting 0 auto-declines (card hold voided, or full
-   refund for an already-captured payment) and the customer gets a
+   Either clock hitting 0 auto-declines (no payment taken yet — Square/Venmo pay after accept) and the customer gets a
    reason — "the driver is actively driving, please wait" if the dot is
    moving, "driver is busy, please try again in a few minutes" if not.
    A loud three-note chirp repeats until Accept / Decline / timeout; the
@@ -33482,7 +33038,7 @@ function syncChatSubs(){
   var want = {};
   orderList().forEach(function(o){ if(o.status === "accepted" || o.status === "completed") want[o.orderId||o._id] = true; });
   /* v1.02: keep listening to recent completed orders' chats so an
-     additional tip sent after completion is recorded + captured. */
+     additional tip sent after completion is recorded. */
   Object.keys(taxHistory||{}).forEach(function(id){
     var h = taxHistory[id]||{};
     if(Date.now() - (+h.date||0) < 14*24*60*60*1000) want[id] = true;
@@ -33560,8 +33116,7 @@ function bindChat(root){
 }
 
 /* ================= v51: photo-to-chat, chat background, quick chat, shopper flow =================
-   Single order only — no DoorDash 2-order batching. Pay with your Stripe
-   card at the register + the existing "I've paid" confirm. */
+   Single order only — no DoorDash 2-order batching. Pay with your Square card at the register + the existing "I've paid" confirm. */
 
 /* Photo messages: shelf + substitute photos go to the customer as image
    messages in the SAME chat node (/snackdash-chats/{orderId}/messages),
@@ -33658,47 +33213,27 @@ function updateQuickChatBtn(){
   var dot = $("quickChatDot"); if(dot) show(dot, chatHasUnread(id));
 }
 
-/* ---- Refund by item index (v51: extracted verbatim from the order-card
-   click handler so the shopper "..." menu and substitute screen can use
-   the exact same path — Stripe refund, sub-$0.50 mark, all-refunded
-   auto-complete, refund-counts-as-done (v44) flips to checking_out, and
-   the un-refund reversal. The order-card handler now just calls this. */
+/* ---- Refund by item index ----
+   Square/Venmo refunds are manual: Nick sends the money back in that
+   app first and confirms here; only then is the item marked refunded. */
 function refundItemByIdx(id, idx, act){
   var o = state.orders[id] || {};
-  if(act === "unrefund"){
-    var cur = o.refundedItems && o.refundedItems[idx];
-    if(typeof cur === "string" && cur.indexOf("re_") === 0){
-      alert("This item was already refunded to the customer's card — the money went back and can't be un-refunded.");
-      return Promise.resolve(false);
-    }
-  }
-  var isStripe = (act === "refund" && o.paymentMethod === "stripe" && o.stripeSessionId);
-  var doMark = function(refundId){
-    var ref2 = Object.assign({}, o.refundedItems||{});
-    ref2[idx] = refundId ? refundId : (act === "refund");
-    var t2 = itemTotals(Object.assign({}, o, { refundedItems: ref2 }));
-    var allRef = (o.items||[]).length > 0 && (o.items||[]).every(function(it, i){ return !!ref2[i]; });
-    return updateOrder(id, { refundedItems: ref2, refundedTotal: Math.round(t2.refunded*100)/100, total: Math.round(t2.total*100)/100 })
-      .then(function(){
-        if(act === "refund" && allRef) return completeOrder(id, { refundedItems: ref2, skipPhotoConfirm: true });
-        else if(act === "refund" && allResolved(Object.assign({}, o, { refundedItems: ref2 }))) return updateOrder(id, { shoppingStatus: "checking_out" }).catch(function(){});
-        else if(act === "unrefund" && o.shoppingStatus === "checking_out" && !allResolved(Object.assign({}, o, { refundedItems: ref2 }))) return updateOrder(id, { shoppingStatus: "shopping" }).catch(function(){});
-      })
-      .catch(function(e){ alert("Refund mark failed: " + e.message); });
-  };
-  if(isStripe){
-    var it = (o.items||[])[idx] || {};
+  var it = (o.items||[])[idx] || {};
+  if(act === "refund" && !o.isTest && o.paymentConfirmed){
     var cents = Math.round(((+it.price||0) * (+it.qty||1)) * 100);
-    if(cents < 50){
-      return doMark(null);
-    } else {
-      return stripeRefundItem(id, o.stripeSessionId, idx, cents)
-        .then(function(refundId){ return doMark(refundId); })
-        .catch(function(e){ alert("Stripe refund failed — the item was NOT marked refunded. " + e.message); });
-    }
-  } else {
-    return doMark(null);
+    if(!confirm("Refund " + money(cents/100) + " manually through " + payMethodLabel(o) + " first, then tap OK to mark this item refunded. Cancel leaves it unmarked.")) return Promise.resolve(false);
   }
+  var ref2 = Object.assign({}, o.refundedItems||{});
+  ref2[idx] = (act === "refund");
+  var t2 = itemTotals(Object.assign({}, o, { refundedItems: ref2 }));
+  var allRef = (o.items||[]).length > 0 && (o.items||[]).every(function(x, i){ return !!ref2[i]; });
+  return updateOrder(id, { refundedItems: ref2, refundedTotal: Math.round(t2.refunded*100)/100, total: Math.round(t2.total*100)/100 })
+    .then(function(){
+      if(act === "refund" && allRef) return completeOrder(id, { refundedItems: ref2, skipPhotoConfirm: true });
+      else if(act === "refund" && allResolved(Object.assign({}, o, { refundedItems: ref2 }))) return updateOrder(id, { shoppingStatus: "checking_out" }).catch(function(){});
+      else if(act === "unrefund" && o.shoppingStatus === "checking_out" && !allResolved(Object.assign({}, o, { refundedItems: ref2 }))) return updateOrder(id, { shoppingStatus: "shopping" }).catch(function(){});
+    })
+    .catch(function(e){ alert("Refund mark failed: " + e.message); });
 }
 
 /* ---- Shopper experience (v51, single order only) ---- */
@@ -33773,22 +33308,15 @@ function customerPickFor(o, idx){
   }
   return null;
 }
-/* ---- Top-up state (v53, revised Dec 6 ~17:53) ----
-   A more-expensive substitute is confirmed ONLY when its top-up is
-   paid. The paid record lives in one of three places, checked here
-   in order: the driver's own confirmation on the order
-   (substitutes[idx].topUpPaid — Venmo, tapped on the substitute
-   screen), a paid top-up on the order's substitutes entry (recorded
-   when the substitute was confirmed), or the customer's chat — the
-   pick itself (topUp.status "paid", Stripe, sent after the worker
-   verified it) or a later top-up confirmation message. */
+/* ---- Top-up state ----
+   Pricier substitute confirms only when top-up is paid/confirmed by Nick. */
 function paidTopUps(o){
   var out = {};
   var subs = (o.substitutes || {}) || {};
   Object.keys(subs).forEach(function(k){
     var e = subs[k] || {};
-    if(e.topUp && e.topUp.status === "paid" && e.topUp.sessionId) out[k] = { idx: +k, method: e.topUp.method || "stripe", amountCents: e.topUp.amountCents, sessionId: e.topUp.sessionId, alreadyCaptured: !!e.topUp.alreadyCaptured };
-    else if(e.topUpPaid && e.topUpPaid.amountCents) out[k] = { idx: +k, method: e.topUpPaid.method || "venmo", amountCents: e.topUpPaid.amountCents, sessionId: null, alreadyCaptured: false };
+    if(e.topUp && e.topUp.status === "paid") out[k] = { idx: +k, method: e.topUp.method === "venmo" ? "venmo" : "square", amountCents: e.topUp.amountCents };
+    else if(e.topUpPaid && e.topUpPaid.amountCents) out[k] = { idx: +k, method: e.topUpPaid.method === "venmo" ? "venmo" : "square", amountCents: e.topUpPaid.amountCents };
   });
   var msgs = chatSortedMsgs(shopperOrderKey(o));
   msgs.forEach(function(m){
@@ -33796,13 +33324,13 @@ function paidTopUps(o){
     var t = null, tidx = null;
     if(m.subPick && m.subPick.topUp && m.subPick.topUp.status === "paid"){ t = m.subPick.topUp; tidx = m.subPick.idx; }
     else if(m.topUp && m.topUp.status === "paid"){ t = m.topUp; tidx = m.topUp.idx; }
-    if(t && tidx != null && out[tidx] == null) out[tidx] = { idx: +tidx, method: t.method || "stripe", amountCents: t.amountCents, sessionId: t.sessionId || null, alreadyCaptured: !!t.alreadyCaptured };
+    if(t && tidx != null && out[tidx] == null) out[tidx] = { idx: +tidx, method: t.method === "venmo" ? "venmo" : "square", amountCents: t.amountCents };
   });
   return Object.keys(out).map(function(k){ return out[k]; });
 }
 function topUpPaidFor(o, idx){
   var subs = (o.substitutes||{})[idx] || {};
-  if(subs.topUpPaid) return { idx: +idx, method: subs.topUpPaid.method || "venmo", amountCents: subs.topUpPaid.amountCents, sessionId: null, alreadyCaptured: false };
+  if(subs.topUpPaid) return { idx: +idx, method: subs.topUpPaid.method === "venmo" ? "venmo" : "square", amountCents: subs.topUpPaid.amountCents };
   var list = paidTopUps(o);
   for(var i = 0; i < list.length; i++) if(list[i].idx === +idx) return list[i];
   return null;
@@ -33823,29 +33351,8 @@ function subBarcodeForOrder(o, idx){
   }
   return null;
 }
-/* ---- Substitute price rule (v53, nick Dec 6 2026) ----
-   Only substitutes that cost the SAME OR LESS than the original are
-   allowed. The price is resolved in this order — nick's shelf price
-   (entered when he sent the substitute photo) first, then the
-   customer's pick price, then the scanned product's menu price, then
-   the price on the substitute photo message. A price that cannot be
-   resolved anywhere still counts as found (the v52 behaviour) — it
-   just carries no refund and no total change.
-   confirmSubstitute() is the single confirmation point, shared by the
-   substitute-mode scan and the list-mode scan of a registered
-   substitute barcode: it refuses a more-expensive substitute whose
-   top-up has NOT been paid, BEFORE anything is linked or counted,
-   writes the confirmed substitute (price, difference, recomputed
-   subtotal/total) on the order, and fires the automatic
-   price-difference refund for a cheaper substitute. It is idempotent — a
-   second scan of the same substitute never re-refunds (the fixed
-   refundKey "sub-diff-<orderId>-<idx>" is Stripe's Idempotency-Key,
-   so even a retried call returns the original refund). The refund is
-   a MONEY ADJUSTMENT ONLY: the item is marked substituted/found, NOT
-   refunded — refundedItems is never touched here, so v44
-   refund-counts-as-done is unaffected. A difference under $0.50
-   cannot go through Stripe (the worker's MIN_CENTS) — the totals
-   still drop by the difference and no card refund is issued. */
+/* ---- Substitute price rule ----
+   Pricier confirms only with top-up paid/confirmed; cheaper drops totals and Nick refunds the difference manually through Square/Venmo. */
 function resolveSubPrice(o, idx, code){
   var cur = ((o.substitutes||{})[idx]) || {};
   var pick = customerPickFor(o, idx);
@@ -33875,67 +33382,22 @@ function resolveSubPrice(o, idx, code){
   }
   return null;
 }
-function fireSubDiffRefund(o, idx, diffCents){
+function markSubDiffManualRefund(o, idx, diffCents){
   var id = o.orderId || o._id;
-  stripeRefundItem(id, o.stripeSessionId, idx, diffCents, "sub-diff-" + id + "-" + idx)
-    .then(function(rid){
-      var o2 = state.orders[id] || o;
-      var s2 = Object.assign({}, o2.substitutes || {});
-      var c2 = Object.assign({}, s2[idx] || {});
-      c2.subRefundId = rid; delete c2.subRefundFailed;
-      s2[idx] = c2; o2.substitutes = s2;
-      updateOrder(id, { substitutes: s2 }).catch(function(){});
-    })
-    .catch(function(e){
-      var o3 = state.orders[id] || o;
-      var s3 = Object.assign({}, o3.substitutes || {});
-      var c3 = Object.assign({}, s3[idx] || {});
-      c3.subRefundFailed = true;
-      s3[idx] = c3; o3.substitutes = s3;
-      updateOrder(id, { substitutes: s3 }).catch(function(){});
-      alert("The " + money(diffCents/100) + " price-difference refund failed — the substitute is still saved, but the money did not move. " + (e && e.message ? e.message : e));
-    });
+  var o2 = state.orders[id] || o;
+  var s2 = Object.assign({}, o2.substitutes || {});
+  var c2 = Object.assign({}, s2[idx] || {});
+  c2.subRefundManual = true; c2.subDiffCents = diffCents;
+  s2[idx] = c2; o2.substitutes = s2;
+  updateOrder(id, { substitutes: s2 }).catch(function(){});
+  alert("Refund the " + money(diffCents/100) + " substitute difference manually through " + payMethodLabel(o) + ".");
 }
-/* v55: the price-difference refund for a CORRECTED shelf price (not a
-   substitute) — same shape as fireSubDiffRefund, but the record lives on
-   the order's priceFix entry. The fixed key "price-fix-<orderId>-<idx>"
-   is Stripe's Idempotency-Key, so a retried call returns the original
-   refund instead of refunding twice. */
-function firePriceFixRefund(o, idx, diffCents){
-  var id = o.orderId || o._id;
-  stripeRefundItem(id, o.stripeSessionId, idx, diffCents, "price-fix-" + id + "-" + idx)
-    .then(function(rid){
-      /* Merge: the passed order carries the priceFix record just written;
-         live state may not have picked it up yet, so the passed record
-         wins for this index and live state supplies the other indices. */
-      var base = state.orders[id] || o;
-      var pf2 = Object.assign({}, base.priceFix || {}, o.priceFix || {});
-      var c2 = Object.assign({}, pf2[idx] || {});
-      c2.refundId = rid; delete c2.refundFailed;
-      pf2[idx] = c2;
-      updateOrder(id, { priceFix: pf2 }).catch(function(){});
-    })
-    .catch(function(e){
-      var base = state.orders[id] || o;
-      var pf3 = Object.assign({}, base.priceFix || {}, o.priceFix || {});
-      var c3 = Object.assign({}, pf3[idx] || {});
-      c3.refundFailed = true;
-      pf3[idx] = c3;
-      updateOrder(id, { priceFix: pf3 }).catch(function(){});
-      alert("The " + money(diffCents/100) + " price-difference refund failed — the corrected price is still saved, but the money did not move. " + (e && e.message ? e.message : e));
-    });
+function markPriceFixManualRefund(o, idx, diffCents){
+  alert("Refund the " + money(diffCents/100) + " price difference manually through " + payMethodLabel(o) + ".");
 }
-/* The scan-result note for a cheaper substitute's difference: a
-   Stripe difference under $0.50 cannot go through the worker
-   (MIN_CENTS), so the note says so plainly instead of promising a
-   card refund that never comes. */
 function subDiffNoteFor(o, sub){
   if(!sub || !(sub.subDiffCents > 0)) return "";
-  var d = money(sub.subDiffCents/100);
-  if(o.paymentMethod === "stripe" && o.stripeSessionId){
-    return sub.subDiffCents < 50 ? " · " + d + " less — under $0.50, no card refund issued" : " · " + d + " difference refund sending to their card";
-  }
-  return " · " + d + " less — refund the difference to the customer";
+  return " · " + money(sub.subDiffCents/100) + " less — refund the difference manually through " + payMethodLabel(o);
 }
 function confirmSubstitute(o, idx, code, subName, subPrice){
   var id = o.orderId || o._id;
@@ -33944,16 +33406,13 @@ function confirmSubstitute(o, idx, code, subName, subPrice){
   var it = (o.items||[])[idx] || {};
   var origUnit = +it.price || 0;
   if(cur.status === "substituted"){
-    // Already confirmed — never re-refund, but retry a failed refund
-    // once per re-scan (same fixed key, so Stripe dedupes it).
-    if(cur.subRefundFailed && cur.subDiffCents >= 50 && o.paymentMethod === "stripe" && o.stripeSessionId) fireSubDiffRefund(o, idx, cur.subDiffCents);
+    // Already confirmed.
     return true;
   }
   /* v53 (revised Dec 6 ~17:53): a MORE-EXPENSIVE substitute confirms
      ONLY when its top-up is paid — otherwise the pick does not
      confirm and the substitute is not used. The paid top-up is
-     recorded on the entry so the accept flow can capture its hold
-     and the decline flow can void/refund it. */
+recorded on the entry. */
   var topUp = null;
   if(subPrice != null && subPrice > origUnit + 0.001){
     topUp = topUpPaidFor(o, idx);
@@ -33965,31 +33424,26 @@ function confirmSubstitute(o, idx, code, subName, subPrice){
   if(subPrice != null){
     cur.subPrice = subPrice;
     if(subPrice < origUnit - 0.001) cur.subDiffCents = Math.round((origUnit - subPrice) * (+it.qty||1) * 100);
-    else if(topUp) cur.topUp = { method: topUp.method, amountCents: topUp.amountCents, sessionId: topUp.sessionId || null, alreadyCaptured: !!topUp.alreadyCaptured, status: "paid" };
+    else if(topUp) cur.topUp = { method: topUp.method, amountCents: topUp.amountCents, status: "paid" };
   }
   subs[idx] = cur;
   o.substitutes = subs; // optimistic local copy — the listener confirms it
   var t = itemTotals(Object.assign({}, o, { substitutes: subs }));
   updateOrder(id, { substitutes: subs, subtotal: Math.round(t.subtotal*100)/100, total: Math.round(t.total*100)/100, subDiffTotal: Math.round((t.subDiff||0)*100)/100, subTopUpTotal: Math.round((t.topUpTotal||0)*100)/100 }).catch(function(){});
-  if(subPrice != null && cur.subDiffCents >= 50 && o.paymentMethod === "stripe" && o.stripeSessionId) fireSubDiffRefund(o, idx, cur.subDiffCents);
+  if(subPrice != null && cur.subDiffCents > 0 && o.paymentConfirmed && !o.isTest) markSubDiffManualRefund(o, idx, cur.subDiffCents);
   return true;
 }
-/* v53 (revised): confirm a pending VENMO top-up. The deposit lands in
-   Venmo (outside Stripe, so there is no session to verify) and Nick
-   taps the button on the substitute screen when he sees it — the same
-   "confirm as usual" pattern as the main Venmo payment. The
-   confirmation is written on the order (driver-writable), which is
-   what topUpPaidFor reads at scan time. */
-function confirmTopUpVenmo(orderId, idx){
+/* Confirm a pending Square/Venmo top-up when the money lands. */
+function confirmTopUpManual(orderId, idx){
   var o = state.orders[orderId] || {};
   var pick = customerPickFor(o, idx);
   var amt = (pick && pick.topUp && typeof pick.topUp.amountCents === "number") ? pick.topUp.amountCents : null;
-  if(!amt){ alert("No pending Venmo top-up for this item."); return; }
+  if(!amt){ alert("No pending top-up for this item."); return; }
   var subs = Object.assign({}, o.substitutes || {});
   var cur = Object.assign({}, subs[idx] || {});
-  cur.topUpPaid = { method: "venmo", amountCents: amt, confirmedAt: Date.now() };
+  cur.topUpPaid = { method: pick.topUp.method === "venmo" ? "venmo" : "square", amountCents: amt, confirmedAt: Date.now() };
   subs[idx] = cur;
-  o.substitutes = subs; // optimistic local copy
+  o.substitutes = subs;
   updateOrder(orderId, { substitutes: subs }).then(function(){ if(isFastFoodOrder(state.orders[orderId] || o)){ ffReportIdx = idx; openNavSheet("fastfood-report"); } else openShopperSub(idx); }).catch(function(e){ alert("Confirm failed: " + (e && e.message ? e.message : e)); });
 }
 
@@ -34127,7 +33581,7 @@ function addSubstitution(productId){
   });
   /* A fresh offer never inherits the old offer's money state. */
   delete entry.barcode; delete entry.topUp; delete entry.topUpPaid;
-  delete entry.subDiffCents; delete entry.subRefundId; delete entry.subRefundFailed;
+  delete entry.subDiffCents; delete entry.subRefundManual;
   subs[idx] = entry;
   o.substitutes = subs; // optimistic local copy — the listener confirms it
   (shopperSubSent[id] = shopperSubSent[id] || {})[idx] = true;
@@ -34220,18 +33674,7 @@ function sheetShopperEditHTML(){
   h += '<button type="button" class="sheetRow" id="shopEditBackBtn">Back to shopping list</button>';
   return h;
 }
-/* v55: save a shopper quick edit (nick, Dec 6 2026). The aisle and price
-   go to the central menu on the same path as the Menu-section edit
-   (Firebase ID token, no shared secret), and the local menu copy updates
-   at once so the list re-groups / re-prices immediately. The order item
-   follows the v53 substitute-price rule: a cheaper shelf price drops
-   the totals and refunds the difference to the customer (Stripe, $0.50
-   minimum, fixed idempotency key); a pricier shelf price is shown on
-   the item but the totals stay at what the customer was charged — no
-   extra charge is ever made. The shopper list re-opens in place, so
-   scan progress and the shopping state are untouched. Works in test
-   mode too (the refund routes to the test worker for a cs_test_
-   session, same as the substitute refund). */
+/* Save a shopper quick edit. A cheaper shelf price drops totals; Nick refunds the difference manually through Square/Venmo. */
 function shopperSaveItemEdit(orderId, idx){
   var o = state.orders[orderId] || {};
   var it = (o.items || [])[idx] || {};
@@ -34292,11 +33735,9 @@ function shopperSaveItemEdit(orderId, idx){
     var o2 = Object.assign({}, o, { items: items2, priceFix: pf2 });
     if(diffCents > 0){
       var t = itemTotals(o2);
-      if(o.paymentMethod === "stripe" && o.stripeSessionId && diffCents >= 50) rec.refundNote = "sending";
-      else if(o.paymentMethod === "stripe" && o.stripeSessionId) rec.refundNote = "under-50";
-      else rec.refundNote = "venmo";
+      rec.refundNote = isSquareMethod(o.paymentMethod) ? "square-manual" : "venmo-manual";
       updateOrder(orderId, { items: items2, priceFix: pf2, subtotal: Math.round(t.subtotal*100)/100, total: Math.round(t.total*100)/100 }).then(function(){
-        if(rec.refundNote === "sending") firePriceFixRefund(o2, idx, diffCents);
+        if(o.paymentConfirmed && !o.isTest) markPriceFixManualRefund(o2, idx, diffCents);
         openShopperList(orderId);
       }).catch(function(e){ if(msgEl) msgEl.textContent = "Order update failed: " + (e && e.message ? e.message : e); });
     } else {
@@ -34383,7 +33824,7 @@ function shopperNoteHTML(it, withChat, i){
    shelf price from the shopping list, the corrected price and what it
    means for the charge show right on the card, so the difference is
    never silent. Cheaper: the customer overpaid and the difference is
-   refunded (or noted when no card refund applies). Pricier: the
+   refunded manually through Square/Venmo. Pricier: the
    customer is NOT charged extra — Nick absorbs the difference. */
 function shopperPriceFixHTML(o, i){
   var pf = (o && o.priceFix) ? o.priceFix[i] : null;
@@ -34393,11 +33834,7 @@ function shopperPriceFixHTML(o, i){
   var h = '<div class="shopNote"><div class="shopNoteHead">Price corrected</div><div class="shopNoteRow"><span class="shopNoteText">Shelf price ' + money(pf.newPrice) + ' (menu ' + money(pf.oldPrice) + ')';
   if(d > 0){
     h += ' · ' + money(d/100) + ' less';
-    if(pf.refundId) h += ' — difference refunded to their card';
-    else if(pf.refundFailed) h += ' — refund failed, tap Edit to retry';
-    else if(pf.refundNote === "under-50") h += ' — under $0.50, no card refund issued';
-    else if(pf.refundNote === "venmo") h += ' — refund the difference to the customer';
-    else h += ' — difference refund sending to their card';
+    h += ' — refund the difference manually through ' + payMethodLabel(o);
   } else if(d < 0){
     h += ' · ' + money(-d/100) + ' more — no extra charge made, you absorb the difference';
   }
@@ -34575,14 +34012,13 @@ function sheetShopperSubHTML(){
       h += '<p class="ok">✓ Customer picked: <b>' + esc(pick.name) + '</b>' + ((typeof pick.price === "number") ? ' — ' + money(pick.price) + ' (was ' + money(+it.price || 0) + ')' : '') + ' — scan that one below.</p>';
       if(pick.photo) h += '<img src="' + esc(pick.photo) + '" alt="Customer-picked substitute" style="max-width:100%;border-radius:10px;margin:4px 0">';
       /* v53 (revised): a more-expensive pick shows its top-up state —
-         paid (scan it), or Venmo pending (confirm below when the
+         paid (scan it), or Square/Venmo pending (confirm below when the
          deposit lands — the pick does not confirm until then). */
       if(pick.topUp && typeof pick.topUp.amountCents === "number" && pick.topUp.amountCents > 0){
         var _tu = topUpPaidFor(o, shopperOosIdx);
-        if(_tu) h += '<p class="ok">✓ Top-up paid ' + money(_tu.amountCents/100) + ' (' + (_tu.method === "venmo" ? "Venmo" : "card") + ') — the difference is covered.</p>';
-        else if(pick.topUp.status === "paid") h += '<p class="ok">✓ Top-up paid ' + money(pick.topUp.amountCents/100) + ' (' + (pick.topUp.method === "venmo" ? "Venmo" : "card") + ') — the difference is covered.</p>';
-        else if(pick.topUp.method === "venmo") h += '<p class="muted">Top-up ' + money(pick.topUp.amountCents/100) + ' via Venmo — waiting for the deposit. Confirm below when it lands; the pick does not confirm until then.</p>';
-        else h += '<p class="muted">Top-up ' + money(pick.topUp.amountCents/100) + ' pending — the pick does not confirm until it is paid.</p>';
+        if(_tu) h += '<p class="ok">✓ Top-up paid ' + money(_tu.amountCents/100) + ' (' + (_tu.method === "venmo" ? "Venmo" : "Square") + ') — the difference is covered.</p>';
+        else if(pick.topUp.status === "paid") h += '<p class="ok">✓ Top-up paid ' + money(pick.topUp.amountCents/100) + ' (' + (pick.topUp.method === "venmo" ? "Venmo" : "Square") + ') — the difference is covered.</p>';
+        else h += '<p class="muted">Top-up ' + money(pick.topUp.amountCents/100) + ' via ' + (pick.topUp.method === "venmo" ? "Venmo" : "Square") + ' — waiting for it to land. Confirm below when it does; the pick does not confirm until then.</p>';
       }
     }
   }
@@ -34592,7 +34028,7 @@ function sheetShopperSubHTML(){
   if(linked.status === "substituted" && typeof linked.subPrice === "number"){
     var _diff = (typeof linked.subDiffCents === "number") ? linked.subDiffCents/100 : 0;
     var _topUp = (linked.topUp && linked.topUp.status === "paid" && typeof linked.topUp.amountCents === "number") ? linked.topUp.amountCents/100 : ((linked.topUpPaid && typeof linked.topUpPaid.amountCents === "number") ? linked.topUpPaid.amountCents/100 : 0);
-    h += '<p class="ok">✓ Substitute confirmed: ' + esc(linked.subName || "substitute") + ' ' + money(linked.subPrice) + ' (was ' + money(+it.price || 0) + ')' + (_topUp > 0 ? ' — ' + money(_topUp) + ' top-up paid' + (linked.topUp && linked.topUp.captured ? ' ✓ captured' : '') : _diff > 0 ? ' — ' + money(_diff) + ' back to the customer' + (o.paymentMethod === "stripe" ? (linked.subRefundId ? ' ✓' : linked.subRefundFailed ? ' — refund FAILED, sort it out' : ' — refund sending…') : '') : ' — same price, no refund') + '</p>';
+    h += '<p class="ok">✓ Substitute confirmed: ' + esc(linked.subName || "substitute") + ' ' + money(linked.subPrice) + ' (was ' + money(+it.price || 0) + ')' + (_topUp > 0 ? ' — ' + money(_topUp) + ' top-up paid' : _diff > 0 ? ' — ' + money(_diff) + ' back to the customer manually through ' + payMethodLabel(o) : ' — same price, no refund') + '</p>';
   }
   /* v91: the driver-added substitute and where it stands with the
      customer (waiting / accepted / declined). */
@@ -34607,10 +34043,9 @@ function sheetShopperSubHTML(){
   if(sent) h += '<p class="ok">✓ Suggestion sent — the customer can reply in chat.</p>';
   h += '<button type="button" class="sheetRow" id="shopSubPhotoBtn">📷 Take a photo of the substitute</button>';
   h += '<button type="button" class="sheetRow danger" id="shopSubScanBtn">📷 Scan the substitute\'s barcode</button>';
-  /* v53 (revised): confirm a pending Venmo top-up from here — the
-     deposit lands in Venmo, Nick taps this, and the pick confirms. */
-  if(pick && pick.kind !== "refund" && pick.topUp && pick.topUp.method === "venmo" && pick.topUp.status === "pending" && typeof pick.topUp.amountCents === "number" && !topUpPaidFor(o, shopperOosIdx)){
-    h += '<button type="button" class="sheetRow danger" id="shopSubTopUpBtn">✓ Confirm Venmo top-up received (' + money(pick.topUp.amountCents/100) + ')</button>';
+  /* v53 (revised): confirm a pending Square/Venmo top-up from here when it lands. */
+  if(pick && pick.kind !== "refund" && pick.topUp && pick.topUp.status === "pending" && typeof pick.topUp.amountCents === "number" && !topUpPaidFor(o, shopperOosIdx)){
+    h += '<button type="button" class="sheetRow danger" id="shopSubTopUpBtn">✓ Confirm top-up received (' + money(pick.topUp.amountCents/100) + ')</button>';
   }
   h += '<button type="button" class="sheetRow" id="shopSubRefundBtn">Refund</button>';
   h += '<button type="button" class="sheetRow" id="shopSubBackBtn">Back to shopping list</button>';
@@ -34625,7 +34060,7 @@ function sheetShopperCheckoutHTML(){
   var steps = [
     ["lane", "Go to a cashier lane", "NOT self-checkout — use a staffed lane."],
     ["register", "Scan items at the register", "Ring up every item you found."],
-    ["pay", "Pay at the register", "Pay with your Stripe card at the register, then confirm below."],
+    ["pay", "Pay at the register", "Pay with your Square card at the register, then confirm below."],
     ["receipt", "Take a receipt photo", "Include the whole receipt showing item prices and total payment."],
     ["keep", "Put the receipt in the bag", "Keep the receipt in the bag."],
     ["done", "Ready for delivery", "Head to the customer."]
@@ -34645,7 +34080,7 @@ function sheetShopperCheckoutHTML(){
   if(shopperCoNote) h += '<p class="muted small">' + esc(shopperCoNote) + '</p>';
   if(step === "lane") h += '<button type="button" class="sheetRow danger" id="shopCoLaneBtn">I\'m at a cashier lane</button>';
   else if(step === "register") h += '<button type="button" class="sheetRow danger" id="shopCoScannedBtn">Barcode was scanned</button><button type="button" class="sheetRow" id="shopCoCantScanBtn">Can\'t scan barcode</button>';
-  else if(step === "pay") h += '<p class="muted small">The customer\'s payment was already authorized — you pay at the register and confirm here.</p><button type="button" class="sheetRow danger" id="shopCoPaidBtn">I\'ve paid</button>';
+  else if(step === "pay") h += '<p class="muted small">The customer\'s Square/Venmo payment is confirmed — pay at the register with your Square card and confirm here.</p><button type="button" class="sheetRow danger" id="shopCoPaidBtn">I\'ve paid</button>';
   else if(step === "receipt"){
     h += '<button type="button" class="sheetRow danger" id="shopCoReceiptBtn">📷 Take receipt photo</button>';
     if(o.receiptPhotoDataUrl) h += '<p class="ok">✓ Receipt photo saved.</p>';
@@ -34725,8 +34160,7 @@ function sheetFastFoodPickupHTML(){
       + (e.origIdx != null && ((o.substitutes || {})[e.origIdx] || {}).subName && ((o.substitutes || {})[e.origIdx] || {}).status !== "oos" ? '<div class="muted small">Substitute: ' + esc(it.name) + ' \u2192 ' + esc(((o.substitutes || {})[e.origIdx] || {}).subName) + ' ' + money(+((o.substitutes || {})[e.origIdx] || {}).subPrice || 0) + (((o.substitutes || {})[e.origIdx] || {}).status === "driver-sub" ? ' — ' + esc(driverSubStateText(o, e.origIdx)) : '') + '</div>' : '')
       + (e.origIdx != null && o.refundedItems && o.refundedItems[e.origIdx] ? ' <span class="badge red">Refunded</span>' : '')
       + '</div><div class="ffItemBtns">'
-      + (e.addId && !e.removed && ffAddedAccounting(o).byId[e.addId].pendingCents > 0 ? '<button type="button" class="secondary small" data-ff-confirm-venmo="' + esc(e.addId) + '">Confirm Venmo</button>' : '')
-      + (e.addId && !e.removed && ffAddPaymentsList(it).some(function(pay){ return pay.captureFailed; }) ? '<button type="button" class="secondary small" data-ff-retry-capture="1">Retry capture</button>' : '')
+      + (e.addId && !e.removed && ffAddedAccounting(o).byId[e.addId].pendingCents > 0 ? '<button type="button" class="secondary small" data-ff-confirm-manual="' + esc(e.addId) + '">Confirm payment</button>' : '')
       + (e.removed ? '' : '<button type="button" class="secondary small" data-ff-remove="' + esc(e.key) + '" aria-label="Remove ' + esc(it.name) + '">Remove</button>')
       + '</div>'
       + (e.origIdx != null && !e.removed ? '<button type="button" class="secondary small" data-ff-report="' + e.origIdx + '" aria-label="Report an issue with ' + esc(it.name) + '">•••</button>' : '')
@@ -34813,8 +34247,8 @@ function sheetFastFoodReportHTML(){
   h += '<button type="button" class="sheetRow" id="ffAddSubBtn">Add substitution</button>';
   if(_pick91 && _pick91.kind === "refund" && !(o.refundedItems && o.refundedItems[ffReportIdx]))
     h += '<button type="button" class="sheetRow" id="ffSubRefundBtn">Refund original item</button>';
-  if(_pick91 && _pick91.kind !== "refund" && _pick91.topUp && _pick91.topUp.method === "venmo" && _pick91.topUp.status === "pending" && typeof _pick91.topUp.amountCents === "number" && !topUpPaidFor(o, ffReportIdx))
-    h += '<button type="button" class="sheetRow danger" id="ffSubTopUpBtn">✓ Confirm Venmo top-up received (' + money(_pick91.topUp.amountCents/100) + ')</button>';
+  if(_pick91 && _pick91.kind !== "refund" && _pick91.topUp && _pick91.topUp.status === "pending" && typeof _pick91.topUp.amountCents === "number" && !topUpPaidFor(o, ffReportIdx))
+    h += '<button type="button" class="sheetRow danger" id="ffSubTopUpBtn">✓ Confirm top-up received (' + money(_pick91.topUp.amountCents/100) + ')</button>';
   return h;
 }
 
@@ -35500,7 +34934,7 @@ function renderHistory(){
     h += '<p class="small">Total <b>' + money(t.total) + '</b>' + (o.status === "completed" ? ' · Tip ' + money(t.tip) : '') + '</p>';
     var _histRec = (typeof taxHistory !== "undefined" && taxHistory[o.orderId||o._id]) || o;
     h += extraTipLineHtml(_histRec);
-    if(extraTipPendingCents(_histRec) > 0) h += '<p><button type="button" class="secondary small" data-extratip-confirm="' + esc(o.orderId||o._id) + '">Confirm Venmo tip ' + money(extraTipPendingCents(_histRec)/100) + '</button></p>';
+    if(extraTipPendingCents(_histRec) > 0) h += '<p><button type="button" class="secondary small" data-extratip-confirm="' + esc(o.orderId||o._id) + '">Confirm tip ' + money(extraTipPendingCents(_histRec)/100) + '</button></p>';
     if(o.status === "declined" && (o.declineReason || o.reason)) h += '<p class="small muted">Reason: ' + esc(o.declineReason || o.reason) + '</p>';
     h += '</div>';
   });
@@ -35519,7 +34953,7 @@ function renderHistory(){
   el.innerHTML = h;
   var _hcb = $("historyClearBtn");
   if(_hcb) _hcb.onclick = function(){ clearHistory(); };
-  el.querySelectorAll("[data-extratip-confirm]").forEach(function(b){ b.onclick = function(){ confirmExtraTipVenmo(b.getAttribute("data-extratip-confirm")); }; });
+  el.querySelectorAll("[data-extratip-confirm]").forEach(function(b){ b.onclick = function(){ confirmExtraTipManual(b.getAttribute("data-extratip-confirm")); }; });
 }
 /* v68: Clear history (nick, Dec 7 2026). Two-tap confirm: the first tap
    arms the button ("Tap again to clear history"), the second deletes
@@ -35574,10 +35008,10 @@ function renderEarnList(){
   if(twEl){
     twEl.innerHTML = '<div class="muted">This week</div><div class="earnBigTotal">' + money(tw) + '</div>'
       + '<div class="muted small">Today · ' + money(today) + (online ? ' since you went online' : '') + '</div>'
-      + '<div class="muted small" style="margin-top:6px">Paid to your Stripe Treasury account</div>'
+      + '<div class="muted small" style="margin-top:6px">Paid to your Square / Venmo account</div>'
       + '<button type="button" class="earnPayoutBtn" id="earnPayoutBtn">Payout details</button>'
-      + '<div id="earnPayoutInfo" class="hidden muted small" style="margin-top:6px">Payouts are automatic and daily. Card and Cash App Pay land in your Stripe balance, then flow to your Treasury financial account (Card •••• 5005). Venmo payments go to your Venmo balance. Refunds come out of the same balance.</div>'
-      + '<button type="button" class="earnDestRow" id="earnDestRow"><span>Stripe Treasury · Card •••• 5005</span><span class="drawerChev">›</span></button>';
+      + '<div id="earnPayoutInfo" class="hidden muted small" style="margin-top:6px">Customers pay through the Square payment link (exact total entered in Square) or Venmo after you accept. Confirm the exact amount landed before shopping. Refunds are sent manually in Square or Venmo.</div>'
+      + '<button type="button" class="earnDestRow" id="earnDestRow"><span>Square / Venmo</span><span class="drawerChev">›</span></button>';
     var pb = $("earnPayoutBtn");
     if(pb) pb.onclick = function(){ var i = $("earnPayoutInfo"); if(i) show(i, i.classList.contains("hidden")); };
     var dr = $("earnDestRow");
