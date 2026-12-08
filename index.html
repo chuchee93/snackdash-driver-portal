@@ -1156,7 +1156,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.08 · Dec 8, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.09 · Dec 8, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1221,7 +1221,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.08</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.09</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1283,7 +1283,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.08 · Dec 8, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.09 · Dec 8, 2026</p>
           </div>
         </div>
       </div>
@@ -1385,7 +1385,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.08 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.09 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -24370,7 +24370,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.08 · Dec 8, 2026";
+var BUILD_VERSION = "browser v1.09 · Dec 8, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -24449,6 +24449,12 @@ function feeForMiles(miles){
 function squareProcessingFeeFor(baseTotal){
   if(!(baseTotal > 0)) return 0;
   return Math.ceil(((0.033 * baseTotal + 0.30) / 0.967) * 100) / 100;
+}
+/* Venmo processing gross-up (nick, Dec 8 2026): own "Venmo payment fee"
+   line for Venmo business-profile orders (1.9% + 10c), ceiled to cent. */
+function venmoProcessingFeeFor(baseTotal){
+  if(!(baseTotal > 0)) return 0;
+  return Math.ceil(((0.019 * baseTotal + 0.10) / 0.981) * 100) / 100;
 }
 function sha256hex(str){
   if(crypto.subtle && crypto.subtle.digest){
@@ -25119,8 +25125,10 @@ function orderCard(o, isAccepted, compact){
   h += '<tr><td>Subtotal</td><td>' + money(t.subtotal) + '</td></tr>';
   if(t.refunded) h += '<tr><td>Refunded items (already taken off)</td><td>−' + money(t.refunded) + '</td></tr>';
   var _sqFee = Math.min(Math.max(+o.squareProcessingFee||0, 0), t.fee);
-  h += '<tr><td>Service fee / Delivery' + (o.distanceMiles!=null ? ' · ' + o.distanceMiles + ' mi' + (o.feeType ? ' (' + esc(o.feeType) + ')' : '') : '') + '</td><td>' + money(Math.round((t.fee-_sqFee)*100)/100) + '</td></tr>';
+  var _vnFee = Math.min(Math.max(+o.venmoProcessingFee||0, 0), Math.max(t.fee-_sqFee, 0));
+  h += '<tr><td>Service fee / Delivery' + (o.distanceMiles!=null ? ' · ' + o.distanceMiles + ' mi' + (o.feeType ? ' (' + esc(o.feeType) + ')' : '') : '') + '</td><td>' + money(Math.round((t.fee-_sqFee-_vnFee)*100)/100) + '</td></tr>';
   if(_sqFee > 0) h += '<tr><td>Square payment fee</td><td>' + money(_sqFee) + '</td></tr>';
+  if(_vnFee > 0) h += '<tr><td>Venmo payment fee</td><td>' + money(_vnFee) + '</td></tr>';
   h += '<tr><td>Tip</td><td>' + money(t.tip) + '</td></tr>';
   h += '<tr><td><b>Total</b></td><td><b>' + money(t.total) + '</b></td></tr></tbody></table>';
   if(!compact){
@@ -25202,10 +25210,12 @@ function acceptOrder(id){
       var fee = feeForMiles(miles1);
       if(fee == null){ finishAccept(); return; }
       var t = itemTotals(o);
-      var procFee = isSquareMethod(o.paymentMethod) ? squareProcessingFeeFor(t.subtotal + fee + t.tip) : 0;
+      var procBase = t.subtotal + fee + t.tip;
+      var procFee = isSquareMethod(o.paymentMethod) ? squareProcessingFeeFor(procBase) : venmoProcessingFeeFor(procBase);
       acceptUpdate.distanceMiles = miles1;
       acceptUpdate.baseDeliveryFee = fee;
-      acceptUpdate.squareProcessingFee = procFee;
+      acceptUpdate.squareProcessingFee = isSquareMethod(o.paymentMethod) ? procFee : 0;
+      acceptUpdate.venmoProcessingFee = isSquareMethod(o.paymentMethod) ? 0 : procFee;
       acceptUpdate.fee = Math.round((fee + procFee)*100)/100;
       acceptUpdate.feeType = "auto";
       acceptUpdate.total = Math.round((t.subtotal + fee + procFee + t.tip)*100)/100;
@@ -25393,7 +25403,7 @@ function completeOrder(id, opts){
       refundedItems: o.refundedItems || null, substitutes: o.substitutes || null,
       subDiffTotal: t.subDiff, subTopUpTotal: t.topUpTotal,
       ffAddedTotalCents: t.addedTotalCents, ffAddedPaidCents: t.addedPaidCents, ffAddedDueCents: t.addedDueCents,
-      subtotal: t.subtotal, fee: t.fee, baseDeliveryFee: (typeof o.baseDeliveryFee === "number" ? o.baseDeliveryFee : null), squareProcessingFee: (typeof o.squareProcessingFee === "number" ? o.squareProcessingFee : null), tip: t.tip, total: t.total, refundedTotal: t.refunded,
+      subtotal: t.subtotal, fee: t.fee, baseDeliveryFee: (typeof o.baseDeliveryFee === "number" ? o.baseDeliveryFee : null), squareProcessingFee: (typeof o.squareProcessingFee === "number" ? o.squareProcessingFee : null), venmoProcessingFee: (typeof o.venmoProcessingFee === "number" ? o.venmoProcessingFee : null), tip: t.tip, total: t.total, refundedTotal: t.refunded,
       additionalTips: o.additionalTips || null, additionalTipTotal: (typeof o.additionalTipTotal === "number" ? o.additionalTipTotal : null), /* v1.02 */
       paymentMethod: (o.paymentMethod==="paypal" ? "venmo" : (o.paymentMethod||"venmo")),
       distanceMiles: (o.distanceMiles!=null ? o.distanceMiles : null), feeType: o.feeType||null,
@@ -27559,9 +27569,11 @@ function dropoffSummaryHtml(o){
     h += '<div class="cart-line"><span>' + esc(it.name) + ' ×' + (+it.qty || 1) + (isRef ? ' <span style="color:#ff9a9a">(refunded)</span>' : '') + '</span><span>' + money((+it.price || 0) * (+it.qty || 1)) + '</span></div>';
   });
   var _sqFee2 = Math.min(Math.max(+o.squareProcessingFee||0, 0), t.fee);
+  var _vnFee2 = Math.min(Math.max(+o.venmoProcessingFee||0, 0), Math.max(t.fee-_sqFee2, 0));
   h += '<div class="totals" style="margin-top:6px"><div><span>Subtotal</span><span>' + money(t.subtotal) + '</span></div>'
-    + '<div><span>Delivery fee</span><span>' + money(Math.round((t.fee-_sqFee2)*100)/100) + '</span></div>'
+    + '<div><span>Delivery fee</span><span>' + money(Math.round((t.fee-_sqFee2-_vnFee2)*100)/100) + '</span></div>'
     + (_sqFee2 > 0 ? '<div><span>Square payment fee</span><span>' + money(_sqFee2) + '</span></div>' : '')
+    + (_vnFee2 > 0 ? '<div><span>Venmo payment fee</span><span>' + money(_vnFee2) + '</span></div>' : '')
     + '<div><span>Tip</span><span>' + money(t.tip) + '</span></div>'
     + '<div class="grand"><span>Total</span><span>' + money(t.total) + '</span></div></div>';
   return h;
@@ -28337,7 +28349,7 @@ function sheetDestHTML(){
   if(o){
     var items = (o.items||[]).map(function(it){ return "<div>" + esc(it.name) + (it.detail ? ' <span class="muted small">— ' + esc(it.detail) + '</span>' : '') + " ×" + (+it.qty||1) + " — " + money((+it.price||0)*(+it.qty||1)) + "</div>"; }).join("");
     details = '<div id="sheetDestDetails" class="hidden" style="margin:8px 0">' + items
-      + '<div style="margin-top:6px">Subtotal ' + money(o.subtotal||0) + ' · Delivery ' + money(Math.round(((+o.fee||0)-Math.min(Math.max(+o.squareProcessingFee||0,0),+o.fee||0))*100)/100) + ((+o.squareProcessingFee||0) > 0 ? ' · Square payment fee ' + money(o.squareProcessingFee) : '') + ' · Total <b>' + money(o.total||0) + '</b></div>'
+      + '<div style="margin-top:6px">Subtotal ' + money(o.subtotal||0) + ' · Delivery ' + money(Math.round(((+o.fee||0)-Math.min(Math.max(+o.squareProcessingFee||0,0),+o.fee||0)-Math.min(Math.max(+o.venmoProcessingFee||0,0),Math.max((+o.fee||0)-Math.min(Math.max(+o.squareProcessingFee||0,0),+o.fee||0),0)))*100)/100) + ((+o.squareProcessingFee||0) > 0 ? ' · Square payment fee ' + money(o.squareProcessingFee) : '') + ((+o.venmoProcessingFee||0) > 0 ? ' · Venmo payment fee ' + money(o.venmoProcessingFee) : '') + ' · Total <b>' + money(o.total||0) + '</b></div>'
       + (o.custPhone ? '<div style="margin-top:6px"><a href="tel:' + esc(o.custPhone) + '">' + esc(o.custPhone) + '</a></div>' : "")
       + '</div>';
   }
@@ -32448,9 +32460,11 @@ function newOrderSummaryHtml(o){
   }).join("");
   var t = itemTotals(o);
   var _sqFee3 = Math.min(Math.max(+o.squareProcessingFee||0, 0), t.fee);
+  var _vnFee3 = Math.min(Math.max(+o.venmoProcessingFee||0, 0), Math.max(t.fee-_sqFee3, 0));
   rows += '<div class="totals"><div><span>Items subtotal</span><span>' + money(t.subtotal) + '</span></div>'
-    + '<div><span>Service fee / Delivery</span><span>' + money(Math.round((t.fee-_sqFee3)*100)/100) + '</span></div>'
+    + '<div><span>Service fee / Delivery</span><span>' + money(Math.round((t.fee-_sqFee3-_vnFee3)*100)/100) + '</span></div>'
     + (_sqFee3 > 0 ? '<div><span>Square payment fee</span><span>' + money(_sqFee3) + '</span></div>' : '')
+    + (_vnFee3 > 0 ? '<div><span>Venmo payment fee</span><span>' + money(_vnFee3) + '</span></div>' : '')
     + '<div><span>Tip</span><span>' + money(t.tip) + '</span></div>'
     + '<div class="grand"><span>Total</span><span>' + money(t.total) + '</span></div></div>';
   return rows;
@@ -34125,7 +34139,7 @@ function sheetShopperDeliveryHTML(){
     return '<div>' + esc(it.name) + ' ×' + (+it.qty || 1) + (isRef ? ' <span class="badge red">Refunded</span>' : '') + '</div>';
   }).join("") + ffAddedList(o).filter(function(it){ return !it.removed; }).map(function(it){
     return '<div>' + esc(it.name) + ' ×' + (+it.qty || 1) + ' <span class="badge green">Added by Nick</span> <span class="muted small">' + esc(ffAddStatusText(o, it._addId)) + '</span></div>';
-  }).join("") + '<div style="margin-top:6px">Subtotal ' + money(t.subtotal) + ' · Delivery ' + money(Math.round((t.fee-Math.min(Math.max(+o.squareProcessingFee||0,0),t.fee))*100)/100) + ((+o.squareProcessingFee||0) > 0 && t.fee > 0 ? ' · Square payment fee ' + money(Math.min(+o.squareProcessingFee,t.fee)) : '') + ' · Total <b>' + money(t.total) + '</b></div></div>';
+  }).join("") + '<div style="margin-top:6px">Subtotal ' + money(t.subtotal) + ' · Delivery ' + money(Math.round((t.fee-Math.min(Math.max(+o.squareProcessingFee||0,0),t.fee)-Math.min(Math.max(+o.venmoProcessingFee||0,0),Math.max(t.fee-Math.min(Math.max(+o.squareProcessingFee||0,0),t.fee),0)))*100)/100) + ((+o.squareProcessingFee||0) > 0 && t.fee > 0 ? ' · Square payment fee ' + money(Math.min(+o.squareProcessingFee,t.fee)) : '') + ((+o.venmoProcessingFee||0) > 0 && t.fee > 0 ? ' · Venmo payment fee ' + money(Math.min(+o.venmoProcessingFee,t.fee)) : '') + ' · Total <b>' + money(t.total) + '</b></div></div>';
   h += '<button type="button" class="sheetRow danger" id="shopDelDirBtn">Directions</button>';
   /* v65 JOB 4: Complete + drop-off photo are one tap away ON the delivery
      view — no digging through the bottom pill / order status. Same
