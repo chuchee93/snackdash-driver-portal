@@ -1149,7 +1149,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.01 · Dec 8, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.02 · Dec 8, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1214,7 +1214,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.01</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.02</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1276,7 +1276,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.01 · Dec 8, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.02 · Dec 8, 2026</p>
           </div>
         </div>
       </div>
@@ -1378,7 +1378,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.01 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.02 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -1686,6 +1686,114 @@ function ffRetryAddedCapture(){
   var o = shopperOrder(); if(!o) return;
   processFfAddPayments(o.orderId || o._id, true);
 }
+/* v1.02 (nick, Dec 8 2026): additional tip after completion. The
+   customer sends a structured extraTip chat message (new Stripe
+   Checkout hold for card orders, Venmo link for Venmo orders, test
+   simulated). Recorded here on the proof/history record
+   (additionalTips map by paymentId + additionalTipTotal = PAID
+   dollars) and on the live completed order when it still exists.
+   Stripe holds are captured money-first; Venmo stays pending until
+   Nick confirms. Idempotent by paymentId — chat replays never
+   double-record or double-capture. */
+function extraTipPaidCents(rec){
+  var m = (rec && rec.additionalTips) || {}, t = 0;
+  Object.keys(m).forEach(function(k){ if(m[k] && m[k].status === "paid") t += Math.max(0, Math.round(+m[k].amountCents||0)); });
+  return t;
+}
+function extraTipPendingCents(rec){
+  var m = (rec && rec.additionalTips) || {}, t = 0;
+  Object.keys(m).forEach(function(k){ if(m[k] && m[k].status === "pending") t += Math.max(0, Math.round(+m[k].amountCents||0)); });
+  return t;
+}
+function extraTipLineHtml(rec){
+  var paid = extraTipPaidCents(rec), pend = extraTipPendingCents(rec);
+  if(!paid && !pend) return "";
+  var h = '<p class="small">Additional tip <b>' + money(paid/100) + '</b>';
+  if(pend) h += ' · ' + money(pend/100) + ' Venmo pending confirmation';
+  return h + '</p>';
+}
+var _extraTipProcessing = {}, _extraTipCaptureTried = {};
+function extraTipWrite(id, tips){
+  var paidCents = 0;
+  Object.keys(tips).forEach(function(k){ if(tips[k].status === "paid") paidCents += Math.max(0, Math.round(+tips[k].amountCents||0)); });
+  var patch = { additionalTips: tips, additionalTipTotal: Math.round(paidCents)/100 };
+  var jobs = [];
+  if(typeof taxHistory !== "undefined" && taxHistory[id]){
+    taxHistory[id].additionalTips = tips; taxHistory[id].additionalTipTotal = patch.additionalTipTotal;
+    jobs.push(ref("snackdash-history/" + id).update(patch));
+  }
+  var live = (typeof state !== "undefined" && state.orders) ? state.orders[id] : null;
+  if(live){
+    live.additionalTips = tips; live.additionalTipTotal = patch.additionalTipTotal;
+    jobs.push(orderRef(id).update(patch));
+  }
+  return Promise.all(jobs).then(function(){
+    try{ renderTax(); }catch(e){}
+    try{ renderEarnings(); }catch(e){}
+    try{ renderHistory(); }catch(e){}
+  });
+}
+function processExtraTips(id){
+  if(_extraTipProcessing[id]) return;
+  var msgs = (typeof chatCache !== "undefined" && chatCache[id]) || [];
+  var hist = (typeof taxHistory !== "undefined" && taxHistory[id]) || null;
+  var live = (typeof state !== "undefined" && state.orders) ? state.orders[id] : null;
+  if(!hist && !live) return;
+  var tips = JSON.parse(JSON.stringify(Object.assign({}, (live && live.additionalTips) || {}, (hist && hist.additionalTips) || {})));
+  var changed = false;
+  msgs.forEach(function(m){
+    var pay = m && m.sender === "customer" ? m.extraTip : null;
+    if(!pay || !pay.paymentId || !(+pay.amountCents > 0)) return;
+    if(tips[pay.paymentId]) return;
+    tips[pay.paymentId] = {
+      method: pay.method || "stripe",
+      amountCents: Math.round(+pay.amountCents),
+      sessionId: pay.sessionId || null,
+      status: pay.method === "venmo" ? "pending" : (pay.alreadyCaptured || pay.simulated ? "paid" : "authorized"),
+      alreadyCaptured: !!pay.alreadyCaptured, simulated: !!pay.simulated,
+      sentAt: +m.createdAt || Date.now()
+    };
+    changed = true;
+  });
+  var captures = Object.keys(tips).filter(function(pid){
+    var t = tips[pid];
+    return t.method === "stripe" && t.status === "authorized" && t.sessionId && !_extraTipCaptureTried[id + ":" + pid];
+  });
+  if(!changed && !captures.length) return;
+  _extraTipProcessing[id] = true;
+  var finish = function(){
+    delete _extraTipProcessing[id];
+    extraTipWrite(id, tips).catch(function(){});
+  };
+  var i = 0;
+  var next = function(){
+    if(i >= captures.length){ finish(); return; }
+    var pid = captures[i++];
+    _extraTipCaptureTried[id + ":" + pid] = true;
+    stripeCapture(id, tips[pid].sessionId).then(function(){
+      tips[pid].status = "paid"; tips[pid].capturedAt = Date.now(); delete tips[pid].captureFailed;
+      next();
+    }).catch(function(e){
+      tips[pid].captureFailed = true;
+      alert("Additional tip card capture failed: " + (e && e.message ? e.message : e));
+      next();
+    });
+  };
+  next();
+}
+function confirmExtraTipVenmo(id){
+  var hist = (typeof taxHistory !== "undefined" && taxHistory[id]) || null;
+  var live = (typeof state !== "undefined" && state.orders) ? state.orders[id] : null;
+  var tips = JSON.parse(JSON.stringify(Object.assign({}, (live && live.additionalTips) || {}, (hist && hist.additionalTips) || {})));
+  var changed = false;
+  Object.keys(tips).forEach(function(pid){
+    if(tips[pid].method === "venmo" && tips[pid].status === "pending"){
+      tips[pid].status = "paid"; tips[pid].confirmedAt = Date.now(); changed = true;
+    }
+  });
+  if(changed) extraTipWrite(id, tips).catch(function(){});
+}
+
 function ffEffectiveItems(o){
   var removed = (o && o.ffRemovedItems) || {};
   var out = [];
@@ -24364,7 +24472,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.01 · Dec 8, 2026";
+var BUILD_VERSION = "browser v1.02 · Dec 8, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -24653,7 +24761,7 @@ function stopListeners(){
 function startListeners(){
   if(listenersStarted) return; listenersStarted = true;
   ref("snackdash-state").on("value", function(s){ var v = s.val()||{}; stateLoaded = true; var prevStatus = state.status; state.status = v.status||"offline"; state.availability = !!v.availability; state.orders = v.orders||{}; healStuckDeliveryStatus(); if(state.status === "available" && prevStatus !== "available"){ onlineSinceMs = Date.now(); try{ localStorage.setItem("snackdash-online-since", String(onlineSinceMs)); }catch(e){} } if(state.status === "offline" && prevStatus !== "offline"){ recordSessionEnd(onlineSinceMs, Date.now()); onlineSinceMs = 0; try{ localStorage.removeItem("snackdash-online-since"); }catch(e){} } renderStatus(); renderOrders(); Object.keys(state.orders||{}).forEach(function(oid){ if(state.orders[oid] && state.orders[oid].status === "accepted") processFfAddPayments(oid); }); announcePaidOrders(); updateNavigatorForOrders(); promoteNextQueued(); newOrderCheck(); });
-  ref("snackdash-history").on("value", function(s){ taxHistory = s.val()||{}; renderTax(); renderEarnings(); });
+  ref("snackdash-history").on("value", function(s){ taxHistory = s.val()||{}; renderTax(); renderEarnings(); try{ syncChatSubs(); }catch(e){} });
   ref("snackdash-expenses").on("value", function(s){ expenses = s.val()||{}; renderExpenses(); renderTax(); });
   ref("snackdash-menu").on("value", function(s){ var v = s.val()||{}; testModeFlag = !!v.testMode; renderTestModeBtn(); var bg = (typeof v.chatBackground === "string" && v.chatBackground) ? v.chatBackground : null; if(bg !== chatBgDataUrl){ chatBgDataUrl = bg; applyChatBg(); } }); /* testMode flag + chat background (v51) — the per-item overrides that used to live under this node are gone (menu lives in Cloudflare now) */
   ref("snackdash-added-items").on("value", function(s){ addedItems = s.val()||{}; renderMenu(); });
@@ -25702,6 +25810,7 @@ function completeOrder(id, opts){
       subDiffTotal: t.subDiff, subTopUpTotal: t.topUpTotal,
       ffAddedTotalCents: t.addedTotalCents, ffAddedPaidCents: t.addedPaidCents, ffAddedDueCents: t.addedDueCents,
       subtotal: t.subtotal, fee: t.fee, tip: t.tip, total: t.total, refundedTotal: t.refunded,
+      additionalTips: o.additionalTips || null, additionalTipTotal: (typeof o.additionalTipTotal === "number" ? o.additionalTipTotal : null), /* v1.02 */
       paymentMethod: (o.paymentMethod==="paypal" ? "venmo" : (o.paymentMethod||"venmo")),
       distanceMiles: (o.distanceMiles!=null ? o.distanceMiles : null), feeType: o.feeType||null,
       store: (o.store || null), // pickup store, for the Earnings day detail (v38)
@@ -32282,10 +32391,14 @@ function renderTax(){
     el.innerHTML = rows.map(function(h){
       return '<div style="padding:8px 0;border-bottom:1px solid #333"><b>' + esc(h.orderId||h._id) + '</b> · ' + fmtDate(h.date) + ' · ' + money(h.total||0)
         + ' · ' + (h.distanceMiles!=null ? h.distanceMiles + ' mi' : 'no miles')
-        + '<br><span class="muted small">' + esc(h.custName||"") + ' · ' + esc(h.custAddr||"") + ' · ' + esc(receiptText(h)) + ((h.deliveryPhotoDataUrl || h.deliveryPhotoUrl) ? ' · 📷 proof saved' : '') + '</span></div>';
+        + '<br><span class="muted small">' + esc(h.custName||"") + ' · ' + esc(h.custAddr||"") + ' · ' + esc(receiptText(h)) + ((h.deliveryPhotoDataUrl || h.deliveryPhotoUrl) ? ' · 📷 proof saved' : '') + '</span>'
+        + extraTipLineHtml(h)
+        + (extraTipPendingCents(h) > 0 ? '<br><button type="button" class="secondary small" data-extratip-confirm="' + esc(h._id) + '">Confirm Venmo tip ' + money(extraTipPendingCents(h)/100) + '</button>' : '')
+        + '</div>';
     }).join("");
   }
-  var income = rows.reduce(function(s,h){ return s + (+h.total||0); }, 0);
+  el.querySelectorAll("[data-extratip-confirm]").forEach(function(b){ b.onclick = function(){ confirmExtraTipVenmo(b.getAttribute("data-extratip-confirm")); }; });
+  var income = rows.reduce(function(s,h){ return s + (+h.total||0) + extraTipPaidCents(h)/100; }, 0);
   var miles = rows.reduce(function(s,h){ return s + (+h.distanceMiles||0); }, 0); // one-way miles, never doubled
   var refunds = rows.reduce(function(s,h){ return s + (+h.refundedTotal||0); }, 0);
   var exps = Object.keys(expenses||{}).map(function(k){ return expenses[k]; }).filter(function(e){ return new Date(e.date||0).getFullYear() === year; });
@@ -32302,7 +32415,7 @@ function exportTaxPdf(){
   doc.setFontSize(10);
   var income = 0, miles = 0, refunds = 0;
   rows.forEach(function(h){
-    income += (+h.total||0); miles += (+h.distanceMiles||0); refunds += (+h.refundedTotal||0);
+    income += (+h.total||0) + extraTipPaidCents(h)/100; miles += (+h.distanceMiles||0); refunds += (+h.refundedTotal||0);
     if(y > 270){ doc.addPage(); y = 14; }
     doc.text(fmtDate(h.date) + "  " + (h.orderId||"") + "  " + money(h.total||0) + "  " + (h.distanceMiles!=null?h.distanceMiles+" mi":"") + "  " + (h.paymentMethod||""), 14, y); y += 6;
     (h.items||[]).forEach(function(it){
@@ -33248,9 +33361,10 @@ function subscribeChat(id){
   msgsRef.on("value", function(s){
     var v = s.val()||{};
     var prev = chatCache[id] || null; // null on the first load: prime only, never notify for backlog
-    var next = Object.keys(v).map(function(k){ var m = v[k]||{}; return { id: k, sender: m.sender||"", text: m.text||"", img: m.img||"", subPick: m.subPick||null, subPrice: (typeof m.subPrice === "number" ? m.subPrice : null), subOffer: m.subOffer||null, ffAddPay: m.ffAddPay||null, topUp: m.topUp||null, createdAt: m.createdAt||0 }; });
+    var next = Object.keys(v).map(function(k){ var m = v[k]||{}; return { id: k, sender: m.sender||"", text: m.text||"", img: m.img||"", subPick: m.subPick||null, subPrice: (typeof m.subPrice === "number" ? m.subPrice : null), subOffer: m.subOffer||null, ffAddPay: m.ffAddPay||null, extraTip: m.extraTip||null, topUp: m.topUp||null, createdAt: m.createdAt||0 }; });
     chatCache[id] = next;
     processFfAddPayments(id);
+    processExtraTips(id); // v1.02: additional tip after completion
     paintChatMsgs(id);
     if(!prev && chatLastSeenAt[id] == null){
       // First sight of this thread: the backlog is not "unread" — mark it
@@ -33284,7 +33398,13 @@ function unsubscribeChat(id){
 }
 function syncChatSubs(){
   var want = {};
-  orderList().forEach(function(o){ if(o.status === "accepted") want[o.orderId||o._id] = true; });
+  orderList().forEach(function(o){ if(o.status === "accepted" || o.status === "completed") want[o.orderId||o._id] = true; });
+  /* v1.02: keep listening to recent completed orders' chats so an
+     additional tip sent after completion is recorded + captured. */
+  Object.keys(taxHistory||{}).forEach(function(id){
+    var h = taxHistory[id]||{};
+    if(Date.now() - (+h.date||0) < 14*24*60*60*1000) want[id] = true;
+  });
   Object.keys(want).forEach(function(id){ subscribeChat(id); });
   Object.keys(chatSubs).forEach(function(id){ if(!want[id]) unsubscribeChat(id); });
 }
@@ -35166,7 +35286,7 @@ function weekStartMs(d){
   return x.getTime();
 }
 function dayStartMs(d){ var x = new Date(d || Date.now()); x.setHours(0, 0, 0, 0); return x.getTime(); }
-function earnOf(h){ return (+h.fee || 0) + (+h.tip || 0); }
+function earnOf(h){ return (+h.fee || 0) + (+h.tip || 0) + extraTipPaidCents(h)/100; } /* v1.02 additional tip */
 function earningsWeeks(){
   var now = weekStartMs(Date.now());
   var weeks = [];
@@ -35177,7 +35297,7 @@ function earningsWeeks(){
   historyList().forEach(function(h){
     var ws = weekStartMs(h.date || 0);
     for(var j = 0; j < weeks.length; j++){
-      if(weeks[j].start === ws){ weeks[j].total += earnOf(h); weeks[j].fee += (+h.fee || 0); weeks[j].tip += (+h.tip || 0); weeks[j].orders.push(h); break; }
+      if(weeks[j].start === ws){ weeks[j].total += earnOf(h); weeks[j].fee += (+h.fee || 0); weeks[j].tip += (+h.tip || 0) + extraTipPaidCents(h)/100; weeks[j].orders.push(h); break; }
     }
   });
   return weeks;
@@ -35296,6 +35416,9 @@ function renderHistory(){
     if(o.custName) h += '<p class="small"><b>' + esc(o.custName) + '</b></p>';
     if(itemsTxt) h += '<p class="small muted">' + esc(itemsTxt) + '</p>';
     h += '<p class="small">Total <b>' + money(t.total) + '</b>' + (o.status === "completed" ? ' · Tip ' + money(t.tip) : '') + '</p>';
+    var _histRec = (typeof taxHistory !== "undefined" && taxHistory[o.orderId||o._id]) || o;
+    h += extraTipLineHtml(_histRec);
+    if(extraTipPendingCents(_histRec) > 0) h += '<p><button type="button" class="secondary small" data-extratip-confirm="' + esc(o.orderId||o._id) + '">Confirm Venmo tip ' + money(extraTipPendingCents(_histRec)/100) + '</button></p>';
     if(o.status === "declined" && (o.declineReason || o.reason)) h += '<p class="small muted">Reason: ' + esc(o.declineReason || o.reason) + '</p>';
     h += '</div>';
   });
@@ -35314,6 +35437,7 @@ function renderHistory(){
   el.innerHTML = h;
   var _hcb = $("historyClearBtn");
   if(_hcb) _hcb.onclick = function(){ clearHistory(); };
+  el.querySelectorAll("[data-extratip-confirm]").forEach(function(b){ b.onclick = function(){ confirmExtraTipVenmo(b.getAttribute("data-extratip-confirm")); }; });
 }
 /* v68: Clear history (nick, Dec 7 2026). Two-tap confirm: the first tap
    arms the button ("Tap again to clear history"), the second deletes
