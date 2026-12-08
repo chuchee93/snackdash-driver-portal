@@ -200,7 +200,7 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
   --offer-safe-t:59px; /* v80 PERMANENT ANCHOR (nick, Dec 7 2026 — "It is the anchoring bug. You need to get that fixed and squared away so it never happens"): HARDCODED 59px, no longer env(safe-area-inset-top,0px). v78/v79 trusted env() and it resolves to ~0 in the Muse webview on the offer screen — nick's 8:42 PM screenshot (header 71.5, popup top ~59) and his 9:48 PM screenshot (same geometry after v79 went live) both prove the inset never took effect, so v79 was a no-op on his phone. 59px is the measured safe-area top on his phone (Dec 4 2026); hardcoding it lands the frame at 59..811 and the card at 65..805 in EVERY webview (in Safari env() is also 59, so the geometry is identical there). Registered @property above so getComputedStyle returns a resolved length for offerFrameLock(). v79: the CARD's top rides this var too (nick approved the card-top move Dec 7 2026) — the card top renders at 65, inset 6 inside the frame top at 59, so the price header and Decline clear the status bar and the frame border. The card's BOTTOM does not ride it — Accept stays bottom-anchored and the card never extends over the footer. */
   --menu-vv-t:0px;        /* v80 permanent anchor: live pull for every menu/sheet, set by menuAnchorLock() — same single absolute assignment from the viewport offset as --offer-vv-t, but NEVER reset by stopNewOrderChirp (the sheets must stay anchored after the offer closes). 0px = the authored geometry, byte-identical. Never positive. */
   --menu-vv-b:0px;        /* v80 permanent anchor, bottom half: same as --menu-vv-t for the bottom edge. */
-  --nav-bar-b:68px;     /* Arrived/paid bar bottom offset — v64: measured ETA pill is 48px tall at 390x844, so 8 + 48 + 12 = 68 puts a 12px gap to the ETA pill (was 120px: a 64px empty band) */
+  --nav-bar-b:92px;     /* Arrived/paid bar bottom offset — v90 (nick, Dec 8 2026: "Red and yellow buttons can shift upward"): raised 24px from v64's 68px so the TEST Skip + Arrived stack clears the ETA pill even when the arrival time wraps and the pill grows taller than 48px on his phone. Only this stack moves; ETA pill, recenter, shield and every other button stay put. */
   --nav-stop-b:500px;    /* "Stop sign here?" card bottom offset */
   --nav-eta-b:8px;       /* ETA pill bottom offset */
   --nav-offer-b:8px;     /* new-order offer card bottom offset */
@@ -281,7 +281,7 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 #etaPillBtn .etaCol{display:flex;flex-direction:column;align-items:center;padding:0 12px;border-left:1px solid #444}
 #etaPillBtn .etaCol:first-child{border-left:none;padding-left:2px}
 #etaPillBtn .etaCol:last-child{padding-right:2px}
-#etaPillBtn .etaNum{font-size:17px;font-weight:800;line-height:1.1}
+#etaPillBtn .etaNum{font-size:17px;font-weight:800;line-height:1.1;white-space:nowrap} /* v90: arrival time ("5:49 AM") never wraps to two lines and grows the pill under the Arrived bar */
 #etaPillBtn .etaLbl{font-size:10px;color:#bbb}
 /* ---- Route options (overview alternates, nick Dec 3 2026) ---- */
 #routeOptions{position:absolute;left:var(--nav-edge);right:var(--nav-sheet-right);bottom:calc(var(--nav-clear-b) + var(--nav-route-b));z-index:var(--z-menu);background:rgba(20,20,20,.94);border:1px solid #555;border-radius:14px;padding:8px 10px}
@@ -1081,7 +1081,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v89 · Dec 8, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v90 · Dec 8, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1128,7 +1128,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v89</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v90</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1188,7 +1188,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v89 · Dec 8, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v90 · Dec 8, 2026</p>
           </div>
         </div>
       </div>
@@ -1290,7 +1290,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v89 =================
+/* ================= Carolina Dasher Driver Portal — browser build v90 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -23940,7 +23940,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v89 · Dec 8, 2026";
+var BUILD_VERSION = "browser v90 · Dec 8, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -34933,7 +34933,7 @@ window.NAV_LAYOUT = {
     goOnlineBtn:    {slot:"bottom-center",  anchor:"bottom calc(var(--nav-clear-b) + 10px + var(--nav-vv-b,0px)); centred — v74: locked to the 6:07 PM screenshot (gap 40px at clear-b 30)"},
     recenterBtn:    {slot:"bottom-left",    anchor:"bottom calc(var(--nav-clear-b) + 10px + var(--nav-vv-b,0px)); left 10px"},
     safetyQuickBtn: {slot:"bottom-right",   anchor:"bottom calc(var(--nav-clear-b) + 10px + var(--nav-vv-b,0px)); right 10px — glyph nudged 1px down inside its circle (v74), box never moves"},
-    navButtons:     {slot:"bottom",         anchor:"bottom calc(var(--nav-clear-b) + 68px); centred (left 50% + translateX(-50%), width 100% - 78px; v64: was left 10px / right 68px, 29px off-centre, and 120px up, a 64px gap to the ETA pill)"},
+    navButtons:     {slot:"bottom",         anchor:"bottom calc(var(--nav-clear-b) + 92px); centred (left 50% + translateX(-50%), width 100% - 78px; v64: was left 10px / right 68px, 29px off-centre, and 120px up, a 64px gap to the ETA pill)"},
     stopMarkPrompt: {slot:"upper-middle",   anchor:"bottom calc(var(--nav-clear-b) + 500px); centred"},
     etaPill:        {slot:"bottom-center",  anchor:"bottom calc(var(--nav-clear-b) + 8px); centred"},
     chatToast:      {slot:"bottom",         anchor:"bottom calc(var(--nav-clear-b) + 124px); left 10px; right 64px"},
