@@ -35752,7 +35752,8 @@
       "img": "https://i5.peapod.com/c/PO/POBFX.png",
       "sub": "drinks",
       "store": "foodlion",
-      "upc": "068274432279"
+      "upc": "068274432279",
+      "oos": true
     },
     {
       "id": "fl-simply-pulp-free-orange-juice-76-oz-btl",
@@ -40198,7 +40199,8 @@
       "img": "https://i5.peapod.com/c/L8/L8QVS.png",
       "sub": "snacks",
       "store": "foodlion",
-      "upc": "028400794756"
+      "upc": "028400794756",
+      "oos": true
     },
     {
       "id": "fl-solely-organic-mango-fruit-jerky",
