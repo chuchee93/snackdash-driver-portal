@@ -67,6 +67,10 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 .orderItems td:first-child{width:55%}
 .totals td:last-child{text-align:right;white-space:nowrap}
 .thumb{width:52px;height:52px;object-fit:contain;background:#fff;border-radius:8px;flex:0 0 52px}
+/* v84: menu thumbnail is a tap target (add/replace product photo) in
+   the exact 52x52 footprint the static thumb had — nothing moves. */
+.thumbBtn{width:52px;height:52px;min-height:52px;flex:0 0 52px;padding:0;border:0;border-radius:8px;background:#fff;overflow:hidden;cursor:pointer}
+.thumbBtn .thumb{display:block}
 .menuRow{display:flex;flex-direction:column;gap:8px;padding:10px 0;border-bottom:1px solid #333}
 .menuRow .menuTop{display:flex;gap:10px;align-items:center;min-width:0}
 .menuRow .info{flex:1 1 auto;min-width:0}
@@ -563,6 +567,11 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 .shopPhotos{display:flex;gap:8px;margin-bottom:8px}
 .shopPhotos img{width:96px;height:96px;object-fit:cover;border-radius:10px;background:#111}
 .shopNoPhoto{width:96px;height:96px;border-radius:10px;background:#1c1c1e;border:1px dashed #555;color:#999;font-size:12px;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px}
+/* v84: shopping-list photo slots are tap targets (add product/shelf
+   photo) in the exact 96x96 footprint — placeholders and photos alike. */
+.shopPhotos button.shopPhotoBtn{width:96px;height:96px;min-height:96px;flex:0 0 96px;padding:0;border:0;border-radius:10px;background:#111;overflow:hidden;cursor:pointer}
+.shopPhotos button.shopPhotoBtn img{display:block}
+.shopPhotos button.shopNoPhoto{padding:6px;background:#1c1c1e;border:1px dashed #555;min-height:96px;font:inherit;font-size:12px;cursor:pointer}
 .shopName{font-size:16px;font-weight:800;line-height:1.3}
 .shopMeta{color:#bbb;font-size:14px;margin:4px 0 8px}
 .shopMenu{display:flex;flex-direction:column;gap:6px;margin-top:8px}
@@ -1072,7 +1081,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v83 · Dec 8, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v84 · Dec 8, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1119,7 +1128,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v83</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v84</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1179,7 +1188,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v83 · Dec 8, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v84 · Dec 8, 2026</p>
           </div>
         </div>
       </div>
@@ -1259,7 +1268,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
        shopperPhotoMode. Photos are downscaled like the delivery photo and
        sent to the customer in the order's in-portal chat (shelf +
        substitute) or saved on the order (receipt). -->
-  <div id="shopperPhotoModal" class="hidden" style="position:fixed;top:var(--menu-vv-t,0px);right:0;bottom:var(--menu-vv-b,0px);left:0;background:rgba(0,0,0,.9);z-index:100;padding:16px;overflow:auto">
+  <div id="shopperPhotoModal" class="hidden" style="position:fixed;top:var(--menu-vv-t,0px);right:0;bottom:var(--menu-vv-b,0px);left:0;background:rgba(0,0,0,.9);z-index:210;padding:16px;overflow:auto">
     <div style="max-width:560px;margin:0 auto">
       <h2 id="shopperPhotoTitle">Photo</h2>
       <p class="small muted" id="shopperPhotoInstr"></p>
@@ -1281,7 +1290,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v83 =================
+/* ================= Carolina Dasher Driver Portal — browser build v84 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -1320,6 +1329,18 @@ var PAYMENTS_WORKER_URL = "https://snackdash-payments.92jbfp5pff.workers.dev";
 var TEST_PAYMENTS_WORKER_URL = "https://snackdash-testpayment.92jbfp5pff.workers.dev";
 var TILE_BASE_URL = MAPBOX_PROXY_URL + "/tiles/";
 var PHOTO_BASE = "https://chuchee93.github.io/snackdash-customer-portal/photos/";
+/* v84: resolve a stored photo value to a usable src. Absolute URLs
+   (central menu img, worker photo URLs, data URLs) pass through; a
+   bare filename is a customer-portal photos/ file. Before this, a
+   gas record's absolute photo URL got PHOTO_BASE prefixed onto it
+   and the thumbnail broke. */
+function photoUrlOf(v){
+  if(!v || typeof v !== "string") return "";
+  if(/^(https?:|data:)/i.test(v)) return v;
+  return PHOTO_BASE + v;
+}
+function productPhotoFor(p){ return p ? photoUrlOf(p.img || p.photo || "") : ""; }
+function shelfPhotoFor(p){ return p ? photoUrlOf(p.shelfImg || p.shelfPhoto || "") : ""; }
 var PHOTO_PLACEHOLDER = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"><rect width="400" height="300" fill="#e8e4da"/><text x="200" y="140" font-family="sans-serif" font-size="22" fill="#8a8378" text-anchor="middle">Photo coming soon</text><text x="200" y="172" font-family="sans-serif" font-size="15" fill="#a39c8e" text-anchor="middle">New item — photo needed</text></svg>');
 var WALMART = { lat: 34.9883263, lng: -78.3520072, name: "Walmart #2580" };
 /* Pickup stores (nick, Dec 4 2026): every store an order can come from.
@@ -1460,11 +1481,36 @@ function ffStartPickup(){
   updateOrder(id, { ffPickupStarted: true }).catch(function(){});
   openNavSheet("fastfood-steps");
 }
+/* v84 (nick, Dec 8 2026): the waiting-reason buttons message the
+   customer. Tapping one sends the wait update in the order's
+   in-portal chat (driver sender), records ffWaitReason, and only
+   shows success after the chat send lands. The in-flight guard
+   stops a double-tap from spamming duplicate messages. */
+var ffWaitSending = false;
 function ffSetWaitReason(reason){
-  var o = shopperOrder(); if(!o) return;
+  var o = shopperOrder(); if(!o || ffWaitSending) return;
   var id = o.orderId || o._id;
-  updateOrder(id, { ffWaitReason: reason, ffWaitAt: Date.now() }).catch(function(){});
-  var msg = $("ffWaitMsg"); if(msg) msg.textContent = "✓ Noted — " + reason + ".";
+  var store = pickupStoreFor(o);
+  var text = "Quick update from Nick: I'm at " + (store.short || store.name || "the restaurant")
+    + " waiting on your order — " + reason.charAt(0).toLowerCase() + reason.slice(1)
+    + ". I'll head your way as soon as it's ready.";
+  ffWaitSending = true;
+  var msg = $("ffWaitMsg"); if(msg) msg.textContent = "Sending to customer…";
+  ffChatText(id, text).then(function(ok){
+    ffWaitSending = false;
+    var m = $("ffWaitMsg");
+    if(ok === false){
+      if(m) m.textContent = "Could not message the customer — check signal and tap again.";
+      return;
+    }
+    o.ffWaitReason = reason; o.ffWaitMessagedAt = Date.now();
+    updateOrder(id, { ffWaitReason: reason, ffWaitAt: Date.now(), ffWaitMessagedAt: o.ffWaitMessagedAt }).catch(function(){});
+    if(m) m.textContent = "✓ Sent to customer — " + reason + ".";
+  }).catch(function(){
+    ffWaitSending = false;
+    var m = $("ffWaitMsg");
+    if(m) m.textContent = "Could not message the customer — check signal and tap again.";
+  });
 }
 var ffAddQuery = "";
 function ffAddItem(productId){
@@ -23624,7 +23670,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v83 · Dec 8, 2026";
+var BUILD_VERSION = "browser v84 · Dec 8, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -27894,6 +27940,15 @@ function wireSheet(kind, body){
     body.querySelectorAll("[data-shop-scan]").forEach(function(b){
       b.onclick = function(){ openScanner("order", id, +b.getAttribute("data-shop-scan")); };
     });
+    /* v84: tap a photo slot to add/replace that photo. */
+    body.querySelectorAll("[data-shop-photo]").forEach(function(b){
+      b.onclick = function(ev){
+        if(ev && ev.stopPropagation) ev.stopPropagation();
+        var idx = +b.getAttribute("data-shop-photo-idx");
+        var o = shopperOrder(); var it = o ? (o.items || [])[idx] : null;
+        if(it && it.id) openItemPhoto(b.getAttribute("data-shop-photo"), it.id, "shopping", idx);
+      };
+    });
     /* v54: the Chat button on a "Customer notes" box — same path as the v51 quick-access chat button: openOrderChat -> openChatSheet. */
     body.querySelectorAll("[data-shop-chat]").forEach(function(b){
       b.onclick = function(){ openOrderChat(id); };
@@ -29768,6 +29823,7 @@ function showAddItemBox(code, name, size){
         var apiStore = isWalmart ? "walmart" : (isFoodLion ? "foodlion" : "fastfood");
         var apiItem = Object.assign({}, item);
         apiItem.store = apiStore; /* the worker requires store to match the target store */
+        if(item.photo) apiItem.img = item.photo; /* v84: seeded record carries the photo */
         delete apiItem.addedAt;
         menuApiSyncAdd(apiStore, apiItem).then(function(r){
           if(!r.ok) $("scanResult").innerHTML += '<p class="muted small">Customer portal sync did not run — ' + (r.reason === "no-auth" ? "you are not signed in." : "sync failed.") + ' The item is still saved in the driver portal.</p>';
@@ -29869,7 +29925,11 @@ function buildBaseMenuItems(){
       oos: ff ? !!ov.oos : (ov.oos!=null?ov.oos:!!p.oos),
       upc: ff ? null : (ov.upc||p.upc||null),
       photo: ff ? "" : (p.cat === "foodlion" ? "" : (p.id + ".webp")),
-      imgUrl: (ff || p.cat === "foodlion") ? (ov.img || p.img || "") : "",
+      /* v84: a seeded product photo (p.img) wins for EVERY store —
+         before, Walmart imgUrl was blanked, so a photo nick added
+         never replaced the {id}.webp guess on the menu thumbnail. */
+      imgUrl: (ov.img || p.img || ""),
+      shelfImg: (p.shelfImg || ""),
       needsPhoto: (ff || p.cat === "foodlion") ? (!ov.img && !p.img) : false,
       hidden: ff ? (ov.hidden!=null?!!ov.hidden:!!p.hidden) : false,
       breakfast: ff ? (ov.breakfast!=null?!!ov.breakfast:!!p.breakfast) : false,
@@ -29920,6 +29980,19 @@ function getMenuData(){
      never shown twice. */
   var baseIds = {};
   items.forEach(function(b){ baseIds[b.id] = true; });
+  /* v84: a scan-added record can carry the seeded photo for an item
+     that also reached the central menu (gas sync, scan-add sync).
+     Overlay it on the base copy so the menu/shopping card show the
+     photo nick added, whichever record landed first. */
+  items = items.map(function(b){
+    var rec = (addedItems || {})[b.id];
+    if(!rec || (!rec.photo && !rec.shelfPhoto && !rec.shelfImg)) return b;
+    var c = Object.assign({}, b);
+    if(rec.photo){ c.imgUrl = photoUrlOf(rec.photo); c.needsPhoto = false; }
+    var sh = rec.shelfPhoto || rec.shelfImg;
+    if(sh) c.shelfImg = photoUrlOf(sh);
+    return c;
+  });
   Object.keys(addedItems||{}).forEach(function(id){
     if(baseIds[id]) return; // already in the central menu — the base copy wins
     var it = addedItems[id];
@@ -29932,7 +30005,8 @@ function getMenuData(){
       aisle: (gas||ff) ? null : it.aisle,
       oos: !!it.oos,
       upc: it.upc||null, photo: it.photo||"",
-      imgUrl: (ff || cat === "foodlion") ? (it.photo || "") : "",
+      imgUrl: photoUrlOf(it.photo || ""),
+      shelfImg: photoUrlOf(it.shelfPhoto || it.shelfImg || ""),
       needsPhoto: !!it.needsPhoto && !it.photo,
       hidden: !!it.hidden,
       breakfast: !!it.breakfast,
@@ -30145,6 +30219,172 @@ function menuApiSyncUpdates(store, updates){
 function menuApiSyncAdd(store, item){
   return menuApiPost(store, { store: store, action: "add", items: [item] });
 }
+/* ---- driver-added photos (v84, nick Dec 8 2026) ----
+   "Those added photos need to be seeding when added." Tapping a
+   photo placeholder uploads the downscaled JPEG to the menu worker,
+   which stores the bytes in R2 and seeds the URL into the catalog
+   item at add time (img / shelfImg). Gas/scan-added items seeded in
+   Firebase get the returned URL written onto that record instead
+   (photo / shelfPhoto, needsPhoto cleared). Every add is ALSO
+   recorded in snackdash-driver-private/addedPhotos — the same
+   durable-backup pattern as linkedUpcs — so the re-seed merge can
+   reapply it even if the live catalog read misses it. */
+function menuApiPhotoUpload(store, id, kind, dataUrl, retried){
+  return menuApiIdToken(false).then(function(tok){
+    if(!tok) return { ok: false, reason: "no-auth" };
+    return fetch(MENU_API_URL + "/menu/photo", {
+      method: "POST",
+      headers: {"Content-Type": "application/json", "Authorization": "Bearer " + tok},
+      body: JSON.stringify({ store: store, id: id, kind: kind, dataUrl: dataUrl })
+    }).then(function(r){
+      if((r.status === 401 || r.status === 403) && !retried){
+        return menuApiIdToken(true).then(function(tok2){
+          if(!tok2 || tok2 === tok) return { ok: false, reason: "bad-token" };
+          return fetch(MENU_API_URL + "/menu/photo", {
+            method: "POST",
+            headers: {"Content-Type": "application/json", "Authorization": "Bearer " + tok2},
+            body: JSON.stringify({ store: store, id: id, kind: kind, dataUrl: dataUrl })
+          }).then(function(r2){
+            return r2.json().catch(function(){ return null; }).then(function(j){
+              if(!r2.ok || !j || !j.ok) return { ok: false, reason: (j && j.message) || ("http-" + r2.status) };
+              return { ok: true, url: j.url, seeded: !!j.seeded };
+            });
+          }).catch(function(){ return { ok: false, reason: "offline" }; });
+        });
+      }
+      return r.json().catch(function(){ return null; }).then(function(j){
+        if(!r.ok || !j || !j.ok) return { ok: false, reason: (j && j.message) || ("http-" + r.status) };
+        return { ok: true, url: j.url, seeded: !!j.seeded };
+      });
+    }).catch(function(){ return { ok: false, reason: "offline" }; });
+  });
+}
+function addedPhotoKey(store, id, kind){
+  return store + "__" + String(id).replace(/[^A-Za-z0-9_-]/g, "_") + "__" + kind;
+}
+function recordAddedPhoto(store, id, kind, url, name){
+  try{
+    ref("snackdash-driver-private/addedPhotos/" + addedPhotoKey(store, id, kind))
+      .set({ store: store, id: id, kind: kind, url: url, name: name || id, addedAt: Date.now() })
+      .catch(function(){});
+  }catch(e){}
+}
+function fetchAddedPhotos(){
+  try{
+    return ref("snackdash-driver-private/addedPhotos").once("value").then(function(s){
+      var v = (s && s.val && s.val()) || {};
+      var out = {};
+      Object.keys(v).forEach(function(k){
+        var e = v[k];
+        if(e && e.store && e.id && e.kind && e.url) out[e.store + "|" + e.id + "|" + e.kind] = e.url;
+      });
+      return out;
+    }).catch(function(){ return null; });
+  }catch(e){ return Promise.resolve(null); }
+}
+/* Re-seed photo merge (v84): a seed item that lacks nick's added
+   photo gets it back — from the durable addedPhotos record first,
+   then from the live catalog. A driver-added product photo beats a
+   different seed img (nick's own photo is the ground truth, like a
+   linked barcode); a shelf photo only ever comes from nick, so any
+   live shelfImg survives a seed that lacks one. */
+function mergeSeedPhotos(seedItems, liveItems, addedPhotos, store){
+  var liveById = {};
+  (liveItems || []).forEach(function(it){ if(it && typeof it.id === "string") liveById[it.id] = it; });
+  return (seedItems || []).map(function(it){
+    if(!it || typeof it.id !== "string") return it;
+    var live = liveById[it.id] || {};
+    var recProd = addedPhotos && addedPhotos[store + "|" + it.id + "|product"];
+    var recShelf = addedPhotos && addedPhotos[store + "|" + it.id + "|shelf"];
+    var prodUrl = recProd || ((live.img && (live.imgAddedBy === "driver" || !it.img)) ? live.img : "");
+    if(prodUrl){
+      it.img = prodUrl;
+      if(recProd || live.imgAddedBy === "driver") it.imgAddedBy = "driver";
+      it.needsPhoto = false;
+    }
+    var shelfUrl = recShelf || live.shelfImg || "";
+    if(shelfUrl && !it.shelfImg){
+      it.shelfImg = shelfUrl;
+      if(recShelf || live.shelfImgAddedBy === "driver") it.shelfImgAddedBy = "driver";
+    }
+    return it;
+  });
+}
+function itemPhotoStoreFor(id, p, rec, menuItem){
+  if(rec && (rec.cat === "gas" || rec.store === "gas")) return "gas";
+  if(menuItem && menuItem.chain === "gas") return "gas";
+  if(menuItem && menuItem.chain === "foodlion") return "foodlion";
+  if(menuItem && isFastFoodCat(menuItem.cat)) return "fastfood";
+  if(rec && rec.cat === "foodlion") return "foodlion";
+  if(rec && isFastFoodCat(rec.cat)) return "fastfood";
+  if(p) return menuApiStoreOf(p);
+  return "walmart";
+}
+/* Save one tapped photo durably. Uploads the bytes, seeds the URL
+   into the catalog item (worker does it at add time; if the item is
+   not in the catalog yet — e.g. a baked-in expansion item before a
+   re-seed — it is added to the catalog carrying the photo), writes
+   the Firebase added-items record when one exists (gas), records
+   the durable backup, and updates every local copy at once. */
+function saveItemPhoto(target, dataUrl){
+  var id = target.id, kind = target.kind;
+  var p = null; PRODUCTS.forEach(function(x){ if(x.id === id) p = x; });
+  var rec = (addedItems || {})[id] || null;
+  var menuItem = null;
+  try{ menuItem = (getMenuData().byId || {})[id] || null; }catch(e){}
+  var store = itemPhotoStoreFor(id, p, rec, menuItem);
+  return menuApiPhotoUpload(store, id, kind, dataUrl, false).then(function(up){
+    if(!up.ok) return up;
+    var url = up.url;
+    var jobs = [];
+    var seeded = !!up.seeded;
+    if(rec){
+      var patch = kind === "product"
+        ? { photo: url, needsPhoto: false, photoAddedAt: Date.now() }
+        : { shelfPhoto: url, shelfPhotoAddedAt: Date.now() };
+      jobs.push(ref("snackdash-added-items/" + id).update(patch).then(function(){
+        Object.assign(rec, patch);
+        return true;
+      }));
+      seeded = true; /* the Firebase record IS the seeded record for gas/scan-added */
+    }
+    if(!up.seeded && store !== "gas"){
+      /* Not in the central catalog yet: seed it in now, carrying the
+         photo, so the add is in the seeded data immediately. */
+      var src = p || menuItem || {};
+      var apiItem = { id: id, name: src.name || target.name || id,
+        size: src.size || "", price: (typeof src.price === "number" ? src.price : null),
+        cat: src.cat || (menuItem && menuItem.cat) || "snacks",
+        store: store, oos: !!src.oos };
+      if(src.sub) apiItem.sub = src.sub;
+      if(src.upc) apiItem.upc = src.upc;
+      if(typeof src.aisle === "number") apiItem.aisle = src.aisle;
+      if(kind === "product"){ apiItem.img = url; apiItem.imgAddedBy = "driver"; apiItem.needsPhoto = false; }
+      else { apiItem.shelfImg = url; apiItem.shelfImgAddedBy = "driver"; if(src.img) apiItem.img = src.img; }
+      if(apiItem.price != null){
+        jobs.push(menuApiSyncAdd(store, apiItem).then(function(r){
+          if(r && r.ok) seeded = true;
+          return !!(r && r.ok);
+        }));
+      }
+    }
+    return Promise.all(jobs).then(function(){
+      if(!seeded) return { ok: false, reason: "item record not found to seed the photo into" };
+      recordAddedPhoto(store, id, kind, url, target.name);
+      if(p){
+        if(kind === "product"){ p.img = url; p.imgAddedBy = "driver"; p.needsPhoto = false; }
+        else { p.shelfImg = url; p.shelfImgAddedBy = "driver"; }
+      }
+      baseCache = null;
+      menuCache = { ov: null, ffOv: null, added: null, items: null, byId: null, buckets: null, ffSubcats: null };
+      renderMenu();
+      if(store !== "gas") menuApiFetchStore(store);
+      return { ok: true, url: url, seeded: seeded, store: store };
+    }).catch(function(e){
+      return { ok: false, reason: (e && e.message) ? e.message : "save failed" };
+    });
+  });
+}
 /* ---- one-time seed: load the full menu into Cloudflare (Dec 6 2026) ----
    The seed data files (data/*.json, copied from the menu-api repo) are
    fetched from this page and POSTed to /menu/seed with the driver's
@@ -30253,7 +30493,7 @@ function reseedMenuToCloudflare(statusEl){
   function setStatus(t){ if(statusEl) statusEl.textContent = t; }
   setStatus("Seeding…");
   var failed = [];
-  function next(i, linked){
+  function next(i, linked, photos){
     if(i >= MENU_SEED_STORES.length){
       return fetch(MENU_API_URL + "/menu/version").then(function(r){ return r.json(); }).then(function(v){
         var stores = (v && v.stores) || {};
@@ -30269,13 +30509,15 @@ function reseedMenuToCloudflare(statusEl){
       fetch("data/" + store + ".json").then(function(r){ return r.json(); }).then(function(j){ return (j && j.items) || []; }),
       fetchLiveMenuItems(store)
     ]).then(function(parts){
-      return menuApiSeedPost(store, mergeSeedUpcs(parts[0], parts[1], linked), false);
+      return menuApiSeedPost(store, mergeSeedPhotos(mergeSeedUpcs(parts[0], parts[1], linked), parts[1], photos, store), false);
     }).then(function(res){
       if(!(res && res.ok)) failed.push(store);
-      return next(i+1, linked);
-    }).catch(function(){ failed.push(store); return next(i+1, linked); });
+      return next(i+1, linked, photos);
+    }).catch(function(){ failed.push(store); return next(i+1, linked, photos); });
   }
-  return fetchLinkedUpcs().then(function(linked){ return next(0, linked || {}); });
+  return Promise.all([fetchLinkedUpcs(), fetchAddedPhotos()]).then(function(pair){
+    return next(0, pair[0] || {}, pair[1] || {});
+  });
 }
 /* ---- menu open state + row helpers ---- */
 var menuOpenCats = {}; // tab/sub/category -> true while its body is expanded
@@ -30332,6 +30574,9 @@ function menuListClick(e){
   if(!t || !t.closest) return;
   var subBtn = t.closest("[data-menu-sub]");
   if(subBtn){ menuSub = subBtn.getAttribute("data-menu-sub"); if(menuSub === "foodlion" && typeof menuApiFetchStore === "function") menuApiFetchStore("foodlion"); renderMenu(); return; }
+  /* v84: thumbnail = tap to add/replace the product photo. */
+  var photoBtn = t.closest("[data-m-photo]");
+  if(photoBtn){ openItemPhoto("product", photoBtn.getAttribute("data-m-photo"), "menu", null); return; }
   var head = t.closest(".catHead");
   if(head){ toggleMenuCat(head.getAttribute("data-cat")); return; }
   var oosBtn = t.closest("[data-m-oos]");
@@ -30496,10 +30741,15 @@ function menuRowsHtml(rows){
       var price = ed.price!=null ? ed.price : it.price;
       var aisle = ed.aisle!==undefined ? ed.aisle : it.aisle;
       var oos = ed.oos!=null ? ed.oos : it.oos;
-      var thumb = it.imgUrl
-        ? '<img class="thumb" src="' + esc(it.imgUrl) + '" alt="" loading="lazy" onerror="this.onerror=null;this.src=PHOTO_PLACEHOLDER">'
-        : (it.photo ? '<img class="thumb" src="' + PHOTO_BASE + esc(it.photo) + '" alt="" loading="lazy" onerror="this.onerror=null;this.src=PHOTO_PLACEHOLDER">'
-        : (it.needsPhoto ? '<img class="thumb" src="' + PHOTO_PLACEHOLDER + '" alt="Photo coming soon" loading="lazy">' : '<span class="thumb"></span>'));
+      /* v84: the thumbnail is a button (tap to add/replace the
+         product photo) in the same 52x52 footprint. A seeded photo
+         URL (imgUrl, or an absolute photo on a gas record) wins over
+         the {id}.webp guess. */
+      var thumbSrc = it.imgUrl || (it.photo ? photoUrlOf(it.photo) : "");
+      var thumbInner = thumbSrc
+        ? '<img class="thumb" src="' + esc(thumbSrc) + '" alt="" loading="lazy" onerror="this.onerror=null;this.src=PHOTO_PLACEHOLDER">'
+        : (it.needsPhoto ? '<img class="thumb" src="' + PHOTO_PLACEHOLDER + '" alt="Photo coming soon" loading="lazy">' : '<span class="thumb"></span>');
+      var thumb = '<button type="button" class="thumbBtn" data-m-photo="' + esc(it.id) + '" aria-label="Add or replace photo for ' + esc(it.name) + '">' + thumbInner + '</button>';
       var meta;
       if(it.chain === "walmart" || it.chain === "foodlion"){
         meta = esc(it.size||"") + (it.needsPhoto ? ' · needs a real photo' : '') + (it.upc ? ' · UPC ' + esc(it.upc) : ' · no barcode');
@@ -31275,11 +31525,13 @@ function itemPhotoFor(it){
       for(var i = 0; i < items.length; i++){ if(items[i].name === it.name){ p = items[i]; break; } }
     }catch(e){}
   }
+  var rec = (it && it.id && addedItems) ? addedItems[it.id] : null;
+  if(rec && rec.photo) return photoUrlOf(rec.photo);
   if(!p) return PHOTO_PLACEHOLDER;
-  // Same resolution as the menu rows: absolute imgUrl first, then the
-  // customer-portal photos folder, else the placeholder.
+  // Same resolution as the menu rows: seeded imgUrl first, then the
+  // photo value (absolute URL or photos/ filename), else placeholder.
   if(p.imgUrl) return p.imgUrl;
-  if(p.photo) return PHOTO_BASE + p.photo;
+  if(p.photo) return photoUrlOf(p.photo);
   return PHOTO_PLACEHOLDER;
 }
 function openItemListPreview(orderId){
@@ -32017,6 +32269,7 @@ var shopperOosIdx = null;
 var shopperEditIdx = null; // v55: index of the item being aisle/price-edited in the shopper list
 var shopperSubScanIdx = null; // v52: item index a substitute scan is for
 var shopperPhotoMode = null, shopperPhotoIdx = null, shopperPhotoDataUrl = null;
+var shopperPhotoTarget = null; // v84: {kind:"product"|"shelf", id, name, source:"shopping"|"menu", idx} for tap-to-add item photos
 var shopperOosSent = {}; // orderId -> {idx: true} — shelf photo sent to the customer
 var shopperSubSent = {}; // orderId -> {idx: true} — substitute suggestion sent
 var shopperCoNote = ""; // transient checkout note (e.g. register "can't scan" manual entry)
@@ -32549,7 +32802,12 @@ function shopperPriceFixHTML(o, i){
 }
 function shopperItemCard(o, it, i){
   var p = productForItem(it);
-  var img = (p && p.img) ? p.img : null;
+  /* v84: product + shelf photos resolve from the central product OR
+     the Firebase added record (gas), whichever carries the seeded
+     photo nick added. */
+  var rec = (it.id && addedItems) ? addedItems[it.id] : null;
+  var img = productPhotoFor(p) || productPhotoFor(rec) || null;
+  var shelfImg = shelfPhotoFor(p) || shelfPhotoFor(rec) || null;
   var size = it.detail || (p && p.size) || "";
   var _aisleForCard = aisleFor(it.name, it.id); // v65: aisle on the card itself (DoorDash: "Aisle 14 | Position 4 | Shelf 4") — the group header already carries it, the card now does too; section label when no aisle number exists
   var _locForCard = (_aisleForCard != null) ? ("Aisle " + _aisleForCard) : sectionFor(it.name, it.id);
@@ -32559,7 +32817,16 @@ function shopperItemCard(o, it, i){
   var badge = stt === "found" ? ' <span class="badge green">Found ✓</span>' : stt === "refunded" ? ' <span class="badge red">Refunded</span>' : "";
   var oosNote = ((shopperOosSent[shopperOrderKey(o)] || {})[i] && stt === "toshop") ? ' <span class="badge amber">Photo sent to customer</span>' : "";
   var h = '<div class="shopItem">';
-  h += '<div class="shopPhotos">' + (img ? '<img src="' + esc(img) + '" alt="">' : '<div class="shopNoPhoto">No product photo</div>') + '<div class="shopNoPhoto">Shelf photo — not on file</div></div>';
+  /* v84 (nick): both photo slots are tap-to-add in the exact 96x96
+     footprint. Tapping a placeholder (or an existing photo, to
+     replace it) opens the picker for that slot only — it never
+     triggers Scan or the item menu. */
+  h += '<div class="shopPhotos">'
+    + (img ? '<button type="button" class="shopPhotoBtn" data-shop-photo="product" data-shop-photo-idx="' + i + '" aria-label="Replace product photo"><img src="' + esc(img) + '" alt=""></button>'
+           : '<button type="button" class="shopNoPhoto" data-shop-photo="product" data-shop-photo-idx="' + i + '">No product photo<br>Tap to add photo</button>')
+    + (shelfImg ? '<button type="button" class="shopPhotoBtn" data-shop-photo="shelf" data-shop-photo-idx="' + i + '" aria-label="Replace shelf photo"><img src="' + esc(shelfImg) + '" alt=""></button>'
+           : '<button type="button" class="shopNoPhoto" data-shop-photo="shelf" data-shop-photo-idx="' + i + '">Shelf photo — not on file<br>Tap to add photo</button>')
+    + '</div>';
   h += '<div class="shopName">' + esc(it.name) + badge + oosNote + '</div>';
   /* v53: a confirmed substitute shows its price on the list card. */
   var _sub = ((o.substitutes||{})[i]) || {};
@@ -32851,7 +33118,7 @@ function sheetFastFoodPickupHTML(){
     h += '<button type="button" class="secondary small" data-ff-wait="' + esc(r) + '">' + esc(r) + '</button>';
   });
   h += '</div>';
-  if(o.ffWaitReason) h += '<p class="ok small" id="ffWaitMsg">✓ Noted — ' + esc(o.ffWaitReason) + '.</p>';
+  if(o.ffWaitReason) h += '<p class="ok small" id="ffWaitMsg">' + (o.ffWaitMessagedAt ? "✓ Sent to customer — " : "✓ Noted — ") + esc(o.ffWaitReason) + '.</p>';
   else h += '<p class="muted small" id="ffWaitMsg"></p>';
   h += '<button type="button" class="sheetRow danger" id="ffStartPickupBtn">Start pickup</button>';
   return h;
@@ -32912,17 +33179,21 @@ function sheetFastFoodReportHTML(){
    substitute / receipt). Reuses the delivery-photo downscalePhoto
    pattern; shelf + substitute photos are sent to the customer in chat,
    the receipt photo is saved on the order like the delivery photo. */
-var SHOPPER_PHOTO_TITLES = { shelf: "Empty shelf photo", "shelf-noloc": "Shelf photo", substitute: "Substitute photo", receipt: "Receipt photo", "ff-receipt": "Receipt photo" };
+var SHOPPER_PHOTO_TITLES = { shelf: "Empty shelf photo", "shelf-noloc": "Shelf photo", substitute: "Substitute photo", receipt: "Receipt photo", "ff-receipt": "Receipt photo", "item-product": "Product photo", "item-shelf": "Shelf photo", "menu-product": "Product photo" };
 var SHOPPER_PHOTO_INSTR = {
   shelf: "Take a photo of the empty shelf — make sure the shelf tag is visible in the photo.",
   "shelf-noloc": "Take a photo of the shelf and any available options around it.",
   substitute: "Take a photo of the substitute item on the shelf.",
   receipt: "Include the whole receipt showing item prices and total payment.",
-  "ff-receipt": "Scan the order details by focusing on the customer name."
+  "ff-receipt": "Scan the order details by focusing on the customer name.",
+  "item-product": "Take a photo of the product. It is seeded into the menu right away, so the customer menu and future orders show it.",
+  "item-shelf": "Take a photo of where this item sits on the shelf. It is seeded into the menu right away for future orders.",
+  "menu-product": "Take a photo of the product. It is seeded into the menu right away, so the customer menu and future orders show it."
 };
-var SHOPPER_PHOTO_SEND = { shelf: "Send photo to customer", "shelf-noloc": "Send photo to customer", substitute: "Send suggestion", receipt: "Save receipt photo", "ff-receipt": "Save receipt photo" };
+var SHOPPER_PHOTO_SEND = { shelf: "Send photo to customer", "shelf-noloc": "Send photo to customer", substitute: "Send suggestion", receipt: "Save receipt photo", "ff-receipt": "Save receipt photo", "item-product": "Save photo", "item-shelf": "Save photo", "menu-product": "Save photo" };
 function openShopperPhoto(mode, idx){
   shopperPhotoMode = mode; shopperPhotoIdx = idx; shopperPhotoDataUrl = null;
+  if(mode !== "item-product" && mode !== "item-shelf" && mode !== "menu-product") shopperPhotoTarget = null;
   $("shopperPhotoTitle").textContent = SHOPPER_PHOTO_TITLES[mode] || "Photo";
   $("shopperPhotoInstr").textContent = SHOPPER_PHOTO_INSTR[mode] || "";
   $("shopperPhotoSendBtn").textContent = SHOPPER_PHOTO_SEND[mode] || "Send photo";
@@ -32935,6 +33206,19 @@ function openShopperPhoto(mode, idx){
   var pi = $("shopperPhotoPrice"); if(pi) pi.value = "";
   show($("shopperPhotoModal"), true);
   anchorSettle("photo-open"); // v80: same as openPhotoModal — full-screen modal, re-anchor through the settle
+}
+/* v84: open the picker for one item photo slot. The target rides
+   along so the save seeds the right record; source says which
+   surface to refresh after saving. */
+function openItemPhoto(kind, id, source, idx){
+  var name = id;
+  PRODUCTS.forEach(function(x){ if(x.id === id) name = x.name; });
+  if(addedItems && addedItems[id] && addedItems[id].name) name = addedItems[id].name;
+  try{ var mi = (getMenuData().byId || {})[id]; if(mi && mi.name) name = mi.name; }catch(e){}
+  shopperPhotoTarget = { kind: kind, id: id, name: name, source: source, idx: idx };
+  openShopperPhoto(kind === "shelf" ? "item-shelf" : (source === "menu" ? "menu-product" : "item-product"), idx);
+  var t = $("shopperPhotoTitle");
+  if(t) t.textContent = (kind === "shelf" ? "Shelf photo — " : "Product photo — ") + name;
 }
 /* v53: the substitute shelf price, or null when it is missing/invalid.
    The Send button stays disabled until a photo AND a price are in. */
@@ -32965,12 +33249,36 @@ function initShopperPhoto(){
     r.readAsDataURL(f);
   });
   $("shopperPhotoSendBtn").addEventListener("click", function(){
-    if(!shopperPhotoDataUrl || !shopperOrderId) return;
-    var o = shopperOrder(); if(!o) return;
-    var id = o.orderId || o._id;
+    if(!shopperPhotoDataUrl) return;
     var mode = shopperPhotoMode, idx = shopperPhotoIdx;
-    var it = (idx != null) ? (o.items || [])[idx] : null;
     var btn = $("shopperPhotoSendBtn"); btn.disabled = true;
+    /* v84: item product/shelf photo — seed it into the menu record
+       at add time (saveItemPhoto), then refresh the surface it came
+       from. Works with no active order (menu editor). */
+    if(mode === "item-product" || mode === "item-shelf" || mode === "menu-product"){
+      var target = shopperPhotoTarget;
+      if(!target){ btn.disabled = false; return; }
+      $("shopperPhotoMsg").textContent = "Saving photo…";
+      saveItemPhoto(target, shopperPhotoDataUrl).then(function(res){
+        if(!res || !res.ok){
+          $("shopperPhotoMsg").textContent = "Save failed — the photo was NOT saved (" + ((res && res.reason) || "try again") + ").";
+          btn.disabled = false;
+          return;
+        }
+        shopperPhotoTarget = null;
+        show($("shopperPhotoModal"), false);
+        renderMenu();
+        if(target.source === "shopping" && shopperOrderId) openShopperList(shopperOrderId);
+      }).catch(function(e){
+        $("shopperPhotoMsg").textContent = "Save failed — try again. (" + (e && e.message ? e.message : e) + ")";
+        btn.disabled = false;
+      });
+      return;
+    }
+    if(!shopperOrderId){ btn.disabled = false; return; }
+    var o = shopperOrder(); if(!o){ btn.disabled = false; return; }
+    var id = o.orderId || o._id;
+    var it = (idx != null) ? (o.items || [])[idx] : null;
     $("shopperPhotoMsg").textContent = "Sending…";
     if(mode === "receipt"){
       updateOrder(id, { receiptPhotoDataUrl: shopperPhotoDataUrl }).then(function(){
