@@ -186,8 +186,8 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
   --nav-corner-b:10px;   /* recenter / shield bottom offset above clear-b */
   --nav-pill-b:10px;     /* looking pill / GO ONLINE bottom offset — v73: same line as the corner buttons (bottom-row alignment, nick Dec 7 2026). v74: LOCKED to nick's 6:07 PM screenshot — do not change; the gap below the row (clear-b + 10px = 40px at clear-b 30) is the anchor. */
   --nav-vv-b:0px;        /* v74 bottom-row gap lock (nick, Dec 7 2026): live lift set by navGapLock() in relayoutNav — raises the bottom row by the shortfall when the visual gap below it collapses (layout trying to fill the whole screen). 0px = the anchored v73 geometry, byte-identical. Never negative. */
-  --offer-vv-t:0px;      /* v76 offer-frame lock (nick, Dec 7 2026): live pull set by offerFrameLock() — pulls the new-order flash frame + offer screen UP by the shortfall when the fixed frame renders pushed down from the screen top (his 7:39 PM screenshot: frame inset ~53px top AND bottom, top red border missing from the screen edge, while left/right are flush — the visualViewport -53 offset). 0px = the authored v73 geometry, byte-identical. Never positive. */
-  --offer-vv-b:0px;      /* v76 offer-frame lock, bottom half: extends the frame + offer screen DOWN by the shortfall when the frame's bottom edge sits above the screen bottom (same 53px in the screenshot). 0px = authored geometry. Never positive. */
+  --offer-vv-t:0px;      /* v77 offer-frame lock (nick, Dec 7 2026; v76 went the wrong direction and chopped the offer top): live pull set by offerFrameLock() — pulls the new-order flash frame + offer screen UP by exactly the visualViewport shift when the fixed frame renders pushed down from the screen top (his 7:39 PM screenshot: frame inset ~53px top AND bottom, top red border missing from the screen edge, while left/right are flush — the visualViewport -53 offset). One absolute assignment from the offset; the rect is only a gate, never the magnitude — a stale rect can never double-apply it. 0px = the authored v73 geometry, byte-identical. Never positive. */
+  --offer-vv-b:0px;      /* v77 offer-frame lock, bottom half: extends the frame + offer screen DOWN by the viewport shift when the frame's bottom edge sits above the screen bottom (same 53px in the screenshot). Same single absolute assignment as the top. 0px = authored geometry. Never positive. */
   --nav-bar-b:68px;     /* Arrived/paid bar bottom offset — v64: measured ETA pill is 48px tall at 390x844, so 8 + 48 + 12 = 68 puts a 12px gap to the ETA pill (was 120px: a 64px empty band) */
   --nav-stop-b:500px;    /* "Stop sign here?" card bottom offset */
   --nav-eta-b:8px;       /* ETA pill bottom offset */
@@ -373,7 +373,7 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
    button (same draining countdown, fresh 60 s clock) and a gray
    "View offer details" button back to the offer. NO acceptance
    rating anywhere. Card is Carolina navy #01193D. */
-#newOrderPopup{position:fixed;top:calc(6px + var(--offer-vv-t,0px));left:6px;right:6px;bottom:calc(6px + var(--offer-vv-b,0px));z-index:var(--z-offer);max-height:none;display:flex;flex-direction:column;background:rgba(1,25,61,.97);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:12px;overflow:hidden;box-shadow:0 6px 28px rgba(0,0,0,.65)} /* v73 (nick, Dec 7 2026): the offer screen fills the WHOLE navigator screen, edge to edge, sitting INSIDE the flashing red border (inset 6px = the border's width, so the ring stays visible around it) — not a small card floating over the map. v63: fixed + Z_OFFER — it used to live inside #navBox (inside the fullscreen navSection's z-100 stacking context), so the z-200 drawer always covered it whenever nick opened a menu. Now a top-level fixed sheet above the drawer, so a pending order never disappears behind menus. v76: top/bottom ride --offer-vv-t/b (offerFrameLock) so the card stays inset 6px inside the frame even when the viewport pushes the fixed frame down — the card's top edge and the frame's top edge stay together. Background stays rgba(1,25,61,.97) — nick does NOT want it opaque (Dec 7 2026 correction: leave the transparency exactly as v75). */
+#newOrderPopup{position:fixed;top:calc(6px + var(--offer-vv-t,0px));left:6px;right:6px;bottom:calc(6px + var(--offer-vv-b,0px));z-index:var(--z-offer);max-height:none;display:flex;flex-direction:column;background:rgba(1,25,61,.97);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:12px;overflow:hidden;box-shadow:0 6px 28px rgba(0,0,0,.65)} /* v73 (nick, Dec 7 2026): the offer screen fills the WHOLE navigator screen, edge to edge, sitting INSIDE the flashing red border (inset 6px = the border's width, so the ring stays visible around it) — not a small card floating over the map. v63: fixed + Z_OFFER — it used to live inside #navBox (inside the fullscreen navSection's z-100 stacking context), so the z-200 drawer always covered it whenever nick opened a menu. Now a top-level fixed sheet above the drawer, so a pending order never disappears behind menus. v77: top/bottom ride --offer-vv-t/b (offerFrameLock) so the card stays inset 6px inside the frame even when the viewport pushes the fixed frame down — the card's top edge and the frame's top edge stay together. v77 rewrote the lock: one absolute assignment from the viewport offset (v76's min() of two signals double-applied under a stale rect and chopped the offer top on nick's phone). Background stays rgba(1,25,61,.97) — nick does NOT want it opaque (Dec 7 2026 correction: leave the transparency exactly as v75). */
 #newOrderPopup .nop-offer{padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(14px + env(safe-area-inset-bottom,0px));overflow-y:auto;touch-action:pan-y;flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 #newOrderPopup .nop-offer .nop-accept{margin-top:auto}
 #newOrderPopup .nop-decline-pill{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:10px;z-index:2;background:rgba(0,0,0,.55);color:#fff;border:0;border-radius:999px;padding:7px 16px;font-size:15px;font-weight:800;cursor:pointer}
@@ -652,7 +652,11 @@ footer{margin-top:28px;color:#999;font-size:12px;text-align:center}
    --offer-vv-t/b (offerFrameLock) — the fixed frame rendered pushed
    ~53px down from the screen top on his phone (top red border missing
    from the screen edge, bottom edge ~53px short too), so the lock pulls
-   it flush to all four edges. v76 glow: STRONGER than the pill now —
+   it flush to all four edges. v77 (nick, Dec 7 2026, 8:05 PM screenshot):
+   v76 went the WRONG DIRECTION — its min() of two signals double-applied
+   under a stale rect and chopped the offer top. The lock is now one
+   absolute assignment from the viewport offset; the rect is only a gate.
+   v76 glow: STRONGER than the pill now —
    the old glow read too faint next to it. The pill's glow is all
    OUTWARD shadow, half of which the viewport clips on a full-screen
    frame; the flash now adds INSET shadow layers (fully visible, never
@@ -675,7 +679,7 @@ footer{margin-top:28px;color:#999;font-size:12px;text-align:center}
    the shifted one) — otherwise the flash would sit flush while the
    sheet behind it still floated 53px down. */
 body.flash-on #navSheet{top:calc(6px + var(--offer-vv-t,0px));left:6px;right:6px;bottom:calc(6px + var(--offer-vv-b,0px));max-height:none;border-radius:12px}
-#itemListPopup{position:fixed;top:var(--offer-vv-t,0px);left:0;right:0;bottom:var(--offer-vv-b,0px);z-index:var(--z-menu);background:#111;color:#fff;overflow-y:auto} /* v76: same frame-lock vars as the flash (see above) — the preview opens from the offer while the border flashes, so it must sit in the corrected frame too. 0px normally, byte-identical to v75. */
+#itemListPopup{position:fixed;top:var(--offer-vv-t,0px);left:0;right:0;bottom:var(--offer-vv-b,0px);z-index:var(--z-menu);background:#111;color:#fff;overflow-y:auto} /* v77: same frame-lock vars as the flash (see above) — the preview opens from the offer while the border flashes, so it must sit in the corrected frame too. 0px normally, byte-identical to v75. */
 /* v41 stale-build guard pill: only ever shown when a newer build is live
    than the copy this phone is running. One tap reloads to the new build.
    v70 (nick, Dec 7 2026): sits at vertical centre now, not the top —
@@ -1041,7 +1045,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v76 · Dec 7, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v77 · Dec 7, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1088,7 +1092,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v76</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v77</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1148,7 +1152,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v76 · Dec 7, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v77 · Dec 7, 2026</p>
           </div>
         </div>
       </div>
@@ -1250,7 +1254,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v76 =================
+/* ================= Carolina Dasher Driver Portal — browser build v77 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -23503,7 +23507,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v76 · Dec 7, 2026";
+var BUILD_VERSION = "browser v77 · Dec 7, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -31357,7 +31361,7 @@ function startNewOrderChirp(){
   stopNewOrderChirp();
   var _fl = $("orderFlash"); if(_fl) show(_fl, true); // v70 visual backup, v73 restyle: red screen-edge flash fires WITH the chirp
   try{ document.body.classList.add("flash-on"); }catch(e){} // v73: while the flash is on, any sheet that opens goes full-screen inside the border
-  offerFrameLock(); // v76: anchor the frame + offer screen flush to the screen edges (top border at y=0, not 53px down)
+  offerFrameLock(); // v77: anchor the frame + offer screen flush to the screen edges (top border at y=0, not 53px down) — one absolute assignment from the viewport offset, never double-applied
   playNewOrderChirp();
   _newOrderChirpTimer = setInterval(playNewOrderChirp, NEW_ORDER_CHIRP_MS);
   startChimeRetryLoop();
@@ -34245,37 +34249,47 @@ function navGapLock(){
     }
   }catch(e){}
 }
-/* ---------- v76 offer-frame lock (nick, Dec 7 2026) ----------
-   The 7:39 PM screenshot (SD-9AJ9N2 offer) is the evidence, measured
-   pixel by pixel: the phone is 375x812 CSS, and the red flash frame
-   sits ~53px below the screen top and ~53px above the screen bottom
-   (frame 53..758, flush left/right) — the TOP red border is missing
-   from the screen edge entirely (no horizontal red run anywhere near
-   the top; the bottom border IS a full-width run at ~753). The offer
-   card rides the same shift (card 53..760 instead of 6..806). The 53px
-   is the phone's measured visualViewport.offsetTop (-53, same number
-   v61/v72 already recorded): fixed elements render pushed down by it.
-   This lock is the navGapLock pattern applied to the frame: it measures
-   the LIVE flash rect on every run and pulls the frame + offer screen +
-   flash-on sheets up (top) / down (bottom) via --offer-vv-t/b until the
-   frame's top edge is at screen y=0 and its bottom edge at innerHeight
-   — the red border flush around ALL FOUR edges, the card inset 6px
-   inside it. Two error signals, take the stronger pull (min):
-   (a) fresh rects — rect.top (want 0) and innerHeight - rect.bottom
-   (want 0); (b) the viewport offset — -offsetTop (want the var to be
-   -offsetTop, i.e. -53 on his phone). The rect signal alone would miss
-   the shift if rects ever go stale in the -53 offset state (v72: the
-   dispatcher had to switch to elementFromPoint for exactly that); the
-   offset signal alone would fire in headless stubs where no real shift
-   exists. Together they agree on his phone (both say 53) and the lock
-   converges idempotently: 0px = the authored v73 geometry, byte-
-   identical when there is no shift. Never positive (never pushes the
-   frame DOWN), capped at -160px so a bad read can never fling it.
-   Runs on offer show, on chirp start, and inside relayoutNav (which
-   already fires on visualViewport resize/scroll, window resize and
-   orientation change), so a toolbar show/hide mid-offer re-anchors it.
-   No-ops when the flash is hidden. stopNewOrderChirp resets both vars
-   to 0 so the next offer starts clean. */
+/* ---------- v77 offer-frame lock (nick, Dec 7 2026) — v76 went the WRONG DIRECTION ----------
+   v76's lock overcorrected on nick's real phone and CHOPPED the offer
+   top: his 8:05 PM screenshot (SD-P1QAO6 offer) shows the "$10.68 incl.
+   tips" header cut in half at the top edge and the Decline button cut
+   off too — the frame was pulled UP too far. Root cause, proven by
+   simulation (see the v77 run log): v76 computed the pull as
+   Math.min(curT - r.top, -vvErr). `curT - r.top` is INCREMENTAL — it
+   re-derives the pull from the live rect on every run. In the -53
+   offset state rects go STALE (v72: the dispatcher had to switch to
+   elementFromPoint for exactly that): the rect keeps reporting top=53
+   even after the var is already -53, so run 2 computes -53 - 53 = -106
+   and min() PICKS the overshoot. The lock runs away (-53, -106, -159)
+   and the frame renders at -53: top chopped. The v76 harness never
+   caught it because its phone-model mock rect was a pure function of
+   the vars — fresh by construction, so the stale case never ran.
+   THE v77 FIX — one signal, one absolute assignment, never incremental:
+   the VIEWPORT OFFSET is the single source of truth for the magnitude
+   (shift = -offsetTop, 53 on his phone, 0 normally). The correction is
+   an ABSOLUTE assignment: top var = -shift, bottom var = -shift. The
+   live rect is only a GATE — it says WHETHER the frame is displaced
+   (dispT = r.top - curT, i.e. where the top would sit with the var at
+   0; a stale rect only makes this number LARGER, which re-confirms the
+   need but can never change the magnitude). And an UNCORRECTED var is
+   itself a signal: when the offset says -53 the fixed frame IS
+   displaced on his phone, so if the first run's rect reads 0 (stale-0)
+   the var still takes -shift — otherwise the frame stays pushed down
+   until some later relayout. Re-running assigns the same value:
+   idempotent by construction, and a stale rect can never double-apply
+   it. When there is NO viewport shift, the rect is the
+   only signal (and rects are fresh when there is no offset — the v72
+   staleness is specific to the -53 state), so the fallback is the same
+   one-step absolute correction from the rect (-dispT), which is what
+   the v76 phone-model mock proved (rect-only: -53/-54, frame 0..812).
+   0px = the authored v73 geometry, byte-identical when there is no
+   shift. Never positive (never pushes the frame DOWN), capped at -160px
+   so a bad read can never fling it. Runs on offer show, on chirp start,
+   and inside relayoutNav (which already fires on visualViewport
+   resize/scroll, window resize and orientation change), so a toolbar
+   show/hide mid-offer re-anchors it. No-ops when the flash is hidden.
+   stopNewOrderChirp resets both vars to 0 so the next offer starts
+   clean. The v76 stronger glow STAYS (nick liked that direction). */
 function offerFrameLock(){
   try{
     var fl = document.getElementById("orderFlash");
@@ -34283,15 +34297,43 @@ function offerFrameLock(){
     var r = fl.getBoundingClientRect();
     if(!r || r.height <= 0) return;
     var vv = window.visualViewport || null;
-    var vvErr = vv ? (-(vv.offsetTop || 0)) : 0; /* his phone: -(-53) = 53 */
+    var shift = vv ? (-(vv.offsetTop || 0)) : 0; /* v77: his phone -(-53) = 53; normally 0. THE magnitude — the only number the correction is ever derived from. */
     var root = document.documentElement;
     var cs = window.getComputedStyle(root);
     var curT = parseFloat(cs.getPropertyValue("--offer-vv-t")) || 0;
     var curB = parseFloat(cs.getPropertyValue("--offer-vv-b")) || 0;
-    var nextT = Math.min(curT - r.top, -vvErr);
+    /* Uncorrected displacement: where each edge would sit with the vars
+       at 0. The live rect already includes the current var, so subtract
+       it back out. A stale rect reports the pre-correction position,
+       which only makes these numbers LARGER — the magnitude below comes
+       from `shift`, never from the rect, so staleness re-confirms the
+       need but can never overshoot the correction. */
+    var dispT = r.top - curT;                            /* want 0; his phone: 53 */
+    var dispB = (window.innerHeight - r.bottom) - curB; /* want 0; his phone: ~54 */
+    var nextT, nextB;
+    if(shift > 0.5){
+      /* v77: absolute assignment from the offset. Never curT - r.top,
+         never min() of two signals. Re-running assigns the same value.
+         The rect only CONFIRMS the need — and an uncorrected var is
+         itself a signal: when the offset says -53 the fixed frame IS
+         displaced on his phone, so if the first run's rect reads 0
+         (stale-0, or a headless stub that doesn't shift layout) the
+         var must still take -shift, or the frame stays pushed down
+         until some later relayout. On re-runs the var is already -shift
+         and the rect gate decides: fresh rect 0 -> dispT 53, keep;
+         stale rect 53 -> dispT 106, keep. If the frame ever renders
+         overcorrected (dispT <= 0.5 with the var already set) the var
+         resets to 0 and the next run re-applies it. */
+      nextT = (dispT > 0.5 || Math.abs(curT) < 0.5) ? -shift : 0;
+      nextB = (dispB > 0.5 || Math.abs(curB) < 0.5) ? -shift : 0;
+    } else {
+      /* No viewport shift: the rect alone, one-step absolute correction.
+         (Rects are fresh when there is no offset.) */
+      nextT = dispT > 0.5 ? -dispT : 0;
+      nextB = dispB > 0.5 ? -dispB : 0;
+    }
     if(nextT > 0) nextT = 0;
     if(nextT < -160) nextT = -160;
-    var nextB = Math.min(curB - (window.innerHeight - r.bottom), -vvErr);
     if(nextB > 0) nextB = 0;
     if(nextB < -160) nextB = -160;
     var changed = false;
@@ -34338,7 +34380,7 @@ function relayoutNav(reason){
     })();
     if(box) void box.offsetHeight; // force a reflow (see the note above)
     navGapLock(); // v74: restore the anchored bottom gap if the layout collapsed it
-    offerFrameLock(); // v76: pull the flash frame + offer screen flush to the screen edges if the viewport pushed them down
+    offerFrameLock(); // v77: pull the flash frame + offer screen flush to the screen edges if the viewport pushed them down — one absolute assignment from the offset, never double-applied (v76's min() chopped the top)
     if(typeof scheduleRender === "function") scheduleRender();
     if(typeof auditButtons === "function") auditButtons();
   }catch(e){}
