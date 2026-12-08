@@ -1156,7 +1156,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.06 · Dec 8, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.07 · Dec 8, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1221,7 +1221,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.06</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.07</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1283,7 +1283,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.06 · Dec 8, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.07 · Dec 8, 2026</p>
           </div>
         </div>
       </div>
@@ -1385,7 +1385,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.06 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.07 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -24370,7 +24370,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.06 · Dec 8, 2026";
+var BUILD_VERSION = "browser v1.07 · Dec 8, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -24442,6 +24442,13 @@ function feeForMiles(miles){
   if(miles > 30) return null;
   if(miles <= 3) return 3;
   return Math.min(23.25, Math.round((3 + 0.75*(miles-3))*100)/100);
+}
+/* Square processing gross-up (nick, Dec 8 2026): included in the delivery
+   fee for Square orders only so Nick nets the full intended amount after
+   Square's 3.3% + 30c payment-link fee. Ceiled to the cent. */
+function squareProcessingFeeFor(baseTotal){
+  if(!(baseTotal > 0)) return 0;
+  return Math.ceil(((0.033 * baseTotal + 0.30) / 0.967) * 100) / 100;
 }
 function sha256hex(str){
   if(crypto.subtle && crypto.subtle.digest){
@@ -25112,6 +25119,7 @@ function orderCard(o, isAccepted, compact){
   h += '<tr><td>Subtotal</td><td>' + money(t.subtotal) + '</td></tr>';
   if(t.refunded) h += '<tr><td>Refunded items (already taken off)</td><td>−' + money(t.refunded) + '</td></tr>';
   h += '<tr><td>Service fee / Delivery' + (o.distanceMiles!=null ? ' · ' + o.distanceMiles + ' mi' + (o.feeType ? ' (' + esc(o.feeType) + ')' : '') : '') + '</td><td>' + money(t.fee) + '</td></tr>';
+  if(+o.squareProcessingFee > 0) h += '<tr><td class="muted small">Delivery ' + money(o.baseDeliveryFee||0) + ' + Square processing ' + money(o.squareProcessingFee) + '</td><td></td></tr>';
   h += '<tr><td>Tip</td><td>' + money(t.tip) + '</td></tr>';
   h += '<tr><td><b>Total</b></td><td><b>' + money(t.total) + '</b></td></tr></tbody></table>';
   if(!compact){
@@ -25193,10 +25201,13 @@ function acceptOrder(id){
       var fee = feeForMiles(miles1);
       if(fee == null){ finishAccept(); return; }
       var t = itemTotals(o);
+      var procFee = isSquareMethod(o.paymentMethod) ? squareProcessingFeeFor(t.subtotal + fee + t.tip) : 0;
       acceptUpdate.distanceMiles = miles1;
-      acceptUpdate.fee = fee;
+      acceptUpdate.baseDeliveryFee = fee;
+      acceptUpdate.squareProcessingFee = procFee;
+      acceptUpdate.fee = Math.round((fee + procFee)*100)/100;
       acceptUpdate.feeType = "auto";
-      acceptUpdate.total = Math.round((t.subtotal + fee + t.tip)*100)/100;
+      acceptUpdate.total = Math.round((t.subtotal + fee + procFee + t.tip)*100)/100;
       finishAccept();
     });
   };
@@ -25381,7 +25392,7 @@ function completeOrder(id, opts){
       refundedItems: o.refundedItems || null, substitutes: o.substitutes || null,
       subDiffTotal: t.subDiff, subTopUpTotal: t.topUpTotal,
       ffAddedTotalCents: t.addedTotalCents, ffAddedPaidCents: t.addedPaidCents, ffAddedDueCents: t.addedDueCents,
-      subtotal: t.subtotal, fee: t.fee, tip: t.tip, total: t.total, refundedTotal: t.refunded,
+      subtotal: t.subtotal, fee: t.fee, baseDeliveryFee: (typeof o.baseDeliveryFee === "number" ? o.baseDeliveryFee : null), squareProcessingFee: (typeof o.squareProcessingFee === "number" ? o.squareProcessingFee : null), tip: t.tip, total: t.total, refundedTotal: t.refunded,
       additionalTips: o.additionalTips || null, additionalTipTotal: (typeof o.additionalTipTotal === "number" ? o.additionalTipTotal : null), /* v1.02 */
       paymentMethod: (o.paymentMethod==="paypal" ? "venmo" : (o.paymentMethod||"venmo")),
       distanceMiles: (o.distanceMiles!=null ? o.distanceMiles : null), feeType: o.feeType||null,
