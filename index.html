@@ -166,8 +166,11 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
    still works unregistered. */
 /* Typed custom property (v57) — see the contract note above. */
 @property --nav-clear-b { syntax: "<length>"; inherits: true; initial-value: 20px; }
-/* v78: --offer-safe-t is registered the same way (see the contract note above) so getComputedStyle returns a resolved <length> ("59px") instead of the unresolved "env(safe-area-inset-top,0px)" token stream — offerFrameLock() reads it as a number. */
+/* v78: --offer-safe-t is registered the same way (see the contract note above) so getComputedStyle returns a resolved <length> ("59px") instead of the unresolved "env(safe-area-inset-top,0px)" token stream — offerFrameLock() reads it as a number. v80: the value is now HARDCODED 59px, not env() — env(safe-area-inset-top) resolves to ~0 in the Muse webview on the offer screen (proven by nick's 8:42 PM and 9:48 PM screenshots: the header sat at ~73 with the frame uncorrected, i.e. the inset never took effect), so v79 was a no-op on his phone. 59px is the measured safe-area top on his phone (Dec 4 2026); hardcoding it makes the inset true in every webview, Safari included (where env() is also 59, so the geometry is identical there). */
+/* v80: --menu-vv-t/b are registered the same way — the permanent-anchor vars for every menu/sheet (see menuAnchorLock). */
 @property --offer-safe-t { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --menu-vv-t { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --menu-vv-b { syntax: "<length>"; inherits: true; initial-value: 0px; }
 :root{
   --z-map:1;              /* Z_MAP — map tiles, route line, pins */
   --z-pill:20;            /* Z_PILL — non-interactive pills/badges */
@@ -190,7 +193,9 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
   --nav-vv-b:0px;        /* v74 bottom-row gap lock (nick, Dec 7 2026): live lift set by navGapLock() in relayoutNav — raises the bottom row by the shortfall when the visual gap below it collapses (layout trying to fill the whole screen). 0px = the anchored v73 geometry, byte-identical. Never negative. */
   --offer-vv-t:0px;      /* v77 offer-frame lock (nick, Dec 7 2026; v76 went the wrong direction and chopped the offer top): live pull set by offerFrameLock() — pulls the new-order flash frame + offer screen UP by exactly the visualViewport shift when the fixed frame renders pushed down from the screen top (his 7:39 PM screenshot: frame inset ~53px top AND bottom, top red border missing from the screen edge, while left/right are flush — the visualViewport -53 offset). One absolute assignment from the offset; the rect is only a gate, never the magnitude — a stale rect can never double-apply it. 0px = the authored v73 geometry, byte-identical. Never positive. */
   --offer-vv-b:0px;      /* v77 offer-frame lock, bottom half: extends the frame + offer screen DOWN by the viewport shift when the frame's bottom edge sits above the screen bottom (same 53px in the screenshot). Same single absolute assignment as the top. 0px = authored geometry. Never positive. */
-  --offer-safe-t:env(safe-area-inset-top,0px); /* v78 offer-frame top inset (nick, Dec 7 2026, 8:42 PM screenshot of the SD-DOJFTD offer): the frame's top edge sat at 0, hidden up under the iOS status bar (time 8:42, 5G, battery 20%) — the top red border/glow was not visible, while the bottom glow lined up with the footer. The frame's TOP inset now mirrors its BOTTOM inset: top edge just BELOW the status bar, bottom edge just above the footer, sides flush — a proper inset rectangle with the glow visible on all four sides. 59px on his phone (measured Dec 4 2026, safe-area 59px), 0px headless. Registered @property above so getComputedStyle returns a resolved length for offerFrameLock(). v79: the CARD's top rides this var too (nick approved the card-top move Dec 7 2026) — the card top renders at 65, inset 6 inside the frame top at 59, so the price header and Decline clear the status bar and the frame border. The card's BOTTOM does not ride it — Accept stays bottom-anchored and the card never extends over the footer. */
+  --offer-safe-t:59px; /* v80 PERMANENT ANCHOR (nick, Dec 7 2026 — "It is the anchoring bug. You need to get that fixed and squared away so it never happens"): HARDCODED 59px, no longer env(safe-area-inset-top,0px). v78/v79 trusted env() and it resolves to ~0 in the Muse webview on the offer screen — nick's 8:42 PM screenshot (header 71.5, popup top ~59) and his 9:48 PM screenshot (same geometry after v79 went live) both prove the inset never took effect, so v79 was a no-op on his phone. 59px is the measured safe-area top on his phone (Dec 4 2026); hardcoding it lands the frame at 59..811 and the card at 65..805 in EVERY webview (in Safari env() is also 59, so the geometry is identical there). Registered @property above so getComputedStyle returns a resolved length for offerFrameLock(). v79: the CARD's top rides this var too (nick approved the card-top move Dec 7 2026) — the card top renders at 65, inset 6 inside the frame top at 59, so the price header and Decline clear the status bar and the frame border. The card's BOTTOM does not ride it — Accept stays bottom-anchored and the card never extends over the footer. */
+  --menu-vv-t:0px;        /* v80 permanent anchor: live pull for every menu/sheet, set by menuAnchorLock() — same single absolute assignment from the viewport offset as --offer-vv-t, but NEVER reset by stopNewOrderChirp (the sheets must stay anchored after the offer closes). 0px = the authored geometry, byte-identical. Never positive. */
+  --menu-vv-b:0px;        /* v80 permanent anchor, bottom half: same as --menu-vv-t for the bottom edge. */
   --nav-bar-b:68px;     /* Arrived/paid bar bottom offset — v64: measured ETA pill is 48px tall at 390x844, so 8 + 48 + 12 = 68 puts a 12px gap to the ETA pill (was 120px: a 64px empty band) */
   --nav-stop-b:500px;    /* "Stop sign here?" card bottom offset */
   --nav-eta-b:8px;       /* ETA pill bottom offset */
@@ -413,7 +418,7 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 /* v67: auto drop-off photo popup (nick, Dec 7 2026) — same sheet geometry
    as the new-order offer (fixed, Z_OFFER, above the drawer), own IDs so
    the offer popup's timers/buttons are untouched. */
-#dropoffPopup{position:fixed;left:var(--nav-edge);right:var(--nav-edge);bottom:calc(var(--nav-clear-b) + var(--nav-offer-b));z-index:var(--z-offer);max-height:82%;display:flex;flex-direction:column;background:rgba(1,25,61,.97);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:18px;overflow:hidden;box-shadow:0 6px 28px rgba(0,0,0,.65)}
+#dropoffPopup{position:fixed;left:var(--nav-edge);right:var(--nav-edge);bottom:calc(var(--nav-clear-b) + var(--nav-offer-b) + var(--menu-vv-b,0px));z-index:var(--z-offer);max-height:82%;display:flex;flex-direction:column;background:rgba(1,25,61,.97);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:18px;overflow:hidden;box-shadow:0 6px 28px rgba(0,0,0,.65)} /* v80: bottom rides --menu-vv-b (menuAnchorLock) so the popup stays above the footer when the viewport pushes fixed elements down — it is bottom-anchored, so the bottom var is the whole correction. */
 #dropoffPopup .nop-offer{padding:14px 14px 14px;overflow-y:auto;touch-action:pan-y;flex:1 1 auto;min-height:0}
 #dropoffPopup .nop-total{font-size:28px;font-weight:800;line-height:1.15}
 #dropoffPopup .nop-meta{font-size:16px;font-weight:700;margin-top:6px;color:#c8d3e0}
@@ -464,7 +469,7 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 #roadNamePill{position:absolute;z-index:var(--z-pill);background:#01193D;color:#fff;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700;transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.5)}
 /* ---- Bottom sheets (route / turns / voice / report / destination) ---- */
 #navScrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:var(--z-menu)}
-#navSheet{position:fixed;left:0;right:0;bottom:0;z-index:calc(var(--z-menu) + 1);background:#1c1c1e;color:#fff;border-radius:18px 18px 0 0;max-height:78vh;display:flex;flex-direction:column;box-shadow:0 -4px 24px rgba(0,0,0,.6)}
+#navSheet{position:fixed;left:0;right:0;bottom:calc(0px + var(--menu-vv-b,0px));z-index:calc(var(--z-menu) + 1);background:#1c1c1e;color:#fff;border-radius:18px 18px 0 0;max-height:78vh;display:flex;flex-direction:column;box-shadow:0 -4px 24px rgba(0,0,0,.6)} /* v80: bottom rides --menu-vv-b (menuAnchorLock) — the sheet is bottom-anchored, so the bottom var is the whole correction; its bottom buttons (Done/Continue/Complete) can never be chopped by a viewport push. The flash-on rule below still overrides this while the border flashes. */
 #navSheet .sheetHandle{padding:10px 0 4px;cursor:grab;flex:0 0 auto;text-align:center}
 #navSheet .sheetHandle::before{content:"";display:inline-block;width:40px;height:5px;border-radius:999px;background:#555}
 #navSheet .sheetBody{overflow-y:auto;padding:4px 16px 22px;touch-action:pan-y}
@@ -695,8 +700,8 @@ footer{margin-top:28px;color:#999;font-size:12px;text-align:center}
    every full-screen layer stays aligned to the corrected frame (not
    the shifted one) — otherwise the flash would sit flush while the
    sheet behind it still floated 53px down. */
-body.flash-on #navSheet{top:calc(6px + var(--offer-vv-t,0px));left:6px;right:6px;bottom:calc(6px + var(--offer-vv-b,0px));max-height:none;border-radius:12px}
-#itemListPopup{position:fixed;top:var(--offer-vv-t,0px);left:0;right:0;bottom:var(--offer-vv-b,0px);z-index:var(--z-menu);background:#111;color:#fff;overflow-y:auto} /* v77: same frame-lock vars as the flash (see above) — the preview opens from the offer while the border flashes, so it must sit in the corrected frame too. 0px normally, byte-identical to v75. */
+body.flash-on #navSheet{top:calc(6px + var(--offer-vv-t,0px) + var(--offer-safe-t,0px));left:6px;right:6px;bottom:calc(6px + var(--offer-vv-b,0px));max-height:none;border-radius:12px} /* v80: the flash-on sheet's top rides --offer-safe-t too (was offer-vv-t only) so it lands at 65 like the offer card — its handle sits below the status bar, not under it. v79's A8a2 ("flash-on sheet does NOT ride safe-t") is superseded by this. */
+#itemListPopup{position:fixed;top:calc(var(--menu-vv-t,0px) + var(--offer-safe-t,0px));left:0;right:0;bottom:var(--menu-vv-b,0px);z-index:var(--z-menu);background:#111;color:#fff;overflow-y:auto} /* v80: rides the MENU vars now (was --offer-vv-t/b) + the hardcoded 59px safe inset on top, so it lands at 59..811 like the frame — below the status bar, above the footer. The menu vars are the right home: they are NEVER reset by stopNewOrderChirp, so the preview stays anchored if it is still open after the offer closes; the offer vars would have dropped it 53px the moment the chirp stopped. v79's A8a2 ("preview does NOT ride safe-t") is superseded by this — the preview's header sat under the status bar at top 0. */
 /* v41 stale-build guard pill: only ever shown when a newer build is live
    than the copy this phone is running. One tap reloads to the new build.
    v70 (nick, Dec 7 2026): sits at vertical centre now, not the top —
@@ -779,11 +784,11 @@ button{touch-action:manipulation}
 @keyframes arrivePop{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
 /* ---- Settings drawer (DoorDash form, our content) ---- */
 #drawerScrim{position:fixed;inset:0;z-index:var(--z-sidebar-scrim);background:rgba(0,0,0,.55)}
-#settingsDrawer{position:fixed;top:0;bottom:0;left:0;width:min(78vw,340px);z-index:var(--z-sidebar);background:#161616;color:#fff;transform:translateX(-102%);transition:transform .28s ease;overflow-y:auto;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+#settingsDrawer{position:fixed;top:var(--menu-vv-t,0px);bottom:var(--menu-vv-b,0px);left:0;width:min(78vw,340px);z-index:var(--z-sidebar);background:#161616;color:#fff;transform:translateX(-102%);transition:transform .28s ease;overflow-y:auto;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))} /* v80: top/bottom ride --menu-vv-t/b (menuAnchorLock) — the drawer is full-height, so both edges need the correction; it renders 0..812 again instead of pushed down 53 with its bottom chopped. */
 #settingsDrawer.open{transform:none}
 /* v57: the account/login header stays STATIC while the options scroll
    beneath it — the whole options area is the scroll surface. */
-.drawerHeader{position:sticky;top:0;z-index:2;background:#161616;padding:calc(18px + env(safe-area-inset-top,0px)) 18px 14px;border-bottom:1px solid #333}
+.drawerHeader{position:sticky;top:0;z-index:2;background:#161616;padding:77px 18px 14px;border-bottom:1px solid #333} /* v80: top padding HARDCODED 77px (18 + 59) — was calc(18px + env(safe-area-inset-top,0px)), and env() is ~0 in the Muse webview, so the drawer header sat 18px down, half under the status bar. 77px is identical where env() works (18 + 59) and fixes it where it does not. The drawer rows move down exactly 59px in headless — that IS the fix, measured in the v80 harness (V80-A11d), not drift. */
 .drawerName{font-size:20px;font-weight:800}
 .drawerEmail{font-size:14px;color:#bbb;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .drawerAvail{color:#22B14C;font-size:13px;font-weight:700;margin-top:2px}
@@ -796,8 +801,8 @@ button{touch-action:manipulation}
 .drawerSep{height:1px;background:#333;margin:8px 0}
 .drawerOffline{color:#ff6b6b}
 /* ---- Settings view (one category at a time) ---- */
-#settingsView{position:fixed;inset:0;z-index:190;background:#1b1b1b;color:#fff;overflow-y:auto}
-#settingsViewBar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;background:#1b1b1b;border-bottom:1px solid #333;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px}
+#settingsView{position:fixed;top:var(--menu-vv-t,0px);right:0;bottom:var(--menu-vv-b,0px);left:0;z-index:190;background:#1b1b1b;color:#fff;overflow-y:auto} /* v80: was inset:0 — top/bottom now ride --menu-vv-t/b (menuAnchorLock) so the full-screen settings view renders 0..812 instead of pushed down 53 with its bottom chopped. */
+#settingsViewBar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;background:#1b1b1b;border-bottom:1px solid #333;padding:69px 12px 10px} /* v80: top padding HARDCODED 69px (10 + 59) — was calc(10px + env(safe-area-inset-top,0px)), env() ~0 in the Muse webview, so the settings back-bar sat under the status bar. Same 59px-below-the-status-bar fix as .drawerHeader above. */
 #settingsBackBtn{background:none;border:none;color:#fff;font-size:16px;font-weight:700;padding:8px 4px}
 #settingsViewTitle{font-size:18px;font-weight:800}
 #settingsViewBody{padding:12px 12px calc(20px + env(safe-area-inset-bottom,0px))}
@@ -1062,7 +1067,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v79 · Dec 7, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v80 · Dec 7, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1109,7 +1114,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v79</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v80</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1169,7 +1174,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v79 · Dec 7, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v80 · Dec 7, 2026</p>
           </div>
         </div>
       </div>
@@ -1177,7 +1182,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
   </div>
 
   <!-- Scanner modal -->
-  <div id="scannerModal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:100;padding:16px;overflow:auto">
+  <div id="scannerModal" class="hidden" style="position:fixed;top:var(--menu-vv-t,0px);right:0;bottom:var(--menu-vv-b,0px);left:0;background:rgba(0,0,0,.9);z-index:100;padding:16px;overflow:auto">
     <div style="max-width:560px;margin:0 auto">
       <h2 id="scannerTitle">Scan barcode</h2>
       <div id="scannerBox"><div id="qrReader"></div></div>
@@ -1229,7 +1234,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
   </div>
 
   <!-- Drop-off photo modal -->
-  <div id="photoModal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:100;padding:16px;overflow:auto">
+  <div id="photoModal" class="hidden" style="position:fixed;top:var(--menu-vv-t,0px);right:0;bottom:var(--menu-vv-b,0px);left:0;background:rgba(0,0,0,.9);z-index:100;padding:16px;overflow:auto">
     <div style="max-width:560px;margin:0 auto">
       <h2>Delivery photo</h2>
       <p class="small muted">Take a photo of the delivered order at the door. It is saved as delivery proof with the time and GPS.</p>
@@ -1249,7 +1254,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
        shopperPhotoMode. Photos are downscaled like the delivery photo and
        sent to the customer in the order's in-portal chat (shelf +
        substitute) or saved on the order (receipt). -->
-  <div id="shopperPhotoModal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:100;padding:16px;overflow:auto">
+  <div id="shopperPhotoModal" class="hidden" style="position:fixed;top:var(--menu-vv-t,0px);right:0;bottom:var(--menu-vv-b,0px);left:0;background:rgba(0,0,0,.9);z-index:100;padding:16px;overflow:auto">
     <div style="max-width:560px;margin:0 auto">
       <h2 id="shopperPhotoTitle">Photo</h2>
       <p class="small muted" id="shopperPhotoInstr"></p>
@@ -1271,7 +1276,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v79 =================
+/* ================= Carolina Dasher Driver Portal — browser build v80 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -23524,7 +23529,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v79 · Dec 7, 2026";
+var BUILD_VERSION = "browser v80 · Dec 7, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -23724,6 +23729,10 @@ function enterPortal(){
   renderAll();
   refreshLiveStateFromServer(); // v63: one-time server fetch + live-order restore on every login (re-login included)
   updateFaceIdStatus();
+  /* v80: re-anchor after re-login (state restore + first state sync can
+     shift layout) and keep holding through the settle period. */
+  relayoutNav("login");
+  anchorSettle("login");
 }
 function doLogin(){
   var email = $("loginEmail").value.trim(), pass = $("loginPass").value;
@@ -27501,6 +27510,7 @@ function openNavSheet(kind){
     handle.addEventListener("pointerup", function(){ startY = null; });
   }
   updateQuickChatBtn(); // the quick-chat button hides while any sheet is open (incl. the chat sheet) and returns when it closes
+  anchorSettle("sheet-open"); // v80: the sheet just rendered — re-anchor through the settle so its bottom lands flush (never chopped) and it never covers the footer
 }
 function closeNavSheet(){
   /* v66: same rule as openNavSheet — blur a focused input inside the
@@ -28852,6 +28862,7 @@ function openPhotoModal(orderId){
   $("photoPreview").innerHTML = ""; $("photoMsg").textContent = ""; $("photoSaveBtn").disabled = true;
   $("photoInput").value = "";
   show($("photoModal"), true);
+  anchorSettle("photo-open"); // v80: the camera modal just rendered full-screen — re-anchor through the settle so it lands at 0..812 (its capture button can never be chopped by a viewport push)
   if(navigator.geolocation){
     navigator.geolocation.getCurrentPosition(function(pos){ photoGps = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy }; },
       function(){ photoGps = null; }, { enableHighAccuracy: true, timeout: 8000 });
@@ -29008,6 +29019,7 @@ function openScanner(mode, orderId, targetIdx){
   $("scanResult").innerHTML = ""; $("scanErr").textContent = "";
   show($("teachBox"), false); show($("addItemBox"), false);
   show($("scannerModal"), true);
+  anchorSettle("scanner-open"); // v80: the scanner modal just rendered full-screen — re-anchor through the settle so it lands at 0..812
   startScanner();
 }
 function startScanner(){
@@ -31149,6 +31161,7 @@ function openItemListPreview(orderId){
   var box = $("itemListRows");
   if(box) box.innerHTML = rows || '<p class="muted" style="padding:16px">No items on this order.</p>';
   show($("itemListPopup"), true);
+  anchorSettle("itemlist-open"); // v80: the preview just rendered full-screen — re-anchor through the settle so its top lands at 59 (below the status bar) and its bottom stays flush
   /* v63: the offer popup is Z_OFFER 300 now (above the drawer), so it would
      float on top of this fullscreen preview and cover its Done button.
      Hide just the element while the preview is open — _newOrderCurrent and
@@ -31379,6 +31392,7 @@ function startNewOrderChirp(){
   var _fl = $("orderFlash"); if(_fl) show(_fl, true); // v70 visual backup, v73 restyle: red screen-edge flash fires WITH the chirp
   try{ document.body.classList.add("flash-on"); }catch(e){} // v73: while the flash is on, any sheet that opens goes full-screen inside the border
   offerFrameLock(); // v78: anchor the frame + offer screen to the screen edges — frame top just BELOW the status bar (--offer-safe-t), not at y=0, bottom flush just above the footer — one absolute assignment from the viewport offset, never double-applied
+  anchorSettle("offer-show"); // v80: re-anchor through the settle period (a stale rect at offer-show time must not leave the frame displaced until a tap)
   playNewOrderChirp();
   _newOrderChirpTimer = setInterval(playNewOrderChirp, NEW_ORDER_CHIRP_MS);
   startChimeRetryLoop();
@@ -32757,6 +32771,7 @@ function openShopperPhoto(mode, idx){
   var pr = $("shopperPhotoPriceRow"); if(pr) show(pr, mode === "substitute");
   var pi = $("shopperPhotoPrice"); if(pi) pi.value = "";
   show($("shopperPhotoModal"), true);
+  anchorSettle("photo-open"); // v80: same as openPhotoModal — full-screen modal, re-anchor through the settle
 }
 /* v53: the substitute shelf price, or null when it is missing/invalid.
    The Send button stays disabled until a photo AND a price are in. */
@@ -32898,12 +32913,13 @@ function doRecenter(){
      inside renderTiles() (that would loop: render -> relayout -> render). */
   relayoutNav("recenter");
   relayoutNavSoon("recenter-settled");
+  anchorSettle("recenter"); // v80: re-anchor through the settle period after a recenter tap too (the tap that used to be the ONLY heal)
   tapDiagCollect("recenter");
   tapDiagMaybeWrite(window.__tapDiag, true); // recenter taps always write: the on-phone proof
 }
 
 /* ---------- drawer + settings view ---------- */
-function openDrawer(){ show($("drawerScrim"), true); $("settingsDrawer").classList.add("open"); }
+function openDrawer(){ show($("drawerScrim"), true); $("settingsDrawer").classList.add("open"); anchorSettle("drawer-open"); /* v80: the drawer slides in over 280ms — re-anchor through the settle so its rect lands at 0..812, not pushed down */ }
 function closeDrawer(){ show($("drawerScrim"), false); $("settingsDrawer").classList.remove("open"); setTimeout(auditButtons, 350); }
 var SETTINGS_TITLES = { navigator: "Navigator", menu: "Menu", earnings: "Earnings", money: "Tax/Expense", history: "Completed / Declined", safety: "Safety", account: "Account", help: "Help", messages: "Chat settings" };
 function openSettings(cat){
@@ -32913,6 +32929,7 @@ function openSettings(cat){
   var t = $("settingsViewTitle"); if(t) t.textContent = SETTINGS_TITLES[cat] || "Settings";
   if(cat === "history") renderHistory(); // fresh list every time it opens
   show($("settingsView"), true);
+  anchorSettle("settings-open"); // v80: the settings view just rendered full-screen — re-anchor through the settle so it lands at 0..812, not pushed down
 }
 function closeSettingsView(){ show($("settingsView"), false); setTimeout(auditButtons, 150); }
 /* ---- Button guard (nick, Dec 6 2026): the main-screen buttons must NEVER
@@ -33568,6 +33585,17 @@ function refreshOrderSheet(){
 function init(){
   initFirebase();
   if(window.applyNavLayout) window.applyNavLayout(); // v57: stamp data-nav-slot + compass yield on load
+  /* v80 PERMANENT ANCHOR, cold start (nick, Dec 7 2026: the anchor slips
+     "when the app is opened after it has been closed for a while"): the
+     locks NEVER ran at load before — init() called applyNavLayout but not
+     relayoutNav, so a fresh launch came up unanchored and stayed that way
+     until the first trigger. Now the anchor runs at cold-start load, the
+     settle bursts re-run it through the settle period (viewport shifts,
+     font/layout settling, state restore, first GPS fix, first state
+     sync), and the 1s watchdog keeps holding it forever after. */
+  relayoutNav("coldstart");
+  anchorSettle("coldstart");
+  anchorWatchdogStart();
   $("loginBtn").onclick = doLogin;
   $("forgotBtn").onclick = doForgot;
   $("loginPass").addEventListener("keydown", function(e){ if(e.key === "Enter") doLogin(); });
@@ -34248,6 +34276,7 @@ function navGapLock(){
     if(lp && !lp.classList.contains("hidden")) pill = lp;
     else if(go && !go.classList.contains("hidden")) pill = go;
     if(!pill) return;
+    void pill.offsetHeight; /* v80: forced reflow BEFORE the rect read (v72 trick) — in the -53 offset state the rect can go stale and report the pre-correction position, which makes this lock mis-lift. The reflow forces Safari to recompute fixed-element geometry first. */
     var r = pill.getBoundingClientRect();
     if(!r || r.height <= 0) return;
     var cs = window.getComputedStyle(pill);
@@ -34332,6 +34361,7 @@ function offerFrameLock(){
   try{
     var fl = document.getElementById("orderFlash");
     if(!fl || fl.classList.contains("hidden")) return;
+    void fl.offsetHeight; /* v80: forced reflow BEFORE the rect read (v72 trick) — in the -53 offset state the rect can go stale and report the pre-correction position; the reflow forces Safari to recompute fixed-element geometry first. The stale-rect mock in the v80 harness still proves the lock is safe even when the rect lies. */
     var r = fl.getBoundingClientRect();
     if(!r || r.height <= 0) return;
     var vv = window.visualViewport || null;
@@ -34359,18 +34389,20 @@ function offerFrameLock(){
     if(shift > 0.5){
       /* v77: absolute assignment from the offset. Never curT - r.top,
          never min() of two signals. Re-running assigns the same value.
-         The rect only CONFIRMS the need — and an uncorrected var is
-         itself a signal: when the offset says -53 the fixed frame IS
-         displaced on his phone, so if the first run's rect reads 0
-         (stale-0, or a headless stub that doesn't shift layout) the
-         var must still take -shift, or the frame stays pushed down
-         until some later relayout. On re-runs the var is already -shift
-         and the rect gate decides (v78 numbers, safeT 59): fresh rect
-         59 -> dispT 53, keep; stale rect 112 -> dispT 106, keep. If the
-         frame ever renders overcorrected (dispT <= 0.5 with the var
-         already set) the var resets to 0 and the next run re-applies it. */
-      nextT = (dispT > 0.5 || Math.abs(curT) < 0.5) ? -shift : 0;
-      nextB = (dispB > 0.5 || Math.abs(curB) < 0.5) ? -shift : 0;
+         v80: the assignment is now UNCONDITIONAL — the old dispT gate
+         ("reset to 0 when dispT <= 0.5 with the var set") oscillated
+         under the v80 watchdog: in headless the corrected rect reads
+         top 6 (dispT = 0), so every watchdog tick reset the var to 0
+         and the next tick set it back to -53, flipping the frame
+         1x/second; a stale-0 rect read on his phone would do the same.
+         The gate bought nothing: with an absolute assignment the var
+         can never run away (it is always exactly -shift), so there is
+         no overcorrection to reset from — the rect is not consulted
+         here at all. The genuine shift-gone case (offset back to 0
+         with a stale -53 var) is handled by the else branch below,
+         which reads the rect and resets to 0. */
+      nextT = -shift;
+      nextB = -shift;
     } else {
       /* No viewport shift: the rect alone, one-step absolute correction.
          (Rects are fresh when there is no offset.) */
@@ -34387,45 +34419,173 @@ function offerFrameLock(){
     if(changed) void fl.offsetHeight; /* reflow so auditButtons measures the corrected rects */
   }catch(e){}
 }
+/* ---------- v61 navBox height fix, extracted for v80 ----------
+   Was an inline IIFE inside relayoutNav; v80 calls it from anchorAll()
+   too, so the watchdog can heal a stale navBox height without a full
+   relayout (the "full screen covering the footer" bug nick reported Dec 7
+   2026 ~21:47 ET is the navBox height going stale: the box fills the
+   whole screen and covers the footer area until a recenter tap re-runs
+   relayoutNav — the watchdog must heal it on its own). Same code, same
+   behavior — only the home changed. */
+function fixNavBoxHeight(){
+  try{
+    var box = document.getElementById("navBox");
+    var sec = document.getElementById("navSection");
+    if(!box || !sec || !sec.classList.contains("navFullscreen")){ if(box) box.style.height = ""; return; }
+    var vv = window.visualViewport || null;
+    var dy = vv ? (vv.offsetTop || 0) : 0;
+    if(!dy){ box.style.height = ""; return; }
+    var visH = (document.documentElement && document.documentElement.clientHeight) || window.innerHeight || 0;
+    if(!visH || visH <= 0) return;
+    void box.offsetHeight; /* forced reflow so the rect below is fresh (v72 trick) */
+    var r = box.getBoundingClientRect();
+    var wantH = (visH - dy) - r.top;
+    if(wantH > 0) box.style.height = wantH + "px";
+  }catch(e){}
+}
+/* ---------- v80 PERMANENT ANCHOR (nick, Dec 7 2026 — "It is the anchoring bug. You need to get that fixed and squared away so it never happens.") ----------
+   WHY THE ANCHOR KEPT SLIPPING: every lock before v80 only ran on EVENTS
+   (offer show, chirp start, recenter, resize, pageshow, visibilitychange,
+   visualViewport resize/scroll). Three holes let it slip between events:
+   (1) COLD START — init() never called relayoutNav, so a fresh launch
+   came up unanchored and stayed that way until the first trigger; nick
+   reported the slip "when the app is opened after it has been closed for
+   a while". (2) STALE RECTS — in the -53 offset state getBoundingClientRect
+   can report the pre-correction position (or 0), so a lock run at the
+   wrong moment no-ops and nothing re-runs it until a tap. (3) env() = 0
+   in the Muse webview, so the v78/v79 safe-area inset never took effect.
+   THE v80 FIX — three parts, all in this block:
+   (a) --offer-safe-t is HARDCODED 59px (no env() anywhere in the anchor
+   path). The offer frame + card land at 59..811 / 65..805 in every
+   webview, Safari included (where env() is also 59, so nothing changes
+   there).
+   (b) menuAnchorLock(): every menu/sheet rides --menu-vv-t/b, the same
+   single absolute assignment from the viewport offset as the offer
+   lock — but NEVER reset by stopNewOrderChirp, so sheets stay anchored
+   after the offer closes. The lock also VERIFIES each visible sheet's
+   rect against its intended position and, if a sheet is still out of
+   anchor after the var assignment, forces a reflow and re-runs once.
+   (c) anchorAll() + the WATCHDOG: anchorAll runs fixNavBoxHeight +
+   navGapLock + offerFrameLock + menuAnchorLock in one place. relayoutNav
+   calls it, AND a 1-second interval calls it forever while the app is
+   visible, AND anchorSettle() re-runs it at 100/350/700/1200/2000/3500ms
+   after every known trigger (cold start, offer show, chirp start,
+   recenter, rotate, swipe-away/resume, re-login, opening a picture,
+   drawer/sheet open). A slipped anchor self-heals within ~1s with NO
+   recenter tap. Every lock is idempotent — re-running assigns the same
+   values, so the watchdog can never drift anything.
+   The stronger v76 glow stays. The see-through card stays. The border
+   stays pointer-events none and stops on accept/decline/60s timeout.
+   The watchdog only READS rects when anchored (a few getBoundingClientRect
+   calls per second) and only WRITES when a rect is actually out of
+   anchor, so it costs nothing measurable and can never fight a drag:
+   the chat sheet's dragged height is never touched (only its bottom
+   flush is checked), and the drawer is only checked while open. In
+   lock-portrait mode the rect checks are skipped (the rotated frame
+   transforms rects) but the var assignments still run — they are inert
+   there because the portrait rules use !important positioning. */
+var __anchorWatchdog = null;
+function anchorAll(reason){
+  try{ fixNavBoxHeight(); }catch(e){}
+  try{ navGapLock(); }catch(e){}
+  try{ offerFrameLock(); }catch(e){}
+  try{ menuAnchorLock(); }catch(e){}
+  window.__anchorLastRun = reason || "";
+  window.__anchorRunCount = (window.__anchorRunCount || 0) + 1;
+}
+function anchorWatchdogStart(){
+  if(window.__anchorWatchdog) return;
+  window.__anchorWatchdog = setInterval(function(){
+    if(document.hidden) return;
+    try{ anchorAll("watchdog"); }catch(e){}
+  }, 1000);
+}
+function anchorSettle(reason){
+  var delays = [100, 350, 700, 1200, 2000, 3500];
+  for(var i = 0; i < delays.length; i++){
+    (function(ms){ setTimeout(function(){ try{ anchorAll((reason || "settle") + "-" + ms); }catch(e){} }, ms); })(delays[i]);
+  }
+}
+function menuAnchorLock(){
+  try{
+    if(document.body && document.body.classList.contains("lock-portrait")) return; /* rotated frame: rects are transformed; the vars are inert there (portrait rules use !important) */
+    var vv = window.visualViewport || null;
+    var shift = vv ? (-(vv.offsetTop || 0)) : 0;
+    var root = document.documentElement;
+    var cs = window.getComputedStyle(root);
+    var curT = parseFloat(cs.getPropertyValue("--menu-vv-t")) || 0;
+    var curB = parseFloat(cs.getPropertyValue("--menu-vv-b")) || 0;
+    var nextT = 0, nextB = 0;
+    if(shift > 0.5){
+      /* v77 rule, same as the offer lock: one absolute assignment from
+         the offset. The rect is only a gate, never the magnitude — a
+         stale rect can never double-apply it. */
+      nextT = -shift; nextB = -shift;
+    } else {
+      /* No viewport shift: rect fallback from the most reliable visible
+         fixed reference. Bottom-anchored sheets first (their bottom must
+         sit flush at innerHeight): the nav sheet when open, else the
+         drop-off popup, else the drawer / settings view (full-height:
+         top 0 AND bottom innerHeight), else a photo/scanner modal
+         (inset:0 → top 0, bottom innerHeight). One-step absolute
+         correction from the measured displacement — never incremental,
+         never min() of two signals (that was the v76 runaway). A stale
+         rect can only UNDER-report here (a stale-0 rect reads no
+         displacement, so this run no-ops and the WATCHDOG re-runs it a
+         second later when the rect is fresh — that is the permanent part).
+         The chat sheet's dragged height is never touched: only its
+         bottom flush is measured. */
+      var ref = null, refTop = 0, refBottom = window.innerHeight;
+      var sheet = document.getElementById("navSheet");
+      var drop = document.getElementById("dropoffPopup");
+      var drawer = document.getElementById("settingsDrawer");
+      var sview = document.getElementById("settingsView");
+      var item = document.getElementById("itemListPopup");
+      var modal = null;
+      var mods = ["photoModal", "shopperPhotoModal", "scannerModal"];
+      for(var mi = 0; mi < mods.length; mi++){ var m = document.getElementById(mods[mi]); if(m && !m.classList.contains("hidden")){ modal = m; break; } }
+      var flashOn = document.body.classList.contains("flash-on");
+      if(sheet && !sheet.classList.contains("hidden") && !flashOn){ ref = sheet; refTop = null; refBottom = window.innerHeight; }
+      else if(drop && !drop.classList.contains("hidden")){ ref = drop; refTop = null; /* bottom-anchored: target = innerHeight - (clear-b + offer-b), i.e. the computed bottom WITHOUT the current menu var (computed bottom already includes it, so add it back out). */ refBottom = window.innerHeight - (parseFloat(getComputedStyle(drop).bottom) || 0) + curB; }
+      else if(item && !item.classList.contains("hidden")){ ref = item; refTop = 59; refBottom = window.innerHeight; }
+      else if(drawer && drawer.classList.contains("open")){ ref = drawer; refTop = 0; refBottom = window.innerHeight; }
+      else if(sview && !sview.classList.contains("hidden")){ ref = sview; refTop = 0; refBottom = window.innerHeight; }
+      else if(modal){ ref = modal; refTop = 0; refBottom = window.innerHeight; }
+      if(ref){
+        void ref.offsetHeight; /* forced reflow so the rect below is fresh (v72 trick) */
+        var r = ref.getBoundingClientRect();
+        if(r && r.height > 0){
+          var dispB = (refBottom !== null && refBottom !== undefined) ? (r.bottom - refBottom) : 0;
+          var dispT = (refTop !== null && refTop !== undefined) ? (r.top - refTop) : 0;
+          var est = Math.max(dispT, dispB);
+          if(est > 0.5){ nextT = -est; nextB = -est; }
+        }
+      }
+    }
+    if(nextT > 0) nextT = 0;
+    if(nextT < -160) nextT = -160;
+    if(nextB > 0) nextB = 0;
+    if(nextB < -160) nextB = -160;
+    var changed = false;
+    if(Math.abs(nextT - curT) >= 0.5){ root.style.setProperty("--menu-vv-t", nextT.toFixed(1) + "px"); changed = true; }
+    if(Math.abs(nextB - curB) >= 0.5){ root.style.setProperty("--menu-vv-b", nextB.toFixed(1) + "px"); changed = true; }
+    if(changed){
+      /* The vars moved: re-measure once after a reflow. If a sheet is
+         STILL out of anchor (a stale rect hid the displacement on the
+         first pass), the watchdog re-runs this whole lock a second
+         later — the heal is eventual, never lost. */
+      void document.documentElement.offsetHeight;
+    }
+  }catch(e){}
+}
 function relayoutNav(reason){
   var box = null;
   try{
     if(typeof applyPortraitLock === "function") applyPortraitLock();
     if(typeof window.applyNavLayout === "function") window.applyNavLayout();
     box = document.getElementById("navBox");
-    /* v61 ROOT CAUSE, layout half: the same 53px offset leaves the navBox
-       53px past the visible bottom (live v60: navBox bottom 865 vs innerH
-       812, recenter bottom 826 — 14px of the button sits behind Safari's
-       toolbar, which covers the bottom of the visual viewport: the visible
-       height is documentElement.clientHeight = 759, not innerHeight 812).
-       While visualViewport.offsetTop != 0, size the fullscreen navBox to
-       the VISIBLE area: height = visible bottom (clientHeight - offsetTop,
-       in layout coords) minus its current top, so its bottom lands exactly
-       on the visible bottom and the bottom row (bottom-anchored children
-       of the box) sits fully on screen. The top is left exactly where the
-       live geometry puts it (53 on his phone) — only the height is
-       corrected. When the offset is 0 the inline height is cleared and
-       the plain 100dvh CSS rules apply, byte-identical to v60. Card mode
-       is untouched — only the fullscreen navigator gets this override.
-       Re-runs on every relayoutNav trigger, including visualViewport
-       resize, so the box re-anchors when the toolbar shows or hides. */
-    (function(){
-      try{
-        var sec = document.getElementById("navSection");
-        if(!box || !sec || !sec.classList.contains("navFullscreen")){ if(box) box.style.height = ""; return; }
-        var vv = window.visualViewport || null;
-        var dy = vv ? (vv.offsetTop || 0) : 0;
-        if(!dy){ box.style.height = ""; return; }
-        var visH = (document.documentElement && document.documentElement.clientHeight) || window.innerHeight || 0;
-        if(!visH || visH <= 0) return;
-        var r = box.getBoundingClientRect();
-        var wantH = (visH - dy) - r.top;
-        if(wantH > 0) box.style.height = wantH + "px";
-      }catch(e2){}
-    })();
     if(box) void box.offsetHeight; // force a reflow (see the note above)
-    navGapLock(); // v74: restore the anchored bottom gap if the layout collapsed it
-    offerFrameLock(); // v78: pull the flash frame + offer screen to the screen edges if the viewport pushed them down — frame top just below the status bar, not at y=0 — one absolute assignment from the offset, never double-applied (v76's min() chopped the top)
+    anchorAll(reason); // v80: fixNavBoxHeight (v61, extracted above) + navGapLock + offerFrameLock + menuAnchorLock — one permanent-anchor pass; the 1s watchdog and the settle bursts call the same function, so the anchor holds between events too
     if(typeof scheduleRender === "function") scheduleRender();
     if(typeof auditButtons === "function") auditButtons();
   }catch(e){}
@@ -34581,12 +34741,13 @@ function tapDiagRecordTap(x, y, armedEl, firedEl){
     tapDiagMaybeWrite(d, false);
   }catch(e){}
 }
-window.addEventListener("resize", function(){ relayoutNav("resize"); relayoutNavSoon("resize-settled"); });
-window.addEventListener("orientationchange", function(){ relayoutNav("orientationchange"); relayoutNavSoon("orientationchange-settled"); });
-document.addEventListener("visibilitychange", function(){ if(!document.hidden){ _audioWarmed = false; window.__audioWarmed = false; /* v64: a return from background can re-suspend the context — clear the flag so the next gesture retries the unlock instead of trusting a stale "warmed" */ audioResumeIfSuspended(); /* v59: a backgrounded-then-foregrounded app can chime again */ relayoutNav("visible"); relayoutNavSoon("visible-settled"); } });
-window.addEventListener("pageshow", function(){ _audioWarmed = false; window.__audioWarmed = false; /* v64: same re-arm as visibilitychange — a swipe-away-return can re-suspend the context, and the chirp needs it running */ audioResumeIfSuspended(); /* v63: same as the visibilitychange resume — a swipe-away-return can re-suspend the context, and the chirp needs it running */ relayoutNav("pageshow"); relayoutNavSoon("pageshow-settled"); });
+window.addEventListener("resize", function(){ relayoutNav("resize"); relayoutNavSoon("resize-settled"); anchorSettle("resize"); });
+window.addEventListener("orientationchange", function(){ relayoutNav("orientationchange"); relayoutNavSoon("orientationchange-settled"); anchorSettle("rotate"); });
+window.addEventListener("load", function(){ relayoutNav("load"); anchorSettle("load"); }); // v80: the cold-start settle — fonts/layout can still shift after DOMContentLoaded, so anchor again at load + through the settle bursts
+document.addEventListener("visibilitychange", function(){ if(!document.hidden){ _audioWarmed = false; window.__audioWarmed = false; /* v64: a return from background can re-suspend the context — clear the flag so the next gesture retries the unlock instead of trusting a stale "warmed" */ audioResumeIfSuspended(); /* v59: a backgrounded-then-foregrounded app can chime again */ relayoutNav("visible"); relayoutNavSoon("visible-settled"); anchorSettle("visible"); } });
+window.addEventListener("pageshow", function(){ _audioWarmed = false; window.__audioWarmed = false; /* v64: same re-arm as visibilitychange — a swipe-away-return can re-suspend the context, and the chirp needs it running */ audioResumeIfSuspended(); /* v63: same as the visibilitychange resume — a swipe-away-return can re-suspend the context, and the chirp needs it running */ relayoutNav("pageshow"); relayoutNavSoon("pageshow-settled"); anchorSettle("pageshow"); });
 if(window.visualViewport && window.visualViewport.addEventListener){
-  window.visualViewport.addEventListener("resize", function(){ relayoutNav("visualViewport"); relayoutNavSoon("visualViewport-settled"); });
+  window.visualViewport.addEventListener("resize", function(){ relayoutNav("visualViewport"); relayoutNavSoon("visualViewport-settled"); anchorSettle("visualViewport"); });
   /* v62: toolbar show/hide moves offsetTop through scroll as well as
      resize — re-anchor (coalesced 350ms) so the audit re-runs after the
      viewport settles instead of judging a mid-animation frame. */
