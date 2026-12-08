@@ -1081,7 +1081,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v84 · Dec 8, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v85 · Dec 8, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1128,7 +1128,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v84</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v85</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1188,7 +1188,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v84 · Dec 8, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v85 · Dec 8, 2026</p>
           </div>
         </div>
       </div>
@@ -1290,7 +1290,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v84 =================
+/* ================= Carolina Dasher Driver Portal — browser build v85 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -1625,14 +1625,16 @@ function ffSealBag(){
 function ffGoToDelivery(){
   var o = shopperOrder(); if(!o || !ffPickupComplete(o)) return;
   var id = o.orderId || o._id;
-  /* Same transition as the grocery "I've paid" button: the delivery leg
-     runs off deliveryStep "paid" (v67 note) — drop-off popup, delivery
-     view, drop-off photo, Complete all follow from here unchanged. */
-  updateOrder(id, { deliveryStep: "paid", shoppingStatus: "paid" }).catch(function(){});
+  /* v85: this Next-step click is the navigate-to-customer action, so it
+     also stamps deliveryNavStartedAt — the auto drop-off popup arms
+     only from here (or grocery Go to delivery / test skip), never from
+     "paid" alone. */
+  markDeliveryNavStarted(id, { deliveryStep: "paid", shoppingStatus: "paid" });
   show($("arrivedBtn"), false); show($("paidBtn"), false);
   $("navStatus").textContent = "Paid — on the way to the customer.";
   speak("Paid, on the way to the customer");
   closeNavSheet();
+  if(typeof checkDropoffPopup === "function") checkDropoffPopup();
 }
 var FF_SUBCAT_FIELD = { mcdonalds: "mcdCat", wendys: "wenCat", tacobell: "tacCat", wafflehouse: "wafSec" };
 var CUSTOM_TOGGLES = ["ketchup", "mayonnaise", "mustard", "pickles", "onions", "tomatoes", "lettuce", "cheese"];
@@ -23670,7 +23672,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v84 · Dec 8, 2026";
+var BUILD_VERSION = "browser v85 · Dec 8, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -27027,7 +27029,10 @@ function testSkipToDrop(){
   var o = state.orders[id]; if(!o || !testSkipAllowed(o)) return;
   /* Same entry as the manual "Drop-off photo & complete" (v67) — the
      photo → Complete sequence. Manual open: never sets the
-     once-per-order flag, so the auto popup can still fire later. */
+     once-per-order flag, so the auto popup can still fire later.
+     v85: the skip counts as the navigate-to-customer click, so it
+     stamps deliveryNavStartedAt like Go to delivery does. */
+  markDeliveryNavStarted(id);
   showDropoffPopup(id, true);
 }
 /* ---------- v67: auto drop-off photo popup (nick, Dec 7 2026) ----------
@@ -27045,6 +27050,14 @@ function testSkipToDrop(){
    gating on "on_the_way" alone would never fire. "paid" and "on_the_way"
    are the same leg everywhere else in this file (restoreNavStep, the
    Delivery row, the shopper delivery view), and this check follows them.
+   v85 GATE (nick, Dec 8 2026): "paid" alone no longer arms this popup.
+   Arrived flips nav to leg 2 while shopping and checkout's "I've paid"
+   writes "paid" mid-steps, so testing at his own address fired the
+   popup over checkout step 4. It now also requires
+   o.deliveryNavStartedAt, stamped only by the navigate-to-customer
+   click — grocery "Go to delivery", fast-food "Next step — Go to
+   delivery", or test-mode skip-to-drop-off — and persisted on the
+   order so a reload after that click stays armed.
    Anchor: nav.dest on leg 2 — the drop-off pin (geocoded house, or the
    locked override pin he placed last time), so a pin correction moves
    the popup with it. Noisy fixes (accuracy worse than ~30 m) are
@@ -27061,6 +27074,18 @@ function dropoffPopupMarkFired(orderId){
 function dropoffOnDeliveryLeg(o){
   if(!o) return false;
   return o.deliveryStep === "paid" || o.deliveryStep === "on_the_way";
+}
+/* v85: stamp the navigate-to-customer click on the order (optimistic
+   local copy + targeted write). extraPatch rides in the same write
+   (fast-food Next step also writes the paid transition). */
+function markDeliveryNavStarted(id, extraPatch){
+  if(!id) return null;
+  var ts = Date.now();
+  var o = state.orders[id];
+  if(o) o.deliveryNavStartedAt = ts;
+  var patch = Object.assign({}, extraPatch || {}, { deliveryNavStartedAt: ts });
+  updateOrder(id, patch).catch(function(){});
+  return ts;
 }
 function dropoffSummaryHtml(o){
   var t = itemTotals(o);
@@ -27110,6 +27135,7 @@ function checkDropoffPopup(){
   if(dropoffPopupOrderId === orderId) return; // already showing/armed for this order
   var o = state.orders[orderId]; if(!o || o.status !== "accepted") return;
   if(!dropoffOnDeliveryLeg(o)) return; // delivery leg only — never while shopping, never idle
+  if(!o.deliveryNavStartedAt) return; // v85: wait for the Go to delivery click — paid/done/leg 2/50 ft alone never fire it
   if(nav.gps.accuracy != null && nav.gps.accuracy > DROPOFF_GPS_MAX_ACCURACY_M) return; // noisy fix — cannot fire early
   if(distM(nav.gps, nav.dest) > DROPOFF_GATE_M) return; // real 50 ft — test orders included
   showDropoffPopup(orderId, false);
@@ -28040,7 +28066,14 @@ function wireSheet(kind, body){
     var kp = body.querySelector("#shopCoKeepBtn");
     if(kp) kp.onclick = function(){ shopperSetStep(cid, "done"); }; /* v72: "Mark the bags" is gone — Continue on the receipt step goes straight to delivery-ready */
     var dv = body.querySelector("#shopCoDeliveryBtn");
-    if(dv) dv.onclick = function(){ openShopperDelivery(cid); };
+    if(dv) dv.onclick = function(){
+      /* v85: Go to delivery is the navigate-to-customer click — stamp it
+         on the order so the auto drop-off popup arms only now, and a
+         reload after this click stays armed. */
+      markDeliveryNavStarted(cid);
+      openShopperDelivery(cid);
+      checkDropoffPopup();
+    };
   }
   if(kind === "shopper-delivery"){
     var mb = body.querySelector("#shopDelMsgBtn");
