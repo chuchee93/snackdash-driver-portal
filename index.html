@@ -1123,7 +1123,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v97 · Dec 8, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v98 · Dec 8, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1188,7 +1188,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v97</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v98</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1250,7 +1250,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v97 · Dec 8, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v98 · Dec 8, 2026</p>
           </div>
         </div>
       </div>
@@ -1352,7 +1352,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v97 =================
+/* ================= Carolina Dasher Driver Portal — browser build v98 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -24338,7 +24338,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v97 · Dec 8, 2026";
+var BUILD_VERSION = "browser v98 · Dec 8, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -25638,6 +25638,13 @@ function isTestOrder(o){
 function completeOrder(id, opts){
   opts = opts || {};
   var o = state.orders[id] || {};
+  /* v98: restricted items require a passing ID scan before Complete */
+  var _restr = restrictedCategoryForOrder(o);
+  if(_restr && !(o.idCheck && o.idCheck.pass && +o.idCheck.requiredAge >= _restr.requiredAge)){
+    alert("This order has " + _restr.requiredAge + "+ items (" + _restr.category + "). Scan the customer's ID first — it must pass before you can complete.");
+    openIdScanner(id);
+    return;
+  }
   // An auto-complete may run before the state listener has picked up the
   // refund write — trust the refundedItems the caller already wrote.
   if(opts.refundedItems) o = Object.assign({}, o, { refundedItems: opts.refundedItems });
@@ -25674,6 +25681,7 @@ function completeOrder(id, opts){
       custName: "", custPhone: "", custAddr: "", // personal details destroyed at completion (nick, Dec 4 2026): visible during delivery, erased after — tax record keeps money, miles, items, dates, payment receipt only
       driverPaidAt: o.driverPaidAt||null, uid: (o.uid||null),
       deliveryPhotoDataUrl: dataUrl, // tuck-away photo (JPEG data URL); NO Storage URL in this build
+      idCheck: (o.idCheck ? { pass: !!o.idCheck.pass, requiredAge: +o.idCheck.requiredAge || null, category: o.idCheck.category || "", checkedAt: o.idCheck.checkedAt || null } : null), /* v98 pass/fail only, no ID data */
       ffReceiptPhotoDataUrl: (o.ffReceiptPhotoDataUrl || null), // v75: fast-food receipt photo — shows on the customer's order page next to the drop-off photo
       deliveryPhotoUrl: null,
       deliveredAt: (dataUrl && atMs) ? new Date(atMs).toISOString() : null,
@@ -30001,6 +30009,27 @@ function upcItemIds(code){
    THCA 21+. Privacy: payload parsed in memory and discarded — only
    pass/fail + required age + category + timestamp go on the order.
    Never store/transmit ID number, name, address, or DOB. */
+/* Age-restricted classifier (nick rules): medications 18+, alcohol /
+   tobacco / vape / THCA 21+. Name-based, false-positive guarded
+   (root/ginger beer, beer-battered, wine vinegar/sauce/cheese,
+   ranch dip, hemp seed/soap are NOT restricted). */
+function restrictedForItem(it){
+  if(!it) return null;
+  if(it.requiredAge) return { requiredAge: +it.requiredAge, category: it.restrictedCategory || "" };
+  var n = String(it.name || "").toLowerCase();
+  if(/\b(condoms?|pregnancy test|birth control|contraceptive|plan b|morning[- ]after)\b/.test(n)) return { requiredAge: 18, category: "birth-control" };
+  if(/\b(thca|delta[- ]?[89]|cannabis|marijuana)\b/.test(n)) return { requiredAge: 21, category: "thca" };
+  if(/\b(vape|vaping|e-cigarette|juul|vuse|elf bar|nicotine)\b/.test(n)) return { requiredAge: 21, category: "vape" };
+  if(/\b(cigarettes?|cigars?|tobacco|marlboro|newport|pall mall|american spirit|chewing tobacco|nicotine pouch|zyn|grizzly|copenhagen|skoal)\b/.test(n)) return { requiredAge: 21, category: "tobacco" };
+  if(/\b(moscato|cooking wine)\b/.test(n) || /monster the beast unleashed/.test(n) ||
+     (/\bwine\b/.test(n) && !/(vinegar|vinaigrette|marinade|sauce|cheese|salami|lipstick|spread|beets|shrimp|mustard)/.test(n)) ||
+     (/\b(beer|ale|lager|stout|pilsner|ipa)\b/.test(n) && !/(root beer|ginger ale|ginger beer|beer battered|beer brat|non-alcoholic|beer cheese|beer can|beer pork)/.test(n)) ||
+     /\b(vodka|whiskey|bourbon|tequila|liquor|champagne|prosecco|hard seltzer|white claw)\b/.test(n) && !/(sauce|marinade|seasoning|bbq|beans|pecans|deodorant|body wash|soap|candle|shampoo|hot sauce|chicken|potatoes|sausage|salmon|vinaigrette|lotion|frozen meal|cheese|spareribs|soup)/.test(n))
+    return { requiredAge: 21, category: "alcohol" };
+  if(/\b(tylenol|advil|motrin|aleve|ibuprofen|acetaminophen|aspirin|benadryl|zyrtec|claritin|allegra|nyquil|dayquil|mucinex|robitussin|pepto|tums|rolaids|miralax|dulcolax|imodium|prilosec|nexium|neosporin|bengay|voltaren|cortizone|hydrocortisone|monistat|midol|pamprin|excedrin|sudafed|afrin|fluticasone|flonase|nasacort|omeprazole|loratadine|cetirizine|diphenhydramine|melatonin|alka-seltzer|sleep aid|laxative|antacid|pain relief|pain reliever|cold (and|&) flu|cough syrup|allergy relief|antibiotic ointment|acid reducer|heartburn relief|stool softener|hemorrhoid|antifungal|wart remover|eye drops|ear drops|nasal spray|sore throat lozenges|decongestant inhaler|miconazole|clotrimazole|lidocaine)\b/.test(n))
+    return { requiredAge: 18, category: "medications" };
+  return null;
+}
 var AGE_RULES = { medication: 18, medications: 18, medicine: 18, alcohol: 21, tobacco: 21, vape: 21, vaping: 21, thca: 21 };
 function requiredAgeForCategory(cat){
   var c = String(cat || "").toLowerCase();
@@ -30010,10 +30039,8 @@ function requiredAgeForCategory(cat){
 function restrictedCategoryForOrder(o){
   var best = null;
   ((o && o.items) || []).forEach(function(it){
-    var hay = [it.cat, it.category, it.sub, it.name].join(" ").toLowerCase();
-    for(var k in AGE_RULES){
-      if(hay.indexOf(k) !== -1 && (!best || AGE_RULES[k] > best.requiredAge)) best = { category: k, requiredAge: AGE_RULES[k] };
-    }
+    var r = restrictedForItem(it);
+    if(r && (!best || r.requiredAge > best.requiredAge)) best = r;
   });
   return best;
 }
