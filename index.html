@@ -216,7 +216,6 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
   --nav-dir-right:96px;
   --nav-sheet-right:64px;
   --nav-bar-right:68px;
-  --nav-update-top:50%;   /* v70 (nick, Dec 7 2026): the update pill moved from the top to vertical centre — 50% + translate(-50%,-50%) on #updatePill */
   --nav-speed-top-fs:33px;
   --nav-miles-top-fs:151px;
   --nav-chat-top-fs:95px;
@@ -776,7 +775,6 @@ body.flash-on #navSheet{top:calc(6px + var(--offer-vv-t,0px) + var(--offer-safe-
    same red border, same tap behaviour. Layer unchanged (Z_NAV_BUTTONS):
    it floats above the map and below toasts/menus, and it is a <button>,
    so the tap guard treats it like any other main-screen button. */
-#updatePill{position:absolute;top:var(--nav-update-top);left:50%;transform:translate(-50%,-50%);z-index:var(--z-nav-buttons);background:#01193D;color:#fff;border:1px solid #DE0202;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.45)}
 .lookingTxt{font-size:17px;font-weight:600;letter-spacing:.01em}
 .lookingDots{display:flex;align-items:center;margin-left:14px}
 .lookingDots span{width:8px;height:8px;border-radius:50%;background:#FF4146;margin-left:7px;animation:lookingDot .66s ease-in-out infinite}
@@ -1051,7 +1049,6 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
         <button id="earningsPill" type="button" title="This week&#39;s earnings"><span id="earningsPillAmt">$0.00</span><span id="earningsPillSub">This week</span></button>
         <button id="goOnlineBtn" type="button">GO ONLINE</button>
         <div id="lookingPill" class="hidden" aria-live="polite"><span class="lookingTxt">Looking for offers</span><span class="lookingDots"><span></span><span></span><span></span></span></div>
-        <button id="updatePill" type="button" class="hidden" title="Reload to the newest driver build">New driver update ready — tap to reload</button>
         <button id="recenterBtn" type="button" title="Recenter" data-mode="centered"><svg class="locSvg" viewBox="0 0 24 24" aria-hidden="true"><path class="locArrow" d="M12 2 L18 16.5 L12 13 L6 16.5 Z"/><line class="locStem" x1="12" y1="14.5" x2="12" y2="21.5"/></svg></button>
         <button id="safetyQuickBtn" type="button" title="Safety"><span class="shieldGlyph">&#x1f6e1;</span></button>
         <button id="compassMapBtn" type="button" title="Compass — tap to reset north"><span class="cDial" id="compassMapDial"><span class="cTick" style="--a:0deg"></span><span class="cTick" style="--a:30deg"></span><span class="cTick" style="--a:60deg"></span><span class="cTick" style="--a:90deg"></span><span class="cTick" style="--a:120deg"></span><span class="cTick" style="--a:150deg"></span><span class="cTick" style="--a:180deg"></span><span class="cTick" style="--a:210deg"></span><span class="cTick" style="--a:240deg"></span><span class="cTick" style="--a:270deg"></span><span class="cTick" style="--a:300deg"></span><span class="cTick" style="--a:330deg"></span><span class="cNorth"></span></span><span class="cCardinal" id="compassCardinal">N</span></button>
@@ -1156,7 +1153,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.09 · Dec 8, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.10 · Dec 8, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1221,7 +1218,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.09</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.10</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1283,7 +1280,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.09 · Dec 8, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.10 · Dec 8, 2026</p>
           </div>
         </div>
       </div>
@@ -1385,7 +1382,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.09 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.10 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -24370,7 +24367,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.09 · Dec 8, 2026";
+var BUILD_VERSION = "browser v1.10 · Dec 8, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -28902,7 +28899,7 @@ function addSwipeUp(el, fn){
   }
   if(eb) addSwipeUp(eb, function(){ openNavSheet("route"); });
   var sheet = $("navSheet"); if(sheet) sheet.addEventListener("pointerdown", function(e){ e.stopPropagation(); });
-  ["hamburgerBtn", "earningsPill", "goOnlineBtn", "recenterBtn", "safetyQuickBtn", "updatePill", "quickChatBtn", "navButtons"].forEach(function(id){ var el = $(id); if(el) el.addEventListener("pointerdown", function(e){ e.stopPropagation(); }); });
+  ["hamburgerBtn", "earningsPill", "goOnlineBtn", "recenterBtn", "safetyQuickBtn", "quickChatBtn", "navButtons"].forEach(function(id){ var el = $(id); if(el) el.addEventListener("pointerdown", function(e){ e.stopPropagation(); }); });
   var rop = $("routeOptions"); if(rop) rop.addEventListener("pointerdown", function(e){ e.stopPropagation(); });
   var scrim = $("navScrim"); if(scrim) scrim.addEventListener("click", function(){ closeNavSheet(); });
   nav.incidents = loadLocalIncidents();
@@ -35308,7 +35305,7 @@ function init(){
      same element, so the action fires exactly once. */
   (function(){
     var portal = $("portal"); if(!portal) return;
-    var MAIN_IDS = ["hamburgerBtn", "earningsPill", "goOnlineBtn", "recenterBtn", "safetyQuickBtn", "compassMapBtn", "updatePill", "quickChatBtn"];
+    var MAIN_IDS = ["hamburgerBtn", "earningsPill", "goOnlineBtn", "recenterBtn", "safetyQuickBtn", "compassMapBtn", "quickChatBtn"];
     var lastTap = null; // {key, t, x, y} — the element the dispatch just fired, so the browser's own duplicate click for it can be swallowed
     var pendingTap = null; // {el, x, y, t} — v57: a pointerdown only ARMS a tap; it fires on pointerup if the finger barely moved, never on a scroll drag
     var DRAG_TOL = 8; // px — a pointer that moved this far is a drag, not a tap
@@ -35568,8 +35565,6 @@ function init(){
   var ep = $("earningsPill"); if(ep) ep.onclick = function(){ openSettings("earnings"); };
   var rb2 = $("recenterBtn"); if(rb2) rb2.onclick = function(){ doRecenter(); };
   var sq = $("safetyQuickBtn"); if(sq) sq.onclick = function(){ openSettings("safety"); };
-  /* v41: the stale-build guard pill reloads to the newest build when tapped. */
-  var up = $("updatePill"); if(up) up.onclick = function(){ location.reload(); };
   var ehb = $("earnHeadBtn"); if(ehb) ehb.onclick = function(){
     var b = $("earnBody"); if(!b) return;
     var open = b.classList.contains("hidden");
@@ -35766,10 +35761,11 @@ function init(){
      cached copy of this page long after a newer build is live — and on the
      old copy the buttons can look dead (v38's empty-settings bug did exactly
      that). So: compare the build this phone is running against the build the
-     server is serving now. If the server is newer, show one small pill —
-     tap it and the page reloads to the new build. Silent when offline or
-     when the fetch is blocked; at most one check per 10 minutes. */
-  setTimeout(checkForNewBuild, 30000);
+     server is serving now. If the server is newer, reload silently to it when safe
+     (no button — nick, Dec 8 2026). Silent when offline or blocked. */
+  setTimeout(checkForNewBuild, 8000);
+  setInterval(checkForNewBuild, 300000); // re-check every 5 minutes while open
+  setInterval(maybeAutoUpdate, 15000); // apply a deferred update as soon as it is safe
   setTimeout(auditButtons, 2000);
   /* v62: cold-load settle re-checks — the toolbar/visual viewport is still
      moving at 2s on a fresh start, so audit again once it has settled.
@@ -35780,36 +35776,73 @@ function init(){
   setTimeout(auditButtons, 5000);
   document.addEventListener("visibilitychange", function(){ if(!document.hidden){ checkForNewBuild(); auditButtons(); } });
 }
-/* v41: stale-build guard — see the scheduling note by menuApiPoll. */
+/* Auto-update (nick, Dec 8 2026): NO update button/pill anymore —
+   the portal updates itself. Fetch this page fresh (cache-busting query +
+   no-store; Range keeps it to the head of the file where the build stamp
+   lives, full body if the server ignores Range), compare the served build
+   to the running build, and if newer reload silently with a cache-bust
+   param — but only when safe: no pending/queued/accepted order, no offer
+   on screen, not navigating. While unsafe the update is held pending and
+   applied automatically once safe (15s tick). A sessionStorage guard stops
+   reload loops if the fresh copy still reports the old build. Silent when
+   offline or blocked. */
 var _buildCheckAt = 0;
+var _pendingBuild = 0;
+function buildNumOf(m){ if(!m) return 0; return m[2] ? (+m[1] * 100 + (+m[2])) : parseInt(m[1], 10); }
+function autoUpdateSafe(){
+  try{
+    if(typeof stateLoaded !== "undefined" && !stateLoaded) return false; // orders unknown yet — never guess
+    if(typeof nav !== "undefined" && nav && (nav.active || nav.homeActive)) return false;
+    if(typeof _newOrderCurrent !== "undefined" && _newOrderCurrent) return false;
+    var list = (typeof orderList === "function") ? orderList() : [];
+    for(var i = 0; i < list.length; i++){
+      var s = list[i] && list[i].status;
+      if(s === "pending" || s === "queued" || s === "accepted") return false;
+    }
+    return true;
+  }catch(e){ return false; }
+}
+function autoReloadToBuild(served){
+  try{
+    var key = "snackdash-driver-autoupdate", prev = null;
+    try{ prev = JSON.parse(sessionStorage.getItem(key) || "null"); }catch(e){}
+    if(prev && prev.v === served && (Date.now() - (prev.at || 0)) < 600000) return false; // loop guard
+    try{ sessionStorage.setItem(key, JSON.stringify({ v: served, at: Date.now() })); }catch(e){}
+    var u = new URL(location.href);
+    u.searchParams.set("_cb", String(Date.now()));
+    u.searchParams.set("_upd", String(served));
+    var go = window.__autoUpdateNavigate || function(url){ location.replace(url); };
+    go(u.toString());
+    return true;
+  }catch(e){ return false; }
+}
+function maybeAutoUpdate(){
+  if(_pendingBuild && autoUpdateSafe()) autoReloadToBuild(_pendingBuild);
+}
 function checkForNewBuild(){
   try{
     var now = Date.now();
-    if(now - _buildCheckAt < 600000) return; // at most once per 10 minutes
+    if(now - _buildCheckAt < 60000) return; // at most once a minute
     _buildCheckAt = now;
-    var _rm = (typeof BUILD_VERSION !== "undefined" ? BUILD_VERSION : "").match(/v(\d+)(?:\.(\d+))?/); var running = _rm ? (+_rm[1] * 100 + (+(_rm[2] || 0))) % 10000 : 0; if(_rm && !_rm[2]) running = +_rm[1]; /* v1.00 rollover: v99=99, v1.00=100 */
+    var running = buildNumOf((typeof BUILD_VERSION !== "undefined" ? BUILD_VERSION : "").match(/v(\d+)(?:\.(\d+))?/));
     if(!running) return;
     var ctl = null, to = null;
     try{ ctl = new AbortController(); to = setTimeout(function(){ try{ ctl.abort(); }catch(e){} }, 15000); }catch(e){}
-    var url = location.href.split("#")[0].split("?")[0];
-    var opts = { cache: "no-store" };
+    var url = location.href.split("#")[0].split("?")[0] + "?_cb=" + now;
+    var opts = { cache: "no-store", headers: { "Range": "bytes=0-524287" } };
     if(ctl) opts.signal = ctl.signal;
     fetch(url, opts).then(function(r){
       if(to) clearTimeout(to);
-      if(!r || !r.ok) return null;
+      if(!r || !(r.ok || r.status === 206)) return null;
       return r.text();
     }).then(function(txt){
       if(!txt) return;
-      var m = txt.match(/browser build v(\d+)(?:\.(\d+))?/);
-      if(!m) return;
-      var served = m[2] ? (+m[1] * 100 + (+m[2])) : parseInt(m[1], 10);
-      if(served > running){
-        var p = $("updatePill");
-        if(p){ p.textContent = "New driver update " + (served >= 100 ? ("v" + Math.floor(served / 100) + "." + String(served % 100).padStart(2, "0")) : ("v" + served)) + " ready — tap to reload"; show(p, true); }
-      }
+      var served = buildNumOf(txt.match(/browser build v(\d+)(?:\.(\d+))?/));
+      if(served > running){ _pendingBuild = served; maybeAutoUpdate(); }
     }).catch(function(){ /* offline or blocked: stay silent, keep working */ });
   }catch(e){}
 }
+window.__autoUpdate = { check: checkForNewBuild, safe: autoUpdateSafe, pending: function(){ return _pendingBuild; }, setPending: function(v){ _pendingBuild = v; }, maybe: maybeAutoUpdate, reload: autoReloadToBuild };
 function applyShareToggle(){
   /* Emergency location-sharing switch (nick, Dec 2 2026). Unmistakable state:
      sharing = yellow button, "Sharing location"; stopped = RED button,
@@ -35857,7 +35890,6 @@ window.NAV_LAYOUT = {
     quickChatBtn:   {slot:"top-right",      anchor:"top var(--nav-safe-t)+95px fullscreen / 72px card; right 10px"},
     milesBadge:     {slot:"top-right",      anchor:"top var(--nav-safe-t)+151px fullscreen / 128px card; right 10px"},
     dirBanner:      {slot:"top-left",       anchor:"top var(--nav-safe-t)+12px fullscreen / 10px card; left 64px; right 96px"},
-    updatePill:     {slot:"center",        anchor:"top 50%; centred vertically + horizontally (translate -50%,-50%); v70 moved from top 64px"},
     streetBubbles:  {slot:"map",            anchor:"positioned by JS at each upcoming street, tail to road; layer Z_PILL"},
     pinMenu:        {slot:"map",            anchor:"positioned by JS at the pin; layer Z_NAV_BUTTONS"},
     lookingPill:    {slot:"bottom-center",  anchor:"bottom calc(var(--nav-clear-b) + 10px + var(--nav-vv-b,0px)); centred — v74: locked to the 6:07 PM screenshot (gap 40px at clear-b 30)"},
