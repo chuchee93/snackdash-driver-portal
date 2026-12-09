@@ -6,7 +6,7 @@
   {
    "id": "mcd-big-mac",
    "cat": "mcdonalds",
-   "name": "Big Mac®",
+   "name": "Big Mac\u00ae",
    "size": "standard",
    "price": 5.69,
    "store": "fastfood",
@@ -29,7 +29,7 @@
   {
    "id": "mcd-big-mac-meal",
    "cat": "mcdonalds",
-   "name": "Big Mac® Meal",
+   "name": "Big Mac\u00ae Meal",
    "size": "medium fries + medium drink",
    "price": 9.19,
    "store": "fastfood",
@@ -43,7 +43,7 @@
   {
    "id": "mcd-quarter-pounder",
    "cat": "mcdonalds",
-   "name": "Quarter Pounder® with Cheese",
+   "name": "Quarter Pounder\u00ae with Cheese",
    "size": "standard",
    "price": 5.29,
    "store": "fastfood",
@@ -68,7 +68,7 @@
   {
    "id": "mcd-quarter-pounder-meal",
    "cat": "mcdonalds",
-   "name": "Quarter Pounder® with Cheese Meal",
+   "name": "Quarter Pounder\u00ae with Cheese Meal",
    "size": "medium fries + medium drink",
    "price": 8,
    "store": "fastfood",
@@ -82,7 +82,7 @@
   {
    "id": "mcd-double-quarter-pounder",
    "cat": "mcdonalds",
-   "name": "Double Quarter Pounder® with Cheese",
+   "name": "Double Quarter Pounder\u00ae with Cheese",
    "size": "standard",
    "price": 6.59,
    "store": "fastfood",
@@ -107,7 +107,7 @@
   {
    "id": "mcd-mcdouble",
    "cat": "mcdonalds",
-   "name": "McDouble®",
+   "name": "McDouble\u00ae",
    "size": "standard",
    "price": 2.89,
    "store": "fastfood",
@@ -157,7 +157,7 @@
   {
    "id": "mcd-mcchicken",
    "cat": "mcdonalds",
-   "name": "McChicken®",
+   "name": "McChicken\u00ae",
    "size": "standard",
    "price": 1.99,
    "store": "fastfood",
@@ -179,7 +179,7 @@
   {
    "id": "mcd-mccrispy",
    "cat": "mcdonalds",
-   "name": "McCrispy™",
+   "name": "McCrispy\u2122",
    "size": "standard",
    "price": 4.59,
    "store": "fastfood",
@@ -201,7 +201,7 @@
   {
    "id": "mcd-spicy-mccrispy",
    "cat": "mcdonalds",
-   "name": "Spicy McCrispy™",
+   "name": "Spicy McCrispy\u2122",
    "size": "standard",
    "price": 4.79,
    "store": "fastfood",
@@ -223,7 +223,7 @@
   {
    "id": "mcd-nuggets-6",
    "cat": "mcdonalds",
-   "name": "Chicken McNuggets®",
+   "name": "Chicken McNuggets\u00ae",
    "size": "6 pc",
    "price": 2.89,
    "store": "fastfood",
@@ -236,7 +236,7 @@
   {
    "id": "mcd-nuggets-10",
    "cat": "mcdonalds",
-   "name": "Chicken McNuggets®",
+   "name": "Chicken McNuggets\u00ae",
    "size": "10 pc",
    "price": 5.19,
    "store": "fastfood",
@@ -255,7 +255,7 @@
   {
    "id": "mcd-nuggets-meal",
    "cat": "mcdonalds",
-   "name": "Chicken McNuggets® Meal",
+   "name": "Chicken McNuggets\u00ae Meal",
    "size": "10 pc + medium fries + medium drink",
    "price": 8.79,
    "store": "fastfood",
@@ -269,7 +269,7 @@
   {
    "id": "mcd-filet-o-fish",
    "cat": "mcdonalds",
-   "name": "Filet-O-Fish®",
+   "name": "Filet-O-Fish\u00ae",
    "size": "standard",
    "price": 5.49,
    "store": "fastfood",
@@ -288,7 +288,7 @@
   {
    "id": "mcd-fries-medium",
    "cat": "mcdonalds",
-   "name": "World Famous Fries®",
+   "name": "World Famous Fries\u00ae",
    "size": "Medium",
    "price": 3.49,
    "store": "fastfood",
@@ -307,7 +307,7 @@
   {
    "id": "mcd-coke-medium",
    "cat": "mcdonalds",
-   "name": "Coca-Cola®",
+   "name": "Coca-Cola\u00ae",
    "size": "Medium",
    "price": 1.99,
    "store": "fastfood",
@@ -326,7 +326,7 @@
   {
    "id": "mcd-egg-mcmuffin",
    "cat": "mcdonalds",
-   "name": "Egg McMuffin®",
+   "name": "Egg McMuffin\u00ae",
    "size": "standard",
    "price": 4.19,
    "store": "fastfood",
@@ -347,7 +347,7 @@
   {
    "id": "mcd-mcgriddles",
    "cat": "mcdonalds",
-   "name": "Bacon, Egg & Cheese McGriddles®",
+   "name": "Bacon, Egg & Cheese McGriddles\u00ae",
    "size": "standard",
    "price": 5.19,
    "store": "fastfood",
@@ -368,7 +368,7 @@
   {
    "id": "mcd-sausage-mcmuffin",
    "cat": "mcdonalds",
-   "name": "Sausage McMuffin® with Egg",
+   "name": "Sausage McMuffin\u00ae with Egg",
    "size": "standard",
    "price": 3.79,
    "store": "fastfood",
@@ -389,7 +389,7 @@
   {
    "id": "mcd-oreo-mcflurry",
    "cat": "mcdonalds",
-   "name": "OREO® McFlurry®",
+   "name": "OREO\u00ae McFlurry\u00ae",
    "size": "standard",
    "price": 3.99,
    "store": "fastfood",
@@ -456,7 +456,7 @@
    },
    "img": "https://s7d1.scene7.com/is/image/mcdonalds/t-mcdonalds-Coffee-Medium:1-3-product-tile-desktop",
    "look": "Medium hot premium roast coffee.",
-   "mcdCat": "McCafé",
+   "mcdCat": "McCaf\u00e9",
    "mcdSub": null,
    "daypart": "allday",
    "levels": [
@@ -510,8 +510,8 @@
   {
    "id": "wen-daves-single",
    "cat": "wendys",
-   "name": "Dave's Single®",
-   "size": "Single ¼-lb patty",
+   "name": "Dave's Single\u00ae",
+   "size": "Single \u00bc-lb patty",
    "price": 5.49,
    "store": "fastfood",
    "meal": {
@@ -585,8 +585,8 @@
   {
    "id": "wen-daves-double",
    "cat": "wendys",
-   "name": "Dave's Double®",
-   "size": "Double ¼-lb patties",
+   "name": "Dave's Double\u00ae",
+   "size": "Double \u00bc-lb patties",
    "price": 6.99,
    "store": "fastfood",
    "meal": {
@@ -660,8 +660,8 @@
   {
    "id": "wen-baconator",
    "cat": "wendys",
-   "name": "Baconator®",
-   "size": "½-lb, 6 bacon strips",
+   "name": "Baconator\u00ae",
+   "size": "\u00bd-lb, 6 bacon strips",
    "price": 7.99,
    "store": "fastfood",
    "meal": {
@@ -700,7 +700,7 @@
   {
    "id": "wen-son-of-baconator",
    "cat": "wendys",
-   "name": "Son of Baconator®",
+   "name": "Son of Baconator\u00ae",
    "size": "Smaller Baconator",
    "price": 6.19,
    "store": "fastfood",
@@ -1005,7 +1005,7 @@
   {
    "id": "wen-frosty-chocolate",
    "cat": "wendys",
-   "name": "Classic Chocolate Frosty®",
+   "name": "Classic Chocolate Frosty\u00ae",
    "size": "classic chocolate",
    "price": 2.99,
    "store": "fastfood",
@@ -1023,7 +1023,7 @@
   {
    "id": "wen-breakfast-baconator",
    "cat": "wendys",
-   "name": "Breakfast Baconator®",
+   "name": "Breakfast Baconator\u00ae",
    "size": "Breakfast sandwich",
    "price": 4.79,
    "store": "fastfood",
@@ -1060,8 +1060,8 @@
    "id": "wen-daves-triple",
    "img": "https://app.wendys.com/unified/assets/menu/cropped/3998_large_CA_en.png",
    "cat": "wendys",
-   "name": "Dave's Triple®",
-   "size": "Triple ¼-lb patties",
+   "name": "Dave's Triple\u00ae",
+   "size": "Triple \u00bc-lb patties",
    "price": 8.49,
    "store": "fastfood",
    "meal": {
@@ -1178,7 +1178,7 @@
    "id": "wen-asiago-ranch-classic",
    "img": "https://app.wendys.com/unified/assets/menu/cropped/2904_large_US_en.png",
    "cat": "wendys",
-   "name": "Asiago Ranch Chicken Club — Classic",
+   "name": "Asiago Ranch Chicken Club \u2014 Classic",
    "size": "Regular",
    "price": 6.69,
    "store": "fastfood",
@@ -1197,7 +1197,7 @@
    "id": "wen-asiago-ranch-spicy",
    "img": "https://app.wendys.com/unified/assets/menu/cropped/3727_large_US_en.png",
    "cat": "wendys",
-   "name": "Asiago Ranch Chicken Club — Spicy",
+   "name": "Asiago Ranch Chicken Club \u2014 Spicy",
    "size": "Regular",
    "price": 6.69,
    "store": "fastfood",
@@ -1473,7 +1473,7 @@
    "id": "wen-kids-hamburger",
    "img": "https://app.wendys.com/unified/assets/menu/pg-cropped/515_medium_CA_en.png",
    "cat": "wendys",
-   "name": "Kids' Meal — Hamburger",
+   "name": "Kids' Meal \u2014 Hamburger",
    "size": "Kids' meal",
    "price": 4.29,
    "store": "fastfood",
@@ -1485,7 +1485,7 @@
    "id": "wen-kids-cheeseburger",
    "img": "https://www.wendys.com/sites/default/files/styles/max_650x650/public/2021-05/kids-cheeseburger-186_medium_US_en.png?itok=U68UYxE2",
    "cat": "wendys",
-   "name": "Kids' Meal — Cheeseburger",
+   "name": "Kids' Meal \u2014 Cheeseburger",
    "size": "Kids' meal",
    "price": 4.59,
    "store": "fastfood",
@@ -1497,7 +1497,7 @@
    "id": "wen-kids-nuggets",
    "img": "https://app.wendys.com/unified/assets/menu/pg-cropped/185_medium_US_en.png",
    "cat": "wendys",
-   "name": "Kids' Meal — 4 PC Nuggets",
+   "name": "Kids' Meal \u2014 4 PC Nuggets",
    "size": "Kids' meal",
    "price": 4.59,
    "store": "fastfood",
@@ -1509,7 +1509,7 @@
    "id": "wen-kids-spicy-nuggets",
    "img": "https://app.wendys.com/unified/assets/menu/pg-cropped/953_medium_US_en.png",
    "cat": "wendys",
-   "name": "Kids' Meal — 4 PC Spicy Nuggets",
+   "name": "Kids' Meal \u2014 4 PC Spicy Nuggets",
    "size": "Kids' meal",
    "price": 4.59,
    "store": "fastfood",
@@ -1521,7 +1521,7 @@
    "id": "wen-kids-tenders",
    "img": "https://app.wendys.com/unified/assets/menu/pg-cropped/2367_small_US_en.png",
    "cat": "wendys",
-   "name": "Kids' Meal — 2 PC Tenders",
+   "name": "Kids' Meal \u2014 2 PC Tenders",
    "size": "Kids' meal",
    "price": 5.99,
    "store": "fastfood",
@@ -1533,7 +1533,7 @@
    "id": "wen-frosty-vanilla",
    "img": "https://app.wendys.com/unified/assets/menu/pg-cropped/180_medium_US_en.png",
    "cat": "wendys",
-   "name": "Classic Vanilla Frosty®",
+   "name": "Classic Vanilla Frosty\u00ae",
    "size": "Medium",
    "price": 2.99,
    "store": "fastfood",
@@ -1594,7 +1594,7 @@
   {
    "id": "tb-crunchy-taco-supreme",
    "cat": "tacobell",
-   "name": "Crunchy Taco Supreme®",
+   "name": "Crunchy Taco Supreme\u00ae",
    "size": "1 taco, beef",
    "price": 2.89,
    "store": "fastfood",
@@ -1614,7 +1614,7 @@
   {
    "id": "tb-doritos-locos-tacos",
    "cat": "tacobell",
-   "name": "Nacho Cheese Doritos® Locos Tacos",
+   "name": "Nacho Cheese Doritos\u00ae Locos Tacos",
    "size": "1 taco",
    "price": 2.99,
    "store": "fastfood",
@@ -1666,7 +1666,7 @@
   {
    "id": "tb-crunchwrap-supreme",
    "cat": "tacobell",
-   "name": "Crunchwrap Supreme®",
+   "name": "Crunchwrap Supreme\u00ae",
    "size": "1, seasoned beef",
    "price": 6.09,
    "store": "fastfood",
@@ -1784,7 +1784,7 @@
   {
    "id": "tb-burrito-supreme",
    "cat": "tacobell",
-   "name": "Burrito Supreme®",
+   "name": "Burrito Supreme\u00ae",
    "size": "1, seasoned beef",
    "price": 4.79,
    "store": "fastfood",
@@ -1898,7 +1898,7 @@
    "price": 6.19,
    "store": "fastfood",
    "img": "https://www.tacobell.com/images/22321_quesadilla_269x269.jpg",
-   "look": "Grilled flour tortilla with chicken, creamy jalapeño sauce and melted cheese.",
+   "look": "Grilled flour tortilla with chicken, creamy jalape\u00f1o sauce and melted cheese.",
    "tacCat": "Quesadillas",
    "daypart": "lunch",
    "meal": {
@@ -1927,14 +1927,14 @@
    "price": 6.59,
    "store": "fastfood",
    "img": "https://www.tacobell.com/images/22322_steak_quesadilla_269x269.jpg",
-   "look": "Grilled flour tortilla with steak, creamy jalapeño sauce and melted cheese.",
+   "look": "Grilled flour tortilla with steak, creamy jalape\u00f1o sauce and melted cheese.",
    "tacCat": "Quesadillas",
    "daypart": "lunch"
   },
   {
    "id": "tb-nachos-bellgrande",
    "cat": "tacobell",
-   "name": "Nachos BellGrande®",
+   "name": "Nachos BellGrande\u00ae",
    "size": "1 order",
    "price": 7.19,
    "store": "fastfood",
@@ -1982,7 +1982,7 @@
   {
    "id": "tb-baja-blast",
    "cat": "tacobell",
-   "name": "MTN DEW® Baja Blast®",
+   "name": "MTN DEW\u00ae Baja Blast\u00ae",
    "size": "fountain drink",
    "price": 2.99,
    "store": "fastfood",
@@ -2012,7 +2012,7 @@
   {
    "id": "tb-cinnabon-delights-2",
    "cat": "tacobell",
-   "name": "Cinnabon Delights® 2 Pack",
+   "name": "Cinnabon Delights\u00ae 2 Pack",
    "size": "2 pack",
    "price": 2.19,
    "store": "fastfood",
@@ -2097,7 +2097,7 @@
    "id": "tb-doritos-locos-supreme",
    "img": "https://www.tacobell.com/images/22173_nacho_cheese_doritos_locos_tacos_supreme_269x269.jpg",
    "cat": "tacobell",
-   "name": "Nacho Cheese Doritos® Locos Tacos Supreme",
+   "name": "Nacho Cheese Doritos\u00ae Locos Tacos Supreme",
    "size": "1 taco",
    "price": 3.99,
    "store": "fastfood",
@@ -2129,7 +2129,7 @@
     "drinkSize": "medium",
     "drinkDeltas": {}
    },
-   "look": "Luxe box with a Medium drink — pick the box to choose a drink.",
+   "look": "Luxe box with a Medium drink \u2014 pick the box to choose a drink.",
    "tacCat": "Combos",
    "daypart": "lunch"
   },
@@ -2149,7 +2149,7 @@
     "drinkSize": "medium",
     "drinkDeltas": {}
    },
-   "look": "Luxe box with a Medium drink — pick the box to choose a drink.",
+   "look": "Luxe box with a Medium drink \u2014 pick the box to choose a drink.",
    "tacCat": "Combos",
    "daypart": "lunch"
   },
@@ -2167,7 +2167,7 @@
     "medium": "tb-fountain",
     "large": "tb-fountain-large"
    },
-   "look": "Fountain drink — Pepsi, MTN DEW, Starry, teas and more.",
+   "look": "Fountain drink \u2014 Pepsi, MTN DEW, Starry, teas and more.",
    "tacCat": "Drinks",
    "daypart": "allday"
   },
@@ -2175,7 +2175,7 @@
    "id": "tb-freeze-baja",
    "img": "https://www.tacobell.com/images/1491_mtn_dew_baja_blast_freeze_269x269.jpg",
    "cat": "tacobell",
-   "name": "MTN DEW® Baja Blast® Freeze",
+   "name": "MTN DEW\u00ae Baja Blast\u00ae Freeze",
    "size": "Regular",
    "price": 3.29,
    "store": "fastfood",
@@ -2251,7 +2251,7 @@
    "sizeIds": {
     "medium": "tb-refresca"
    },
-   "look": "Agua Refresca — Strawberry Passionfruit, Mango Peach or Dragonfruit Berry.",
+   "look": "Agua Refresca \u2014 Strawberry Passionfruit, Mango Peach or Dragonfruit Berry.",
    "tacCat": "Drinks",
    "daypart": "allday"
   },
@@ -2267,7 +2267,7 @@
    "sizeIds": {
     "medium": "tb-energy"
    },
-   "look": "Energy drink — Pineapple Citrus or Strawberry Tropics.",
+   "look": "Energy drink \u2014 Pineapple Citrus or Strawberry Tropics.",
    "tacCat": "Drinks",
    "daypart": "allday"
   },
@@ -2285,7 +2285,7 @@
     "medium": "tb-dirty-soda",
     "large": "tb-dirty-soda-large"
    },
-   "look": "Dirty soda — Baja Blast, Baja Blast Zero Sugar, Baja Midnight or Pepsi.",
+   "look": "Dirty soda \u2014 Baja Blast, Baja Blast Zero Sugar, Baja Midnight or Pepsi.",
    "tacCat": "Drinks",
    "daypart": "allday"
   },
@@ -2310,7 +2310,7 @@
    "id": "tb-water",
    "img": "https://www.tacobell.com/images/1966_aquafina_bottled_water_269x269.jpg",
    "cat": "tacobell",
-   "name": "Aquafina® Bottled Water",
+   "name": "Aquafina\u00ae Bottled Water",
    "size": "Medium",
    "price": 1.39,
    "store": "fastfood",
@@ -2476,8 +2476,8 @@
      "id": "meat",
      "name": "Choice of meat",
      "options": [
-      "3 slices Smithfield® bacon",
-      "2 Jimmy Dean® sausage patties",
+      "3 slices Smithfield\u00ae bacon",
+      "2 Jimmy Dean\u00ae sausage patties",
       "Hickory smoked ham"
      ]
     }
@@ -2526,7 +2526,7 @@
     },
     {
      "id": "peppered",
-     "name": "Peppered (jalapeños)",
+     "name": "Peppered (jalape\u00f1os)",
      "cal": 0,
      "unit": 0.65,
      "max": 1
@@ -2558,7 +2558,7 @@
    "id": "wh-hashbrowns-double",
    "cat": "wafflehouse",
    "name": "Hashbrowns",
-   "size": "Double (2×)",
+   "size": "Double (2\u00d7)",
    "price": 4.85,
    "store": "fastfood",
    "breakfast": true,
@@ -2597,7 +2597,7 @@
     },
     {
      "id": "peppered",
-     "name": "Peppered (jalapeños)",
+     "name": "Peppered (jalape\u00f1os)",
      "cal": 0,
      "unit": 0.65,
      "max": 1
@@ -2629,7 +2629,7 @@
    "id": "wh-hashbrowns-triple",
    "cat": "wafflehouse",
    "name": "Hashbrowns",
-   "size": "Triple (3×)",
+   "size": "Triple (3\u00d7)",
    "price": 5.85,
    "store": "fastfood",
    "breakfast": true,
@@ -2668,7 +2668,7 @@
     },
     {
      "id": "peppered",
-     "name": "Peppered (jalapeños)",
+     "name": "Peppered (jalape\u00f1os)",
      "cal": 0,
      "unit": 0.65,
      "max": 1
@@ -2699,7 +2699,7 @@
   {
    "id": "wh-all-star-special",
    "cat": "wafflehouse",
-   "name": "All-Star Special™",
+   "name": "All-Star Special\u2122",
    "size": "Full platter",
    "price": 12.85,
    "store": "fastfood",
@@ -2723,8 +2723,8 @@
      "id": "meat",
      "name": "Meat",
      "options": [
-      "3 slices Smithfield® bacon",
-      "2 Jimmy Dean® sausage patties",
+      "3 slices Smithfield\u00ae bacon",
+      "2 Jimmy Dean\u00ae sausage patties",
       "Hickory smoked ham"
      ]
     }
@@ -2785,8 +2785,8 @@
      "id": "meat",
      "name": "Choice of meat",
      "options": [
-      "3 slices Smithfield® bacon",
-      "2 Jimmy Dean® sausage patties",
+      "3 slices Smithfield\u00ae bacon",
+      "2 Jimmy Dean\u00ae sausage patties",
       "Hickory smoked ham"
      ]
     }
@@ -2828,7 +2828,7 @@
     },
     {
      "id": "peppered",
-     "name": "Peppered (jalapeños)",
+     "name": "Peppered (jalape\u00f1os)",
      "cal": 0,
      "unit": 0.65,
      "max": 1
@@ -2905,7 +2905,7 @@
     },
     {
      "id": "peppered",
-     "name": "Peppered (jalapeños)",
+     "name": "Peppered (jalape\u00f1os)",
      "cal": 0,
      "unit": 0.65,
      "max": 1
@@ -2949,7 +2949,7 @@
    "id": "wh-bacon",
    "cat": "wafflehouse",
    "name": "Bacon",
-   "size": "Regular — 3 strips",
+   "size": "Regular \u2014 3 strips",
    "price": 4.45,
    "store": "fastfood",
    "breakfast": true,
@@ -2976,7 +2976,7 @@
    "id": "wh-sausage",
    "cat": "wafflehouse",
    "name": "Sausage",
-   "size": "Regular — 2 patties",
+   "size": "Regular \u2014 2 patties",
    "price": 4.45,
    "store": "fastfood",
    "breakfast": true,
@@ -3051,7 +3051,7 @@
   {
    "id": "mcd-double-quarter-pounder-meal",
    "cat": "mcdonalds",
-   "name": "Double Quarter Pounder® with Cheese Meal",
+   "name": "Double Quarter Pounder\u00ae with Cheese Meal",
    "size": "medium fries + medium drink",
    "price": null,
    "store": "fastfood",
@@ -3065,7 +3065,7 @@
   {
    "id": "mcd-mcdouble-meal",
    "cat": "mcdonalds",
-   "name": "McDouble® Meal",
+   "name": "McDouble\u00ae Meal",
    "size": "medium fries + medium drink",
    "price": null,
    "store": "fastfood",
@@ -3093,7 +3093,7 @@
   {
    "id": "mcd-mcchicken-meal",
    "cat": "mcdonalds",
-   "name": "McChicken® Meal",
+   "name": "McChicken\u00ae Meal",
    "size": "medium fries + medium drink",
    "price": null,
    "store": "fastfood",
@@ -3107,7 +3107,7 @@
   {
    "id": "mcd-mccrispy-meal",
    "cat": "mcdonalds",
-   "name": "McCrispy™ Meal",
+   "name": "McCrispy\u2122 Meal",
    "size": "medium fries + medium drink",
    "price": null,
    "store": "fastfood",
@@ -3121,7 +3121,7 @@
   {
    "id": "mcd-spicy-mccrispy-meal",
    "cat": "mcdonalds",
-   "name": "Spicy McCrispy™ Meal",
+   "name": "Spicy McCrispy\u2122 Meal",
    "size": "medium fries + medium drink",
    "price": null,
    "store": "fastfood",
@@ -3135,7 +3135,7 @@
   {
    "id": "mcd-filet-o-fish-meal",
    "cat": "mcdonalds",
-   "name": "Filet-O-Fish® Meal",
+   "name": "Filet-O-Fish\u00ae Meal",
    "size": "medium fries + medium drink",
    "price": null,
    "store": "fastfood",
@@ -3149,7 +3149,7 @@
   {
    "id": "mcd-egg-mcmuffin-meal",
    "cat": "mcdonalds",
-   "name": "Egg McMuffin® Meal",
+   "name": "Egg McMuffin\u00ae Meal",
    "size": "hash browns + medium drink",
    "price": 7.19,
    "store": "fastfood",
@@ -3164,7 +3164,7 @@
   {
    "id": "mcd-mcgriddles-meal",
    "cat": "mcdonalds",
-   "name": "Bacon, Egg & Cheese McGriddles® Meal",
+   "name": "Bacon, Egg & Cheese McGriddles\u00ae Meal",
    "size": "hash browns + medium drink",
    "price": 7.79,
    "store": "fastfood",
@@ -3179,7 +3179,7 @@
   {
    "id": "mcd-sausage-mcmuffin-meal",
    "cat": "mcdonalds",
-   "name": "Sausage McMuffin® with Egg Meal",
+   "name": "Sausage McMuffin\u00ae with Egg Meal",
    "size": "hash browns + medium drink",
    "price": 5,
    "store": "fastfood",
@@ -3239,7 +3239,7 @@
   {
    "id": "mcd-fries-small",
    "cat": "mcdonalds",
-   "name": "World Famous Fries®",
+   "name": "World Famous Fries\u00ae",
    "size": "Small",
    "price": null,
    "store": "fastfood",
@@ -3253,7 +3253,7 @@
   {
    "id": "mcd-fries-large",
    "cat": "mcdonalds",
-   "name": "World Famous Fries®",
+   "name": "World Famous Fries\u00ae",
    "size": "Large",
    "price": null,
    "store": "fastfood",
@@ -3267,7 +3267,7 @@
   {
    "id": "mcd-coke-small",
    "cat": "mcdonalds",
-   "name": "Coca-Cola®",
+   "name": "Coca-Cola\u00ae",
    "size": "Small",
    "price": null,
    "store": "fastfood",
@@ -3281,7 +3281,7 @@
   {
    "id": "mcd-coke-large",
    "cat": "mcdonalds",
-   "name": "Coca-Cola®",
+   "name": "Coca-Cola\u00ae",
    "size": "Large",
    "price": null,
    "store": "fastfood",
@@ -3302,7 +3302,7 @@
    "hidden": true,
    "img": "https://s7d1.scene7.com/is/image/mcdonalds/t-mcdonalds-Coffee-Medium:1-3-product-tile-desktop",
    "look": "Small hot premium roast coffee.",
-   "mcdCat": "McCafé",
+   "mcdCat": "McCaf\u00e9",
    "mcdSub": null,
    "daypart": "allday"
   },
@@ -3316,14 +3316,14 @@
    "hidden": true,
    "img": "https://s7d1.scene7.com/is/image/mcdonalds/t-mcdonalds-Coffee-Medium:1-3-product-tile-desktop",
    "look": "Large hot premium roast coffee.",
-   "mcdCat": "McCafé",
+   "mcdCat": "McCaf\u00e9",
    "mcdSub": null,
    "daypart": "allday"
   },
   {
    "id": "mcd-sprite",
    "cat": "mcdonalds",
-   "name": "Sprite®",
+   "name": "Sprite\u00ae",
    "size": "Medium",
    "price": 1.99,
    "store": "fastfood",
@@ -3342,7 +3342,7 @@
   {
    "id": "mcd-sprite-small",
    "cat": "mcdonalds",
-   "name": "Sprite®",
+   "name": "Sprite\u00ae",
    "size": "Small",
    "price": null,
    "store": "fastfood",
@@ -3356,7 +3356,7 @@
   {
    "id": "mcd-sprite-large",
    "cat": "mcdonalds",
-   "name": "Sprite®",
+   "name": "Sprite\u00ae",
    "size": "Large",
    "price": null,
    "store": "fastfood",
@@ -3370,7 +3370,7 @@
   {
    "id": "mcd-diet-coke",
    "cat": "mcdonalds",
-   "name": "Diet Coke®",
+   "name": "Diet Coke\u00ae",
    "size": "Medium",
    "price": null,
    "store": "fastfood",
@@ -3389,7 +3389,7 @@
   {
    "id": "mcd-diet-coke-small",
    "cat": "mcdonalds",
-   "name": "Diet Coke®",
+   "name": "Diet Coke\u00ae",
    "size": "Small",
    "price": null,
    "store": "fastfood",
@@ -3403,7 +3403,7 @@
   {
    "id": "mcd-diet-coke-large",
    "cat": "mcdonalds",
-   "name": "Diet Coke®",
+   "name": "Diet Coke\u00ae",
    "size": "Large",
    "price": null,
    "store": "fastfood",
@@ -3417,7 +3417,7 @@
   {
    "id": "mcd-dr-pepper",
    "cat": "mcdonalds",
-   "name": "Dr Pepper®",
+   "name": "Dr Pepper\u00ae",
    "size": "Medium",
    "price": 1.99,
    "store": "fastfood",
@@ -3436,7 +3436,7 @@
   {
    "id": "mcd-dr-pepper-small",
    "cat": "mcdonalds",
-   "name": "Dr Pepper®",
+   "name": "Dr Pepper\u00ae",
    "size": "Small",
    "price": null,
    "store": "fastfood",
@@ -3450,7 +3450,7 @@
   {
    "id": "mcd-dr-pepper-large",
    "cat": "mcdonalds",
-   "name": "Dr Pepper®",
+   "name": "Dr Pepper\u00ae",
    "size": "Large",
    "price": null,
    "store": "fastfood",
@@ -3511,7 +3511,7 @@
   {
    "id": "mcd-orange-juice",
    "cat": "mcdonalds",
-   "name": "Minute Maid® Orange Juice",
+   "name": "Minute Maid\u00ae Orange Juice",
    "size": "Medium",
    "price": 2.99,
    "store": "fastfood",
@@ -3531,7 +3531,7 @@
   {
    "id": "mcd-orange-juice-small",
    "cat": "mcdonalds",
-   "name": "Minute Maid® Orange Juice",
+   "name": "Minute Maid\u00ae Orange Juice",
    "size": "Small",
    "price": null,
    "store": "fastfood",
@@ -3546,7 +3546,7 @@
   {
    "id": "mcd-orange-juice-large",
    "cat": "mcdonalds",
-   "name": "Minute Maid® Orange Juice",
+   "name": "Minute Maid\u00ae Orange Juice",
    "size": "Large",
    "price": null,
    "store": "fastfood",
@@ -3624,7 +3624,7 @@
   {
    "id": "wen-daves-single-meal",
    "cat": "wendys",
-   "name": "Dave's Single® Combo",
+   "name": "Dave's Single\u00ae Combo",
    "size": "medium fries + medium drink",
    "price": 8.79,
    "store": "fastfood",
@@ -3637,7 +3637,7 @@
   {
    "id": "wen-daves-double-meal",
    "cat": "wendys",
-   "name": "Dave's Double® Combo",
+   "name": "Dave's Double\u00ae Combo",
    "size": "medium fries + medium drink",
    "price": 11.49,
    "store": "fastfood",
@@ -3650,7 +3650,7 @@
   {
    "id": "wen-baconator-meal",
    "cat": "wendys",
-   "name": "Baconator® Combo",
+   "name": "Baconator\u00ae Combo",
    "size": "medium fries + medium drink",
    "price": 12.49,
    "store": "fastfood",
@@ -3663,7 +3663,7 @@
   {
    "id": "wen-son-of-baconator-meal",
    "cat": "wendys",
-   "name": "Son of Baconator® Combo",
+   "name": "Son of Baconator\u00ae Combo",
    "size": "medium fries + medium drink",
    "price": 10.69,
    "store": "fastfood",
@@ -3864,7 +3864,7 @@
    "id": "wen-daves-triple-meal",
    "img": "https://app.wendys.com/unified/assets/menu/pg-cropped/496_medium_CA_en.png",
    "cat": "wendys",
-   "name": "Dave's Triple® Combo",
+   "name": "Dave's Triple\u00ae Combo",
    "size": "medium fries + medium drink",
    "price": 12.99,
    "store": "fastfood",
@@ -3942,7 +3942,7 @@
    "id": "wen-frosty-chocolate-small",
    "img": "https://dynl.mktgcdn.com/p/DDi0lqxu8VOuuAaRwJwV5YiBfm_TM2TClncE-iyh74k/555x555.png",
    "cat": "wendys",
-   "name": "Classic Chocolate Frosty®",
+   "name": "Classic Chocolate Frosty\u00ae",
    "size": "Small",
    "price": 2.29,
    "store": "fastfood",
@@ -3956,7 +3956,7 @@
    "id": "wen-frosty-chocolate-large",
    "img": "https://dynl.mktgcdn.com/p/DDi0lqxu8VOuuAaRwJwV5YiBfm_TM2TClncE-iyh74k/555x555.png",
    "cat": "wendys",
-   "name": "Classic Chocolate Frosty®",
+   "name": "Classic Chocolate Frosty\u00ae",
    "size": "Large",
    "price": 3.29,
    "store": "fastfood",
@@ -3970,7 +3970,7 @@
    "id": "wen-frosty-vanilla-small",
    "img": "https://app.wendys.com/unified/assets/menu/pg-cropped/180_medium_US_en.png",
    "cat": "wendys",
-   "name": "Classic Vanilla Frosty®",
+   "name": "Classic Vanilla Frosty\u00ae",
    "size": "Small",
    "price": 2.29,
    "store": "fastfood",
@@ -3984,7 +3984,7 @@
    "id": "wen-frosty-vanilla-large",
    "img": "https://app.wendys.com/unified/assets/menu/pg-cropped/180_medium_US_en.png",
    "cat": "wendys",
-   "name": "Classic Vanilla Frosty®",
+   "name": "Classic Vanilla Frosty\u00ae",
    "size": "Large",
    "price": 3.29,
    "store": "fastfood",
@@ -3997,7 +3997,7 @@
   {
    "id": "tb-breakfast-crunchwrap-bacon",
    "cat": "tacobell",
-   "name": "Breakfast Crunchwrap — Bacon",
+   "name": "Breakfast Crunchwrap \u2014 Bacon",
    "size": "1 crunchwrap",
    "price": 4.99,
    "store": "fastfood",
@@ -4010,7 +4010,7 @@
   {
    "id": "tb-breakfast-crunchwrap-sausage",
    "cat": "tacobell",
-   "name": "Breakfast Crunchwrap — Sausage",
+   "name": "Breakfast Crunchwrap \u2014 Sausage",
    "size": "1 crunchwrap",
    "price": 4.99,
    "store": "fastfood",
@@ -4036,7 +4036,7 @@
   {
    "id": "tb-grande-burrito-bacon",
    "cat": "tacobell",
-   "name": "Grande Toasted Breakfast Burrito — Bacon",
+   "name": "Grande Toasted Breakfast Burrito \u2014 Bacon",
    "size": "1 burrito",
    "price": 4.89,
    "store": "fastfood",
@@ -4049,7 +4049,7 @@
   {
    "id": "tb-grande-burrito-sausage",
    "cat": "tacobell",
-   "name": "Grande Toasted Breakfast Burrito — Sausage",
+   "name": "Grande Toasted Breakfast Burrito \u2014 Sausage",
    "size": "1 burrito",
    "price": 4.89,
    "store": "fastfood",
@@ -4062,7 +4062,7 @@
   {
    "id": "tb-grande-burrito-steak",
    "cat": "tacobell",
-   "name": "Grande Toasted Breakfast Burrito — Steak",
+   "name": "Grande Toasted Breakfast Burrito \u2014 Steak",
    "size": "1 burrito",
    "price": 4.99,
    "store": "fastfood",
@@ -4088,7 +4088,7 @@
   {
    "id": "tb-cheesy-burrito-bacon",
    "cat": "tacobell",
-   "name": "Cheesy Toasted Breakfast Burrito — Bacon",
+   "name": "Cheesy Toasted Breakfast Burrito \u2014 Bacon",
    "size": "1 burrito",
    "price": 2.19,
    "store": "fastfood",
@@ -4101,7 +4101,7 @@
   {
    "id": "tb-cheesy-burrito-sausage",
    "cat": "tacobell",
-   "name": "Cheesy Toasted Breakfast Burrito — Sausage",
+   "name": "Cheesy Toasted Breakfast Burrito \u2014 Sausage",
    "size": "1 burrito",
    "price": 2.19,
    "store": "fastfood",
@@ -4114,7 +4114,7 @@
   {
    "id": "tb-cheesy-burrito-potato",
    "cat": "tacobell",
-   "name": "Cheesy Toasted Breakfast Burrito — Potato",
+   "name": "Cheesy Toasted Breakfast Burrito \u2014 Potato",
    "size": "1 burrito",
    "price": 1.99,
    "store": "fastfood",
@@ -4127,7 +4127,7 @@
   {
    "id": "tb-breakfast-quesadilla-bacon",
    "cat": "tacobell",
-   "name": "Breakfast Quesadilla — Bacon",
+   "name": "Breakfast Quesadilla \u2014 Bacon",
    "size": "1 quesadilla",
    "price": 4.49,
    "store": "fastfood",
@@ -4140,7 +4140,7 @@
   {
    "id": "tb-breakfast-quesadilla-sausage",
    "cat": "tacobell",
-   "name": "Breakfast Quesadilla — Sausage",
+   "name": "Breakfast Quesadilla \u2014 Sausage",
    "size": "1 quesadilla",
    "price": 4.49,
    "store": "fastfood",
@@ -4153,7 +4153,7 @@
   {
    "id": "tb-breakfast-quesadilla-steak",
    "cat": "tacobell",
-   "name": "Breakfast Quesadilla — Steak",
+   "name": "Breakfast Quesadilla \u2014 Steak",
    "size": "1 quesadilla",
    "price": 4.79,
    "store": "fastfood",
@@ -4166,7 +4166,7 @@
   {
    "id": "tb-cinnabon-delights-12",
    "cat": "tacobell",
-   "name": "Cinnabon Delights® 12 Pack",
+   "name": "Cinnabon Delights\u00ae 12 Pack",
    "size": "12 pack",
    "price": 7.79,
    "store": "fastfood",
@@ -4414,7 +4414,7 @@
    "id": "tb-baja-blast-small",
    "img": "https://www.tacobell.com/images/1027_mountain_dew_baja_blast_269x269.jpg",
    "cat": "tacobell",
-   "name": "MTN DEW® Baja Blast®",
+   "name": "MTN DEW\u00ae Baja Blast\u00ae",
    "size": "Small",
    "price": 2.59,
    "store": "fastfood",
@@ -4428,7 +4428,7 @@
    "id": "tb-baja-blast-large",
    "img": "https://www.tacobell.com/images/1027_mountain_dew_baja_blast_269x269.jpg",
    "cat": "tacobell",
-   "name": "MTN DEW® Baja Blast®",
+   "name": "MTN DEW\u00ae Baja Blast\u00ae",
    "size": "Large",
    "price": 3.19,
    "store": "fastfood",
@@ -4470,7 +4470,7 @@
    "id": "tb-freeze-baja-large",
    "img": "https://www.tacobell.com/images/1491_mtn_dew_baja_blast_freeze_269x269.jpg",
    "cat": "tacobell",
-   "name": "MTN DEW® Baja Blast® Freeze",
+   "name": "MTN DEW\u00ae Baja Blast\u00ae Freeze",
    "size": "Large",
    "price": 3.79,
    "store": "fastfood",
@@ -4629,7 +4629,7 @@
   {
    "id": "mcd-sausage-mcgriddles",
    "cat": "mcdonalds",
-   "name": "Sausage McGriddles®",
+   "name": "Sausage McGriddles\u00ae",
    "size": "1 sandwich",
    "price": 2.99,
    "cal": 430,
@@ -4643,7 +4643,7 @@
   {
    "id": "mcd-sausage-egg-cheese-mcgriddles",
    "cat": "mcdonalds",
-   "name": "Sausage, Egg & Cheese McGriddles®",
+   "name": "Sausage, Egg & Cheese McGriddles\u00ae",
    "size": "1 sandwich",
    "price": 4.69,
    "cal": 550,
@@ -4663,7 +4663,7 @@
   {
    "id": "mcd-sausage-egg-cheese-mcgriddles-meal",
    "cat": "mcdonalds",
-   "name": "Sausage, Egg & Cheese McGriddles® Meal",
+   "name": "Sausage, Egg & Cheese McGriddles\u00ae Meal",
    "size": "Sandwich + hash browns + drink",
    "price": 7.29,
    "store": "fastfood",
@@ -4677,7 +4677,7 @@
   {
    "id": "mcd-sausage-mcmuffin-plain",
    "cat": "mcdonalds",
-   "name": "Sausage McMuffin®",
+   "name": "Sausage McMuffin\u00ae",
    "size": "1 sandwich",
    "price": 1.69,
    "cal": 400,
@@ -4744,7 +4744,7 @@
   {
    "id": "mcd-big-breakfast-hotcakes",
    "cat": "mcdonalds",
-   "name": "Big Breakfast® with Hotcakes",
+   "name": "Big Breakfast\u00ae with Hotcakes",
    "size": "Eggs, sausage, biscuit, hotcakes & hash browns",
    "price": 5.99,
    "cal": 1370,
@@ -4802,7 +4802,7 @@
   {
    "id": "mcd-mcchicken-biscuit",
    "cat": "mcdonalds",
-   "name": "McChicken® Biscuit",
+   "name": "McChicken\u00ae Biscuit",
    "size": "standard",
    "price": null,
    "store": "fastfood",
@@ -4817,7 +4817,7 @@
   {
    "id": "mcd-chicken-mcgriddles",
    "cat": "mcdonalds",
-   "name": "Chicken McGriddles®",
+   "name": "Chicken McGriddles\u00ae",
    "size": "standard",
    "price": null,
    "store": "fastfood",
@@ -4977,7 +4977,7 @@
     },
     {
      "id": "peppered",
-     "name": "Peppered (jalapeños)",
+     "name": "Peppered (jalape\u00f1os)",
      "cal": 0,
      "unit": 0.65,
      "max": 1
@@ -5045,7 +5045,7 @@
    "wafSec": "Signature Bowls",
    "daypart": "allday",
    "cal": 635,
-   "look": "Double Hashbrowns, Two Slices of Melted American Cheese, Onions, and Springer Mountain Farms® Grilled Chicken",
+   "look": "Double Hashbrowns, Two Slices of Melted American Cheese, Onions, and Springer Mountain Farms\u00ae Grilled Chicken",
    "img": "https://olo-images-live.imgix.net/9c/9c113603c37247408176dd19c3c2c93a.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=1200&h=800&fit=fill&fm=png32&bg=transparent&s=7674bd8a81beb895f14837bbbc5cd299",
    "addons": [
     {
@@ -5064,7 +5064,7 @@
     },
     {
      "id": "peppered",
-     "name": "Peppered (jalapeños)",
+     "name": "Peppered (jalape\u00f1os)",
      "cal": 0,
      "unit": 0.65,
      "max": 1
@@ -5156,7 +5156,7 @@
     },
     {
      "id": "peppered",
-     "name": "Peppered (jalapeños)",
+     "name": "Peppered (jalape\u00f1os)",
      "cal": 0,
      "unit": 0.65,
      "max": 1
@@ -5207,7 +5207,7 @@
    "wafSec": "Signature Bowls",
    "daypart": "allday",
    "cal": 600,
-   "look": "Large Grits, Two Slices of Melted American Cheese, Two Scrambled Eggs and 3 Slices of Crumbled Smithfield® Bacon",
+   "look": "Large Grits, Two Slices of Melted American Cheese, Two Scrambled Eggs and 3 Slices of Crumbled Smithfield\u00ae Bacon",
    "img": "https://olo-images-live.imgix.net/fa/fab3e60c0459466786afae3e1eae8d53.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=1200&h=800&fit=fill&fm=png32&bg=transparent&s=b95f73dc9e23508d59f90e81a794ae01",
    "addons": [
     {
@@ -5233,7 +5233,7 @@
     },
     {
      "id": "peppered",
-     "name": "Peppered (jalapeños)",
+     "name": "Peppered (jalape\u00f1os)",
      "cal": 0,
      "unit": 0.65,
      "max": 1
@@ -5310,7 +5310,7 @@
     },
     {
      "id": "peppered",
-     "name": "Peppered (jalapeños)",
+     "name": "Peppered (jalape\u00f1os)",
      "cal": 0,
      "unit": 0.65,
      "max": 1
@@ -5382,7 +5382,7 @@
     },
     {
      "id": "peppered",
-     "name": "Peppered (jalapeños)",
+     "name": "Peppered (jalape\u00f1os)",
      "cal": 0,
      "unit": 0.65,
      "max": 1
@@ -5436,7 +5436,7 @@
    "wafSec": "Signature Bowls",
    "daypart": "allday",
    "cal": 480,
-   "look": "Springer Mountain Farms® Grilled Chicken, Three Scrambled Eggs, Two Slices of Melted American Cheese, Grilled Onions, Tomatoes & Jalapeños",
+   "look": "Springer Mountain Farms\u00ae Grilled Chicken, Three Scrambled Eggs, Two Slices of Melted American Cheese, Grilled Onions, Tomatoes & Jalape\u00f1os",
    "img": "https://olo-images-live.imgix.net/6b/6ba16ca62929428195197451099c5cc1.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=1200&h=800&fit=fill&fm=png32&bg=transparent&s=a27d6d0362dc999980f94f5fea87f17c",
    "customize": [
     "onions",
@@ -5455,7 +5455,7 @@
    "wafSec": "Texas Melts",
    "daypart": "allday",
    "cal": 645,
-   "look": "Thin-Sliced Chuck Cheesesteak with Onions, served on Texas Toast with Two Slices of Melted American Cheese and Smithfield® Bacon",
+   "look": "Thin-Sliced Chuck Cheesesteak with Onions, served on Texas Toast with Two Slices of Melted American Cheese and Smithfield\u00ae Bacon",
    "img": "https://olo-images-live.imgix.net/02/02499b7f97354c31b7f6156f2ec62adf.jpg?auto=format%2Ccompress&q=60&cs=tinysrgb&w=1200&h=800&fit=fill&fm=png32&bg=transparent&s=0bdeb3584f0f3eca7c14a252331219cf",
    "addons": [
     {
@@ -5481,7 +5481,7 @@
    "wafSec": "Texas Melts",
    "daypart": "allday",
    "cal": 735,
-   "look": "Angus Beef Quarter Pound Hamburger with Onions, served on Texas Toast with Two Slices of Melted American Cheese and Smithfield® Bacon",
+   "look": "Angus Beef Quarter Pound Hamburger with Onions, served on Texas Toast with Two Slices of Melted American Cheese and Smithfield\u00ae Bacon",
    "img": "https://olo-images-live.imgix.net/eb/eb645a78a585494e86ad6fad2f4de7ed.jpg?auto=format%2Ccompress&q=60&cs=tinysrgb&w=1200&h=800&fit=fill&fm=png32&bg=transparent&s=e14d6652d8c59a30f96cf459ec04ab55",
    "addons": [
     {
@@ -5507,7 +5507,7 @@
    "wafSec": "Texas Melts",
    "daypart": "allday",
    "cal": 655,
-   "look": "Springer Mountain Farms® Grilled Chicken with Onions, served on Texas Toast with Two Slices of Melted American Cheese and Smithfield® Bacon",
+   "look": "Springer Mountain Farms\u00ae Grilled Chicken with Onions, served on Texas Toast with Two Slices of Melted American Cheese and Smithfield\u00ae Bacon",
    "img": "https://olo-images-live.imgix.net/7a/7a5d67df251f441f9a86b1bd8b887649.jpg?auto=format%2Ccompress&q=60&cs=tinysrgb&w=1200&h=800&fit=fill&fm=png32&bg=transparent&s=086ec6c552cfb599583d477436a89eda",
    "addons": [
     {
@@ -5533,7 +5533,7 @@
    "wafSec": "Texas Melts",
    "daypart": "allday",
    "cal": 775,
-   "look": "Jimmy Dean® Sausage Patty with Onions, served on Texas Toast with Two Slices of Melted American Cheese",
+   "look": "Jimmy Dean\u00ae Sausage Patty with Onions, served on Texas Toast with Two Slices of Melted American Cheese",
    "img": "https://olo-images-live.imgix.net/39/3931ce9b3f9a4929845974b09e0e1416.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=1200&h=800&fit=fill&fm=png32&bg=transparent&s=4a4736ee4ade1cee182213f2087cd339",
    "customize": [
     "onions"
@@ -5602,7 +5602,7 @@
    "wafSec": "Texas Melts",
    "daypart": "allday",
    "cal": 655,
-   "look": "Springer Mountain Farms® Grilled Chicken with Onions, served on Texas Toast with Two Slices of Melted American Cheese",
+   "look": "Springer Mountain Farms\u00ae Grilled Chicken with Onions, served on Texas Toast with Two Slices of Melted American Cheese",
    "img": "https://olo-images-live.imgix.net/07/079db9fb76004da2a127ff7b35bb8185.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=1200&h=800&fit=fill&fm=png32&bg=transparent&s=d827b94d16cadeff2287f7d7c7b9ca1e",
    "addons": [
     {
@@ -5651,7 +5651,7 @@
    "breakfast": true,
    "wafSec": "Breakfast Sandwiches and Melts",
    "daypart": "allday",
-   "look": "Three Slices of Smithfield® Bacon, One Egg and a Slice of Melted American Cheese served on your choice of Toast",
+   "look": "Three Slices of Smithfield\u00ae Bacon, One Egg and a Slice of Melted American Cheese served on your choice of Toast",
    "img": "https://olo-images-live.imgix.net/a8/a88bf050b73b43e4a64ef2ac2b308a28.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=1200&h=800&fit=fill&fm=png32&bg=transparent&s=de87267af4dba0feb115a1abdfd317f3"
   },
   {
@@ -5708,7 +5708,7 @@
     },
     {
      "id": "peppered",
-     "name": "Peppered (jalapeños)",
+     "name": "Peppered (jalape\u00f1os)",
      "cal": 0,
      "unit": 0.65,
      "max": 1
@@ -5796,7 +5796,7 @@
     },
     {
      "id": "peppered",
-     "name": "Peppered (jalapeños)",
+     "name": "Peppered (jalape\u00f1os)",
      "cal": 0,
      "unit": 0.65,
      "max": 1
@@ -5843,7 +5843,7 @@
   {
    "id": "wh-texas-bacon-cheesesteak-melt-hashbrowns",
    "cat": "wafflehouse",
-   "name": "Texas Bacon Cheesesteak™ Melt with Hashbrowns",
+   "name": "Texas Bacon Cheesesteak\u2122 Melt with Hashbrowns",
    "size": "1 melt + hashbrowns",
    "price": 13.1,
    "store": "fastfood",
@@ -5882,7 +5882,7 @@
     },
     {
      "id": "peppered",
-     "name": "Peppered (jalapeños)",
+     "name": "Peppered (jalape\u00f1os)",
      "cal": 0,
      "unit": 0.65,
      "max": 1
@@ -5937,7 +5937,7 @@
    "wafSec": "Sandwiches",
    "daypart": "allday",
    "cal": 480,
-   "look": "Springer Mountain Farms® Grilled Chicken Breast with Smithfield® Bacon, served on a Grilled Bun",
+   "look": "Springer Mountain Farms\u00ae Grilled Chicken Breast with Smithfield\u00ae Bacon, served on a Grilled Bun",
    "img": "https://olo-images-live.imgix.net/59/59bab9c207ca42b19920255d207f84d1.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=1200&h=800&fit=fill&fm=png32&bg=transparent&s=c397b979fe09bcaa76e6386b430a4634",
    "addons": [
     {
@@ -5988,7 +5988,7 @@
    "wafSec": "Sandwiches",
    "daypart": "allday",
    "cal": 480,
-   "look": "Springer Mountain Farms® Grilled Chicken Breast served on a Grilled Bun",
+   "look": "Springer Mountain Farms\u00ae Grilled Chicken Breast served on a Grilled Bun",
    "img": "https://olo-images-live.imgix.net/3f/3fa40b8b228744d9a8a2d05d7659dad1.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=1200&h=800&fit=fill&fm=png32&bg=transparent&s=a9b4b32f90f4ace55e4a2b3fd9e81df4",
    "addons": [
     {
@@ -6219,7 +6219,7 @@
    "wafSec": "Sides",
    "daypart": "allday",
    "cal": 140,
-   "look": "Springer Mountain Farms® Grilled Chicken Breast (5-oz). Cut into bites.",
+   "look": "Springer Mountain Farms\u00ae Grilled Chicken Breast (5-oz). Cut into bites.",
    "img": "https://olo-images-live.imgix.net/dc/dc86081a562243aeb1ee86096059b87d.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=1200&h=800&fit=fill&fm=png32&bg=transparent&s=ee493acbdccd83a36fdd33c080843056"
   },
   {
@@ -6233,13 +6233,13 @@
    "wafSec": "Sides",
    "daypart": "allday",
    "cal": 140,
-   "look": "Springer Mountain Farms® Grilled Chicken Breast (5-oz)",
+   "look": "Springer Mountain Farms\u00ae Grilled Chicken Breast (5-oz)",
    "img": "https://olo-images-live.imgix.net/35/3557d192739649b8bce0484b645d37d5.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=1200&h=800&fit=fill&fm=png32&bg=transparent&s=6f51b68d7f37bade6b6504f93656a6cc"
   },
   {
    "id": "wh-bev-coke",
    "cat": "wafflehouse",
-   "name": "Large Coca-Cola®",
+   "name": "Large Coca-Cola\u00ae",
    "size": "Large",
    "price": 2.65,
    "store": "fastfood",
@@ -6251,7 +6251,7 @@
   {
    "id": "wh-bev-sprite",
    "cat": "wafflehouse",
-   "name": "Large Sprite®",
+   "name": "Large Sprite\u00ae",
    "size": "Large",
    "price": 2.65,
    "store": "fastfood",
@@ -6263,7 +6263,7 @@
   {
    "id": "wh-bev-hic",
    "cat": "wafflehouse",
-   "name": "Large HI-C® Fruit Punch",
+   "name": "Large HI-C\u00ae Fruit Punch",
    "size": "Large",
    "price": 2.65,
    "store": "fastfood",
@@ -6275,7 +6275,7 @@
   {
    "id": "wh-bev-tea",
    "cat": "wafflehouse",
-   "name": "ALICE'S ICED TEA™ - Sweet",
+   "name": "ALICE'S ICED TEA\u2122 - Sweet",
    "size": "Large",
    "price": 2.65,
    "store": "fastfood",
@@ -6311,7 +6311,7 @@
   {
    "id": "wh-bev-orange",
    "cat": "wafflehouse",
-   "name": "Simply® Orange",
+   "name": "Simply\u00ae Orange",
    "size": "1 serving",
    "price": 3.15,
    "store": "fastfood",
@@ -6323,7 +6323,7 @@
   {
    "id": "wh-bev-lemonade",
    "cat": "wafflehouse",
-   "name": "Simply® Lemonade",
+   "name": "Simply\u00ae Lemonade",
    "size": "1 serving",
    "price": 3.15,
    "store": "fastfood",
@@ -10406,7 +10406,8 @@
    "price": 0,
    "store": "tacobell",
    "tacCat": "Sides",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/22763_mild_sauce_packet_269x269.jpg"
   },
   {
    "id": "tb-hot-sauce-packet",
@@ -10416,7 +10417,8 @@
    "price": 0,
    "store": "tacobell",
    "tacCat": "Sides",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/22760_hot_sauce_packet_269x269.jpg"
   },
   {
    "id": "tb-fire-sauce-packet",
@@ -10426,7 +10428,8 @@
    "price": 0,
    "store": "tacobell",
    "tacCat": "Sides",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/22759_fire_sauce_packet_269x269.jpg"
   },
   {
    "id": "tb-diablo-sauce-packet",
@@ -10436,7 +10439,8 @@
    "price": 0,
    "store": "tacobell",
    "tacCat": "Sides",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/22765_diablo_sauce_packet_269x269.jpg"
   },
   {
    "id": "tb-avocado-verde-packet",
@@ -10446,7 +10450,8 @@
    "price": 0.2,
    "store": "tacobell",
    "tacCat": "Sides",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/23476_new_avocado_verde_salsa_sauce_packet_269x269.jpg"
   },
   {
    "id": "tb-avocado-ranch-dip",
@@ -10456,7 +10461,8 @@
    "price": 0.6,
    "store": "tacobell",
    "tacCat": "Sides",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/2383_avocado_ranch_sauce_269x269.jpg"
   },
   {
    "id": "tb-chipotle-sauce",
@@ -10466,17 +10472,19 @@
    "price": 0.6,
    "store": "tacobell",
    "tacCat": "Sides",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/2323_chipotle_sauce_269x269.jpg"
   },
   {
    "id": "tb-creamy-jalapeno-dip",
    "cat": "tacobell",
-   "name": "Creamy Jalapeño Dip",
+   "name": "Creamy Jalape\u00f1o Dip",
    "size": "Taco Bell",
    "price": 0.6,
    "store": "tacobell",
    "tacCat": "Sides",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/2240_creamy_jalapeno_sauce_269x269.jpg"
   },
   {
    "id": "tb-creamy-sriracha-sauce",
@@ -10486,7 +10494,8 @@
    "price": 0.6,
    "store": "tacobell",
    "tacCat": "Sides",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/8087_creamy_sriracha_sauce_269x269.jpg"
   },
   {
    "id": "tb-nacho-cheese-dip",
@@ -10496,7 +10505,8 @@
    "price": 0.6,
    "store": "tacobell",
    "tacCat": "Sides",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/2253_nacho_cheese_sauce_269x269.jpg"
   },
   {
    "id": "tb-spicy-ranch-dip",
@@ -10506,7 +10516,8 @@
    "price": 0.6,
    "store": "tacobell",
    "tacCat": "Sides",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/2519_spicy_ranch_269x269.jpg"
   },
   {
    "id": "tb-guacamole-side",
@@ -10516,7 +10527,8 @@
    "price": 0.6,
    "store": "tacobell",
    "tacCat": "Sides",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/2063_guacamole_269x269.jpg"
   },
   {
    "id": "tb-pico-de-gallo",
@@ -10526,7 +10538,8 @@
    "price": 0.6,
    "store": "tacobell",
    "tacCat": "Sides",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://tb-static.uber.com/prod/image-proc/processed_images/6a70dcb34c0913b1a77ccbf7fecd514e/a19bb09692310dfd41e49a96c424b3a6.jpeg"
   },
   {
    "id": "tb-sour-cream-dip",
@@ -10536,7 +10549,8 @@
    "price": 0.6,
    "store": "tacobell",
    "tacCat": "Sides",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/2053_reduced_fat_sour_cream_269x269.jpg"
   },
   {
    "id": "tb-crispy-nuggets-5",
@@ -10546,7 +10560,8 @@
    "price": 4.49,
    "store": "tacobell",
    "tacCat": "Specialties",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/29404_5pc_crispy_chicken_nuggets_269x269.jpg"
   },
   {
    "id": "tb-crispy-nuggets-10",
@@ -10556,7 +10571,8 @@
    "price": 7.49,
    "store": "tacobell",
    "tacCat": "Specialties",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/29405_10pc_crispy_chicken_nuggets_269x269.jpg"
   },
   {
    "id": "tb-3cheese-flatbread",
@@ -10566,7 +10582,8 @@
    "price": 2.39,
    "store": "tacobell",
    "tacCat": "Specialties",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/23499_new_3_cheese_chicken_flatbread_melt_269x269.jpg"
   },
   {
    "id": "tb-avocado-ranch-stacker",
@@ -10576,7 +10593,8 @@
    "price": 2.99,
    "store": "tacobell",
    "tacCat": "Specialties",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/25500_avocado_ranch_chicken_stacker_new_269x269.jpg"
   },
   {
    "id": "tb-classic-stacker",
@@ -10586,7 +10604,8 @@
    "price": 2.29,
    "store": "tacobell",
    "tacCat": "Specialties",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/24513_new_stacker_269x269.jpg"
   },
   {
    "id": "tb-double-stacked-taco",
@@ -10596,7 +10615,8 @@
    "price": 1.99,
    "store": "tacobell",
    "tacCat": "Tacos",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/26018_new_double_stacked_taco_269x269.jpg"
   },
   {
    "id": "tb-spicy-potato-taco",
@@ -10606,7 +10626,8 @@
    "price": 1.49,
    "store": "tacobell",
    "tacCat": "Tacos",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/22259_spicy_potato_soft_taco_269x269.jpg"
   },
   {
    "id": "tb-cantina-soft-taco",
@@ -10616,7 +10637,8 @@
    "price": 3.39,
    "store": "tacobell",
    "tacCat": "Tacos",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/23470_new_cantina_chicken_soft_taco_269x269.jpg"
   },
   {
    "id": "tb-black-bean-chalupa",
@@ -10626,7 +10648,8 @@
    "price": 4.19,
    "store": "tacobell",
    "tacCat": "Tacos",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/23153_black_bean_chalupa_269x269.jpg"
   },
   {
    "id": "tb-doritos-gordita",
@@ -10636,7 +10659,8 @@
    "price": 5.99,
    "store": "tacobell",
    "tacCat": "Tacos",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/24067_doritos_cheesy_gordita_crunch_269x269.jpg"
   },
   {
    "id": "tb-bean-burrito",
@@ -10646,7 +10670,8 @@
    "price": 2.09,
    "store": "tacobell",
    "tacCat": "Burritos",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/22200_bean_burrito_269x269.jpg"
   },
   {
    "id": "tb-cheesy-bean-rice",
@@ -10656,7 +10681,8 @@
    "price": 1.59,
    "store": "tacobell",
    "tacCat": "Burritos",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/22283_cheesy_bean_and_rice_burrito_269x269.jpg"
   },
   {
    "id": "tb-cheesy-double-beef",
@@ -10666,7 +10692,8 @@
    "price": 2.99,
    "store": "tacobell",
    "tacCat": "Burritos",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/23226_cheesy_double_beef_burrito_269x269.jpg"
   },
   {
    "id": "tb-beefy-potato-griller",
@@ -10676,7 +10703,8 @@
    "price": 2.89,
    "store": "tacobell",
    "tacCat": "Burritos",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/25501_beefy_potato_loaded_griller_269x269.jpg"
   },
   {
    "id": "tb-chicken-enchilada-burrito",
@@ -10686,7 +10714,8 @@
    "price": 3.0,
    "store": "tacobell",
    "tacCat": "Burritos",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/23394_new_chicken_enchilada_burrito_1400x800.jpg"
   },
   {
    "id": "tb-black-bean-crunchwrap",
@@ -10696,7 +10725,8 @@
    "price": 5.59,
    "store": "tacobell",
    "tacCat": "Specialties",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/26051_vegetarian_crunchwrap_1400x800.jpg"
   },
   {
    "id": "tb-cantina-bowl",
@@ -10706,7 +10736,8 @@
    "price": 6.99,
    "store": "tacobell",
    "tacCat": "Specialties",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/21964_cantina_chicken_bowl_1400x800.jpg"
   },
   {
    "id": "tb-veggie-bowl",
@@ -10716,7 +10747,8 @@
    "price": 7.59,
    "store": "tacobell",
    "tacCat": "Specialties",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/29132_veggie_bowl_1400x800.jpg"
   },
   {
    "id": "tb-veggie-mexican-pizza",
@@ -10726,7 +10758,8 @@
    "price": 6.09,
    "store": "tacobell",
    "tacCat": "Specialties",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/23326_veggie_mexican_pizza_1400x800.jpg"
   },
   {
    "id": "tb-cheese-quesadilla",
@@ -10736,7 +10769,8 @@
    "price": 5.69,
    "store": "tacobell",
    "tacCat": "Quesadillas",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.co.uk/wp-content/uploads/2021/04/E3-Website-ProductPageBanner-CheeseQuesadilla-1370x650px.jpg"
   },
   {
    "id": "tb-cantina-quesadilla",
@@ -10746,7 +10780,8 @@
    "price": 6.49,
    "store": "tacobell",
    "tacCat": "Quesadillas",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/23477_cantina_chicken_quesadilla_new_1400x800.jpg"
   },
   {
    "id": "tb-quesarito",
@@ -10756,7 +10791,8 @@
    "price": 4.99,
    "store": "tacobell",
    "tacCat": "Burritos",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/22371_quesarito_1400x800.jpg"
   },
   {
    "id": "tb-flamin-hot-grilled-cheese",
@@ -10766,7 +10802,8 @@
    "price": 4.99,
    "store": "tacobell",
    "tacCat": "Burritos",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/29071_flamin_hot_burrito_1400x800.jpg"
   },
   {
    "id": "tb-chips-guac",
@@ -10776,7 +10813,8 @@
    "price": 3.39,
    "store": "tacobell",
    "tacCat": "Sides",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/23318_new_chips_and_guacamole_1400x800.jpg"
   },
   {
    "id": "tb-chips-nacho-cheese",
@@ -10786,7 +10824,8 @@
    "price": 2.69,
    "store": "tacobell",
    "tacCat": "Sides",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/22500_chips_and_nacho_cheese_sauce_1400x800.jpg"
   },
   {
    "id": "tb-nacho-fries",
@@ -10796,7 +10835,8 @@
    "price": 2.59,
    "store": "tacobell",
    "tacCat": "Sides",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/28183_nacho_fries_large_1400x800.jpg"
   },
   {
    "id": "tb-seasoned-fries",
@@ -10806,7 +10846,8 @@
    "price": 2.29,
    "store": "tacobell",
    "tacCat": "Sides",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.co.uk/wp-content/uploads/2023/04/E3-Website-ProductPageBanner-LargeSeasonedFries-1370x650px.jpg"
   },
   {
    "id": "tb-pintos-cheese",
@@ -10816,7 +10857,8 @@
    "price": 2.89,
    "store": "tacobell",
    "tacCat": "Sides",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/22510_pintos_n_cheese_1025x480.jpg"
   },
   {
    "id": "tb-black-beans-rice",
@@ -10826,7 +10868,8 @@
    "price": 2.09,
    "store": "tacobell",
    "tacCat": "Sides",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/22393_black_beans_and_rice_1400x800.jpg"
   },
   {
    "id": "tb-loaded-beef-nachos",
@@ -10836,7 +10879,8 @@
    "price": 2.99,
    "store": "tacobell",
    "tacCat": "Nachos",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/22159_new_loaded_beef_nachos_1025x480.jpg"
   },
   {
    "id": "tb-mini-taco-salad",
@@ -10846,7 +10890,8 @@
    "price": 2.49,
    "store": "tacobell",
    "tacCat": "Specialties",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/25502_mini_taco_salad_1400x800.jpg"
   },
   {
    "id": "tb-flamin-mini-salad",
@@ -10856,17 +10901,19 @@
    "price": 2.49,
    "store": "tacobell",
    "tacCat": "Specialties",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/25512_flamin_hot_mini_taco_salad_1400x800.jpg"
   },
   {
    "id": "tb-steak-jalapeno-nacho-fries",
    "cat": "tacobell",
-   "name": "Steak & Jalapeño Nacho Fries",
+   "name": "Steak & Jalape\u00f1o Nacho Fries",
    "size": "Taco Bell",
    "price": 5.49,
    "store": "tacobell",
    "tacCat": "Nachos",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/28135_steak_and_jalapeno_nacho_fries_1400x800.jpg"
   },
   {
    "id": "tb-cheesy-roll-up",
@@ -10876,7 +10923,8 @@
    "price": 1.39,
    "store": "tacobell",
    "tacCat": "Sides",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/22152_cheesy_roll_up_1400x800.jpg"
   },
   {
    "id": "tb-taco-party-pack",
@@ -10886,7 +10934,8 @@
    "price": 17.69,
    "store": "tacobell",
    "tacCat": "Combos",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/22189_taco_12_pack_1025x480.jpg"
   },
   {
    "id": "tb-soft-taco-party-pack",
@@ -10896,7 +10945,8 @@
    "price": 17.99,
    "store": "tacobell",
    "tacCat": "Combos",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/22187_soft_taco_party_pack_1400x800.jpg"
   },
   {
    "id": "tb-supreme-taco-party-pack",
@@ -10906,7 +10956,8 @@
    "price": 24.79,
    "store": "tacobell",
    "tacCat": "Combos",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/21200_supreme_taco_party_pack_750x340.jpg"
   },
   {
    "id": "tb-doritos-party-pack",
@@ -10916,7 +10967,8 @@
    "price": 27.99,
    "store": "tacobell",
    "tacCat": "Combos",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/25990_doritos_locos_taco_party_pack_750x340.jpg"
   },
   {
    "id": "tb-meal-for-2",
@@ -10926,7 +10978,8 @@
    "price": 12.5,
    "store": "tacobell",
    "tacCat": "Combos",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/23218_meal_for_2_1400x800.jpg"
   },
   {
    "id": "tb-meal-for-4",
@@ -10936,7 +10989,8 @@
    "price": 20.83,
    "store": "tacobell",
    "tacCat": "Combos",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/23220_variety_cravings_meal_1400x800.jpg"
   },
   {
    "id": "tb-cravings-pack",
@@ -10946,7 +11000,8 @@
    "price": 15.99,
    "store": "tacobell",
    "tacCat": "Combos",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/60528_taco_and_burrito_pack_1400x800.jpg"
   },
   {
    "id": "tb-build-cravings-box",
@@ -10956,7 +11011,8 @@
    "price": 6.49,
    "store": "tacobell",
    "tacCat": "Combos",
-   "daypart": "lunch"
+   "daypart": "lunch",
+   "img": "https://www.tacobell.com/images/23155_my_cravings_box-v2_1400x800.jpg"
   }
  ]
 }
