@@ -1182,7 +1182,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.18 · Dec 9, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.19 · Dec 9, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1247,7 +1247,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.18</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.19</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1309,7 +1309,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.18 · Dec 9, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.19 · Dec 9, 2026</p>
           </div>
         </div>
       </div>
@@ -1411,7 +1411,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.18 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.19 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -24488,7 +24488,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.18 · Dec 9, 2026";
+var BUILD_VERSION = "browser v1.19 · Dec 9, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -35867,6 +35867,14 @@ function init(){
       var p = pendingTap; pendingTap = null;
       var dx = e.clientX - p.x, dy = e.clientY - p.y;
       if(dx*dx + dy*dy >= DRAG_TOL*DRAG_TOL) return;
+      /* v1.19: re-verify against the LIVE rect at tap-release time — if
+         the layer scrolled/moved under the finger (momentum scroll,
+         drawer slide), the armed element is no longer under the tap
+         and must not fire. Rect is read fresh here, never cached. */
+      try{
+        var lr = vvShiftRect(p.el.getBoundingClientRect());
+        if(lr.width && lr.height && !inZone(e.clientX, e.clientY, lr, 6)) return;
+      }catch(_){}
       fireEl(p.el, e.clientX, e.clientY);
     }, true);
     window.addEventListener("pointercancel", function(){ pendingTap = null; }, true);
@@ -36942,12 +36950,20 @@ function onHeading(e){
   if(Math.abs(diff) < 3) return;
   nav.rot = (nav.rot + diff * 0.22 + 360) % 360;
 }
-/* v1.18 debug touch colliders (nick, Dec 9 2026): ?debug=1 draws an
+/* v1.19 debug touch colliders (nick, Dec 9 2026): ?debug=1 draws an
    outline + label for every armed tap zone exactly where the dispatcher
    thinks it is (vvShiftRect visual coords, solid lime), plus the raw
    layout rect dashed magenta when they differ, and the live
-   visualViewport offset — so a screenshot shows any offset vs the
-   visible buttons. No UI added in normal use. */
+   visualViewport offset. v1.19 scroll tracking: nick's video showed the
+   lime boxes lagging/ghosting during drawer/settings scrolling (the
+   500ms interval + innerHTML rebuild could not keep up, and iOS
+   momentum scroll fires few scroll events). Now a pooled set of
+   absolutely-positioned nodes is moved with transform on EVERY
+   animation frame while debug is on, reading each element's live
+   getBoundingClientRect that frame — so zones track visible buttons
+   through scroll, momentum, and slide animations with no rebuild.
+   Capture-phase scroll on document (all containers) also schedules a
+   frame. No UI added in normal use. */
 (function(){
   try{
     if(!/[?&]debug=1\b/.test(location.search)) return;
@@ -36955,6 +36971,9 @@ function onHeading(e){
     ov.id = "debugTapZones";
     ov.style.cssText = "position:fixed;inset:0;z-index:99999;pointer-events:none;overflow:hidden";
     document.body.appendChild(ov);
+    var hud = document.createElement("div");
+    hud.style.cssText = "position:absolute;top:2px;left:2px;background:#000;color:#0f0;font:11px monospace;padding:2px 6px;z-index:2";
+    ov.appendChild(hud);
     function label(el){
       return el.id || el.getAttribute("data-cat") || el.getAttribute("data-menu-tab") ||
         el.getAttribute("data-menu-sub") || (el.textContent || "").trim().slice(0, 18) || el.tagName;
@@ -36971,29 +36990,61 @@ function onHeading(e){
       if(sv && !sv.classList.contains("hidden")) return sv.querySelectorAll("button,[role='button'],input,select,textarea,a[href],.catHead,.chatImg");
       return document.querySelectorAll("#hamburgerBtn,#earningsPill,#goOnlineBtn,#recenterBtn,#safetyQuickBtn,#compassMapBtn,#quickChatBtn");
     }
+    var pool = new Map(); /* el -> {box, raw} pooled nodes, transform-moved */
+    function nodeFor(el){
+      var n = pool.get(el);
+      if(n) return n;
+      var raw = document.createElement("div");
+      raw.style.cssText = "position:absolute;left:0;top:0;border:1px dashed #f0f;box-sizing:border-box;will-change:transform;display:none";
+      var box = document.createElement("div");
+      box.style.cssText = "position:absolute;left:0;top:0;border:2px solid #0f0;background:rgba(0,255,0,.08);box-sizing:border-box;color:#0f0;font:10px monospace;overflow:hidden;white-space:nowrap;will-change:transform";
+      box.textContent = label(el);
+      ov.appendChild(raw); ov.appendChild(box);
+      n = {box: box, raw: raw, w: -1, h: -1};
+      pool.set(el, n);
+      return n;
+    }
+    function place(node, x, y, w, h){
+      node.style.transform = "translate(" + x + "px," + y + "px)";
+      if(node._w !== w){ node.style.width = w + "px"; node._w = w; }
+      if(node._h !== h){ node.style.height = h + "px"; node._h = h; }
+    }
+    var rafId = 0;
     function draw(){
+      rafId = 0;
       var vv = window.visualViewport;
-      var html = '<div style="position:absolute;top:2px;left:2px;background:#000;color:#0f0;font:11px monospace;padding:2px 6px">debug taps vvTop=' +
-        (vv ? vv.offsetTop : "n/a") + " vvLeft=" + (vv ? vv.offsetLeft : "n/a") + " inner=" + window.innerWidth + "x" + window.innerHeight + "</div>";
+      hud.textContent = "debug taps vvTop=" + (vv ? vv.offsetTop : "n/a") +
+        " vvLeft=" + (vv ? vv.offsetLeft : "n/a") + " inner=" + window.innerWidth + "x" + window.innerHeight;
+      var seen = new Set();
       activeEls().forEach(function(el){
         if(el.disabled || el.classList.contains("hidden") || el.type === "hidden") return;
-        var r = el.getBoundingClientRect();
+        var r = el.getBoundingClientRect(); /* live rect, this frame */
         if(!r.width || !r.height) return;
         var z = vvShiftRect(r);
         if(z.bottom < 0 || z.top > window.innerHeight || z.right < 0 || z.left > window.innerWidth) return;
-        if(Math.abs(z.top - r.top) > 0.5 || Math.abs(z.left - r.left) > 0.5)
-          html += '<div style="position:absolute;left:' + r.left + "px;top:" + r.top + "px;width:" + r.width + "px;height:" + r.height + 'px;border:1px dashed #f0f;box-sizing:border-box"></div>';
-        html += '<div style="position:absolute;left:' + z.left + "px;top:" + z.top + "px;width:" + z.width + "px;height:" + z.height +
-          'px;border:2px solid #0f0;background:rgba(0,255,0,.08);box-sizing:border-box;color:#0f0;font:10px monospace;overflow:hidden;white-space:nowrap">' +
-          esc(label(el)) + "</div>";
+        seen.add(el);
+        var n = nodeFor(el);
+        n.box.style.display = "";
+        place(n.box, z.left, z.top, z.width, z.height);
+        if(Math.abs(z.top - r.top) > 0.5 || Math.abs(z.left - r.left) > 0.5){
+          n.raw.style.display = "";
+          place(n.raw, r.left, r.top, r.width, r.height);
+        } else n.raw.style.display = "none";
       });
-      ov.innerHTML = html;
+      pool.forEach(function(n, el){
+        if(!seen.has(el)){ n.box.style.display = "none"; n.raw.style.display = "none"; }
+      });
+      /* Continuous rAF while debug is on: tracks momentum scroll and
+         slide animations that fire no scroll events on iOS. */
+      rafId = requestAnimationFrame(draw);
     }
+    function schedule(){ if(!rafId) rafId = requestAnimationFrame(draw); }
     draw();
-    setInterval(draw, 500);
-    window.addEventListener("resize", draw);
-    window.addEventListener("scroll", draw, true);
-    window.addEventListener("pointerup", function(){ setTimeout(draw, 60); }, true);
+    document.addEventListener("scroll", schedule, true); /* capture: every scroll container */
+    window.addEventListener("resize", schedule);
+    if(window.visualViewport) window.visualViewport.addEventListener("resize", schedule);
+    window.addEventListener("pointerup", schedule, true);
+    window.__debugTapZones = {draw: draw, pool: pool}; /* harness hook */
   }catch(e){}
 })();
 function renderAll(){ renderStatus(); renderOrders(); renderMenu(); renderTax(); renderExpenses(); renderBlacklist(); renderEarnings(); }
