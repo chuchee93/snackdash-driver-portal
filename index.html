@@ -21,6 +21,11 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.2.1/jspdf.umd.min.js"></script>
 <style>
 *{box-sizing:border-box}
+/* v1.17 (nick, Dec 9 2026): long-press must never trigger iOS text
+   selection / Copy / Look Up on buttons, menu rows, or any other
+   interactive UI in any menu or sub-menu. Text fields stay selectable. */
+body,button,a,label,[role="button"],[onclick],.catHead,.menuRow,.setRow,.drawerRow,.sheetRow,.optRow,.chip,.storeTab,.shopTab,.shopItem,.ffItemRow,.setItem,button *,a *,label *,[role="button"] *,[onclick] *,.catHead *,.menuRow *,.setRow *,.drawerRow *,.sheetRow *,.optRow *,.chip *,.storeTab *,.shopTab *,.shopItem *,.ffItemRow *,.setItem *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,select,[contenteditable="true"]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 html,body{margin:0;padding:0;background:#1b1b1b;color:#f2f2f2;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
 body{padding-bottom:env(safe-area-inset-bottom)}
 a{color:#DE0202}
@@ -1177,7 +1182,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.16 · Dec 9, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.17 · Dec 9, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1242,7 +1247,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.16</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.17</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1304,7 +1309,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.16 · Dec 9, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.17 · Dec 9, 2026</p>
           </div>
         </div>
       </div>
@@ -1406,7 +1411,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.16 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.17 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -24483,7 +24488,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.16 · Dec 9, 2026";
+var BUILD_VERSION = "browser v1.17 · Dec 9, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -35615,6 +35620,18 @@ function init(){
      same element, so the action fires exactly once. */
   (function(){
     var portal = $("portal"); if(!portal) return;
+    /* v1.17: belt-and-braces with the CSS guard — no text selection or
+       callout menu from long-pressing any UI; text fields exempt. */
+    document.addEventListener("selectstart", function(e){
+      var t = e.target;
+      if(t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      e.preventDefault();
+    }, true);
+    document.addEventListener("contextmenu", function(e){
+      var t = e.target;
+      if(t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      e.preventDefault();
+    }, true);
     var MAIN_IDS = ["hamburgerBtn", "earningsPill", "goOnlineBtn", "recenterBtn", "safetyQuickBtn", "compassMapBtn", "quickChatBtn"];
     var lastTap = null; // {key, t, x, y} — the element the dispatch just fired, so the browser's own duplicate click for it can be swallowed
     var pendingTap = null; // {el, x, y, t} — v57: a pointerdown only ARMS a tap; it fires on pointerup if the finger barely moved, never on a scroll drag
@@ -35703,7 +35720,13 @@ function init(){
        (navSheet Report/Voice, settings sub-menu buttons, modals). */
     function armLayerButtons(container, x, y, e){
       if(!container) return false;
-      var els = container.querySelectorAll("button, [role='button'], input, select, textarea, a[href]");
+      /* v1.17 (nick video, Dec 9 2026): category headers (.catHead) are
+         DIVs with a delegated click, not buttons — v1.16's selector
+         missed them, so Menu category rows fell through to native
+         hit-testing and landed offset from the visible row (long-press
+         even selected the label text). Same for chat images. Every
+         clickable in every menu/sub-menu now arms by exact geometry. */
+      var els = container.querySelectorAll("button, [role='button'], input, select, textarea, a[href], .catHead, .chatImg");
       var best = null, bestD = Infinity;
       for(var i = 0; i < els.length; i++){
         var el = els[i];
