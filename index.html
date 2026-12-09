@@ -1182,7 +1182,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.19 · Dec 9, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.20 · Dec 9, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1247,7 +1247,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.19</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.20</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1262,6 +1262,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button type="button" class="drawerRow" data-cat="messages"><span class="drawerIcon">🎨</span>Chat settings<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" id="drawerHelpBtn"><span class="drawerIcon">❓</span>Help<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow drawerOffline hidden" id="drawerGoOfflineBtn"><span class="drawerIcon">⏻</span>Go offline</button>
+      <button type="button" class="drawerRow" id="drawerUpdateBtn"><span class="drawerIcon">⬆️</span>Update app<span class="small muted" id="updateStatus" style="margin-left:auto"></span></button>
     </div>
     <button type="button" id="drawerGrabTab" class="hidden" aria-label="Grab to slide the sidebar closed">&#8249;</button>
     <div id="settingsView" class="hidden">
@@ -1309,7 +1310,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.19 · Dec 9, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.20 · Dec 9, 2026</p>
           </div>
         </div>
       </div>
@@ -1411,7 +1412,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.19 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.20 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -24488,7 +24489,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.19 · Dec 9, 2026";
+var BUILD_VERSION = "browser v1.20 · Dec 9, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -29083,7 +29084,7 @@ function audioResumeIfSuspended(){
      warmed only once the context is actually running. */
   try{
     if(!audioCtx) return null;
-    if(audioCtx.state === "suspended"){
+    if(audioCtx.state === "suspended" || audioCtx.state === "interrupted"){
       var p = audioCtx.resume();
       if(p && p.catch) p.catch(function(){});
       window.__audioResumeCalls = (window.__audioResumeCalls || 0) + 1;
@@ -29121,9 +29122,10 @@ function audioWarmUp(){
      pageshow / visibilitychange handlers clear the flag too, so a return
      from background re-arms the unlock. */
   try{
+    if(audioCtx && audioCtx.state === "closed"){ audioCtx = null; _audioWarmed = false; }
     audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
     if(!audioCtx) return;
-    if(audioCtx.state === "suspended"){
+    if(audioCtx.state === "suspended" || audioCtx.state === "interrupted"){
       _audioWarmed = false; window.__audioWarmed = false;
       var p = audioResumeIfSuspended();
       if(p && p.then){
@@ -29146,9 +29148,10 @@ function beep(freq, dur, type, gain, when){
      resume attempts over ~300ms, then give up silently — a chirp must
      never spin forever. */
   try{
+    if(audioCtx && audioCtx.state === "closed") audioCtx = null;
     audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
     if(!audioCtx) return;
-    if(audioCtx.state === "suspended"){
+    if(audioCtx.state === "suspended" || audioCtx.state === "interrupted"){
       var p = audioResumeIfSuspended();
       if(p && p.then){
         var _tries = 0;
@@ -29290,7 +29293,24 @@ function ttsWarmUp(){
     window.speechSynthesis.speak(u);
   }catch(e){}
 }
+function audioRecover(reason){
+  /* v1.20: long background/swipe-away kills iOS audio (context
+     interrupted/closed, speech paused/stale) and it never came back
+     without force-close. On every return path: drop a closed context,
+     resume interrupted/suspended, unpause speech, and re-arm TTS warm-up
+     so the next tap re-unlocks speech. */
+  try{ if(audioCtx && audioCtx.state === "closed"){ audioCtx = null; _audioWarmed = false; window.__audioWarmed = false; } }catch(e){}
+  try{ audioWarmUp(); }catch(e){}
+  try{ if("speechSynthesis" in window){ if(window.speechSynthesis.paused) window.speechSynthesis.resume(); _ttsWarmed = false; } }catch(e){}
+  window.__audioRecoveries = (window.__audioRecoveries || 0) + 1;
+  window.__lastAudioRecover = reason || "";
+}
+window.__audioRecover = audioRecover;
 if(typeof document !== "undefined"){
+  document.addEventListener("visibilitychange", function(){ if(!document.hidden) audioRecover("visibility"); else { _ttsWarmed = false; _audioWarmed = false; } });
+  window.addEventListener("pageshow", function(){ audioRecover("pageshow"); });
+  window.addEventListener("focus", function(){ audioRecover("focus"); });
+  setInterval(function(){ try{ if(!document.hidden && audioCtx && audioCtx.state !== "running") audioRecover("keepalive"); }catch(e){} }, 15000);
   document.addEventListener("pointerdown", function(){ ttsWarmUp(); audioWarmUp(); /* v59: same gesture unlocks the beep AudioContext */ if(_ttsVoice === null) _ttsVoice = ttsPickVoice(); }, { passive: true });
   if("speechSynthesis" in window){
     try{ window.speechSynthesis.onvoiceschanged = function(){ _ttsVoice = ttsPickVoice(); }; }catch(e){}
@@ -35867,7 +35887,7 @@ function init(){
       var p = pendingTap; pendingTap = null;
       var dx = e.clientX - p.x, dy = e.clientY - p.y;
       if(dx*dx + dy*dy >= DRAG_TOL*DRAG_TOL) return;
-      /* v1.19: re-verify against the LIVE rect at tap-release time — if
+      /* v1.20: re-verify against the LIVE rect at tap-release time — if
          the layer scrolled/moved under the finger (momentum scroll,
          drawer slide), the armed element is no longer under the tap
          and must not fire. Rect is read fresh here, never cached. */
@@ -35923,6 +35943,7 @@ function init(){
   var srp = $("setReportBtn"); if(srp) srp.onclick = function(){ closeSettingsView(); openNavSheet("report"); };
   var gav2 = $("setGoAvailableBtn"); if(gav2) gav2.onclick = function(){ closeSettingsView(); setStatus(state.status === "available" ? "offline" : "available"); }; // v69 availability toggle (nick, Dec 7 2026): one button under Navigator, flips both ways — replaces the sidebar Recenter row (the map crosshair recenter is untouched). Manual override, never gated on order state, one tap, no confirm.
   var rto2 = $("setReturnToOrderBtn"); if(rto2) rto2.onclick = function(){ backToOrderView(); }; // v70 "Return to order" (nick, Dec 7 2026): persistent Navigator button — same routing as the v68 Order Details "Back to order", no second copy. One tap, no confirm, never changes order state.
+  var ub = $("drawerUpdateBtn"); if(ub) ub.onclick = function(){ manualUpdateApp(); };
   var esb = $("setEnableSoundsBtn"); if(esb) esb.onclick = function(){ try{ audioWarmUp(); }catch(e){} playNewOrderChirp(); chimeLog("enable sounds tapped (ctx=" + (audioCtx ? audioCtx.state : "none") + ")"); }; // v70 "Tap to enable sounds" (nick, Dec 7 2026): Safety section — one tap wakes the AudioContext and plays the chirp once, so he hears it work. A tap IS a gesture, so it both unlocks audio and proves the chirp. Stays there to tap anytime sounds feel asleep. Settings stay open — the chime is audio-only, nothing to navigate to.
   var gob = $("goOnlineBtn"); if(gob) gob.onclick = function(){ setStatus("available"); };
   var qcb = $("quickChatBtn"); if(qcb) qcb.onclick = function(){ var ao = activeOrder(); var id = ao && (ao.orderId || ao._id); if(!id) return; openChatSheet(id); }; // v51: quick-access chat — opens the current order's chat (openChatSheet marks it seen)
@@ -36209,6 +36230,34 @@ function checkForNewBuild(){
   }catch(e){}
 }
 window.__autoUpdate = { check: checkForNewBuild, safe: autoUpdateSafe, pending: function(){ return _pendingBuild; }, setPending: function(v){ _pendingBuild = v; }, maybe: maybeAutoUpdate, reload: autoReloadToBuild };
+function manualUpdateApp(){
+  /* v1.20 (nick): visible Update button in drawer. Force-check served
+     build (bypass throttle), then cache-bust reload to latest. Order
+     state lives in Firebase/localStorage, so reload restores it. */
+  var st = $("updateStatus"); if(st) st.textContent = "Checking…";
+  var done = function(msg){ if(st) st.textContent = msg; };
+  var reloadLatest = function(served){
+    done(served ? ("Updating to v" + Math.floor(served/100) + "." + (served%100) + "…") : "Reloading latest…");
+    try{ sessionStorage.removeItem("snackdash-driver-autoupdate"); }catch(e){}
+    var u = new URL(location.href);
+    u.searchParams.set("_cb", String(Date.now()));
+    if(served) u.searchParams.set("_upd", String(served));
+    var go = window.__autoUpdateNavigate || function(url){ location.replace(url); };
+    setTimeout(function(){ go(u.toString()); }, 250);
+  };
+  try{
+    var url = location.href.split("#")[0].split("?")[0] + "?_cb=" + Date.now();
+    fetch(url, { cache: "no-store", headers: { "Range": "bytes=0-524287" } }).then(function(r){
+      return (r && (r.ok || r.status === 206)) ? r.text() : null;
+    }).then(function(txt){
+      var served = txt ? buildNumOf(txt.match(/browser build v(\d+)(?:\.(\d+))?/)) : 0;
+      var running = buildNumOf((typeof BUILD_VERSION !== "undefined" ? BUILD_VERSION : "").match(/v(\d+)(?:\.(\d+))?/));
+      if(served && served <= running){ done("Up to date ✓"); setTimeout(function(){ reloadLatest(served); }, 600); }
+      else reloadLatest(served);
+    }).catch(function(){ reloadLatest(0); });
+  }catch(e){ reloadLatest(0); }
+}
+window.__manualUpdateApp = manualUpdateApp;
 function applyShareToggle(){
   /* Emergency location-sharing switch (nick, Dec 2 2026). Unmistakable state:
      sharing = yellow button, "Sharing location"; stopped = RED button,
@@ -36950,11 +36999,11 @@ function onHeading(e){
   if(Math.abs(diff) < 3) return;
   nav.rot = (nav.rot + diff * 0.22 + 360) % 360;
 }
-/* v1.19 debug touch colliders (nick, Dec 9 2026): ?debug=1 draws an
+/* v1.20 debug touch colliders (nick, Dec 9 2026): ?debug=1 draws an
    outline + label for every armed tap zone exactly where the dispatcher
    thinks it is (vvShiftRect visual coords, solid lime), plus the raw
    layout rect dashed magenta when they differ, and the live
-   visualViewport offset. v1.19 scroll tracking: nick's video showed the
+   visualViewport offset. v1.20 scroll tracking: nick's video showed the
    lime boxes lagging/ghosting during drawer/settings scrolling (the
    500ms interval + innerHTML rebuild could not keep up, and iOS
    momentum scroll fires few scroll events). Now a pooled set of
