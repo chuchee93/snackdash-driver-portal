@@ -1206,7 +1206,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.26 · Dec 9, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.27 · Dec 9, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1271,7 +1271,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.26</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.27</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1334,7 +1334,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.26 · Dec 9, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.27 · Dec 9, 2026</p>
           </div>
         </div>
       </div>
@@ -1436,7 +1436,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.26 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.27 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -24569,7 +24569,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.26 · Dec 9, 2026";
+var BUILD_VERSION = "browser v1.27 · Dec 9, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -33775,6 +33775,7 @@ function chatTopUpRequestSend(id){
   var method = o.paymentMethod === "venmo" ? "venmo" : "square";
   var feeCents = chatTopUpFeeCents(baseCents, method);
   var totalCents = baseCents + feeCents;
+  if(method === "square" && totalCents < 100) totalCents = 100; /* Square $1 minimum */
   var requestId = "tu" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   var mid = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   var text = "💲 Top-up request: " + money(totalCents/100) + " — " + reason
@@ -34112,7 +34113,17 @@ recorded on the entry. */
   o.substitutes = subs; // optimistic local copy — the listener confirms it
   var t = itemTotals(Object.assign({}, o, { substitutes: subs }));
   updateOrder(id, { substitutes: subs, subtotal: Math.round(t.subtotal*100)/100, total: Math.round(t.total*100)/100, subDiffTotal: Math.round((t.subDiff||0)*100)/100, subTopUpTotal: Math.round((t.topUpTotal||0)*100)/100 }).catch(function(){});
-  if(subPrice != null && cur.subDiffCents > 0 && o.paymentConfirmed && !o.isTest) markSubDiffManualRefund(o, idx, cur.subDiffCents);
+  if(subPrice != null && cur.subDiffCents > 0 && o.paymentConfirmed && !o.isTest && !cur.subRefundAuto){
+    if(isSquareHoldOrder(o) && o.squarePaymentId && o.squareHoldState === "captured"){
+      var _dc = cur.subDiffCents;
+      squareWorker("/square/refund", { orderId: id, paymentId: o.squarePaymentId, amountCents: _dc, refundKey: "subdiff-" + idx }).then(function(j){
+        var o3 = state.orders[id] || o, s3 = Object.assign({}, o3.substitutes || {}), c3 = Object.assign({}, s3[idx] || {});
+        c3.subRefundAuto = !!(j && j.refunded); s3[idx] = c3; o3.substitutes = s3;
+        updateOrder(id, { substitutes: s3 }).catch(function(){});
+        if(!(j && j.refunded)) markSubDiffManualRefund(o, idx, _dc);
+      }).catch(function(){ markSubDiffManualRefund(o, idx, _dc); });
+    } else markSubDiffManualRefund(o, idx, cur.subDiffCents);
+  }
   return true;
 }
 /* Confirm a pending Square/Venmo top-up when the money lands. */
@@ -34277,7 +34288,8 @@ function addSubstitution(productId){
   var moneyTxt = diff > 0.001 ? " That's " + money(diff * (+it.qty || 1)) + " more — you'd pay only the difference, no extra delivery fee."
     : diff < -0.001 ? " That's " + money(-diff * (+it.qty || 1)) + " less — the difference will be refunded to you."
     : " Same price as the original — no extra charge.";
-  var caption = "Substitute suggestion — " + it.name + ": " + p.name + " — " + money(price) + " (was " + money(+it.price || 0) + ")." + moneyTxt + " Accept or decline it in your order summary.";
+  var _qty = +it.qty || 1;
+  var caption = "Substitute suggestion — " + it.name + ": " + p.name + " — " + money(price) + " (was " + money(+it.price || 0) + "). Original total " + money((+it.price||0)*_qty) + " → substitute total " + money(price*_qty) + " — total difference " + money(Math.abs(diff)*_qty) + (diff>0.001?" more":diff<-0.001?" less (refunded to you)":"") + "." + moneyTxt + " Accept or decline it in chat or your order summary.";
   var extra = { subPrice: price, subOffer: { idx: idx, menuId: p.id, name: p.name, price: price, photo: img || "", size: p.size || "", addedBy: "driver" } };
   if(img) chatSendImage(id, img, caption, extra);
   else if(db){
