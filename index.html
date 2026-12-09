@@ -645,7 +645,7 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 .ffItemBtns{position:absolute;right:12px;top:12px;display:flex;gap:6px}
 .ffRemoved{opacity:.65}
 .ffAddWrap{position:relative}
-#ffAddItemBtn{position:absolute;right:0;top:50%;transform:translateY(-50%);background:#2c2c2e;color:#fff;border:1px solid #666;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:800}
+#ffAddItemBtn{position:absolute;right:0;top:-10px;transform:none;background:#2c2c2e;color:#fff;border:1px solid #666;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:800}
 .shopPhotos{display:flex;gap:8px;margin-bottom:8px}
 .shopPhotos img{width:96px;height:96px;object-fit:cover;border-radius:10px;background:#111}
 .shopNoPhoto{width:96px;height:96px;border-radius:10px;background:#1c1c1e;border:1px dashed #555;color:#999;font-size:12px;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px}
@@ -1206,7 +1206,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.27 · Dec 9, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.28 · Dec 9, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1271,7 +1271,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.27</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.28</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1334,7 +1334,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.27 · Dec 9, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.28 · Dec 9, 2026</p>
           </div>
         </div>
       </div>
@@ -1436,7 +1436,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.27 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.28 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -24569,7 +24569,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.27 · Dec 9, 2026";
+var BUILD_VERSION = "browser v1.28 · Dec 9, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -33461,7 +33461,13 @@ function bindChat(root){
 function chatSendImage(orderId, img, caption, extra){
   if(!orderId || !db || !img) return Promise.resolve(false);
   var mid = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  var body = { id: mid, sender: "driver", text: caption || "", img: img, createdAt: firebase.database.ServerValue.TIMESTAMP };
+  /* v1.28: live Firebase rules v13 require message text length 1-500;
+     a photo with an empty caption was PERMISSION_DENIED. Default the
+     caption and cap it so photo payloads always satisfy the rule. */
+  var cap = (caption == null ? "" : String(caption)).trim();
+  if(!cap) cap = "Photo";
+  if(cap.length > 500) cap = cap.slice(0, 497) + "...";
+  var body = { id: mid, sender: "driver", text: cap, img: img, createdAt: firebase.database.ServerValue.TIMESTAMP };
   /* v53: extra fields ride on the message — a substitute photo carries
      its shelf price (subPrice) so the customer picker can filter on it. */
   if(extra && typeof extra === "object") Object.keys(extra).forEach(function(k){ body[k] = extra[k]; });
