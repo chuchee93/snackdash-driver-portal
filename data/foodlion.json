@@ -15193,7 +15193,7 @@
       "cat": "foodlion",
       "name": "Banquet Brown 'N Serve Turkey Breakfast Sausage Patties - 8 ct Frozen",
       "size": "6.4 oz box",
-      "price": 1.99,
+      "price": 1.79,
       "aisle": null,
       "aisleLabel": "Meat",
       "img": "https://i5.peapod.com/c/0E/0EGZW.png",
@@ -38256,7 +38256,7 @@
       "cat": "foodlion",
       "name": "Frito-Lay Snacks Classic Mix Variety Pack - 18 ct",
       "size": "18 oz box",
-      "price": 8.99,
+      "price": 9.99,
       "aisle": null,
       "aisleLabel": "Snacks",
       "img": "https://i5.peapod.com/c/II/IIJ2B.png",
@@ -39179,7 +39179,7 @@
       "cat": "foodlion",
       "name": "Town House Sea Salt Pita Crackers",
       "size": "9.5 oz box",
-      "price": 3.49,
+      "price": 2.99,
       "aisle": null,
       "aisleLabel": "Snacks",
       "img": "https://i5.peapod.com/c/10/109J6.png",
@@ -41793,7 +41793,7 @@
       "cat": "foodlion",
       "name": "Pepperidge Farm Chessmen Butter Cookies - 24 ct",
       "size": "7.25 oz bag",
-      "price": 4.79,
+      "price": 3.5,
       "aisle": null,
       "aisleLabel": "Snacks",
       "img": "https://i5.peapod.com/c/3I/3IMXC.png",
@@ -76457,8 +76457,7 @@
       "img": "https://i5.peapod.com/c/JY/JY5OU.png",
       "sub": "produce",
       "store": "foodlion",
-      "upc": "762357101990",
-      "oos": true
+      "upc": "762357101990"
     },
     {
       "id": "fl-evolution-fresh-organic-super-fruit-greens-cold-pressed-fruit-veg-smoothie",
@@ -78715,7 +78714,7 @@
       "cat": "foodlion",
       "name": "Organic Navel Oranges Bag",
       "size": "3 lb bag",
-      "price": 6.29,
+      "price": 5.49,
       "aisle": null,
       "aisleLabel": "Produce",
       "img": "https://i5.peapod.com/c/WJ/WJXRD.jpg",
@@ -85879,7 +85878,7 @@
       "cat": "foodlion",
       "name": "Green Mountain Gringo All Natural Hot Salsa",
       "size": "16 oz jar",
-      "price": 4.49,
+      "price": 3.99,
       "aisle": null,
       "aisleLabel": "Snacks",
       "img": "https://i5.peapod.com/c/T8/T8H57.png",
@@ -86977,7 +86976,6 @@
       "img": "https://i5.peapod.com/c/N2/N2LAH.png",
       "sub": "snacks",
       "store": "foodlion",
-      "oos": true,
       "upc": "076410906256"
     },
     {
@@ -98523,7 +98521,8 @@
       "img": "https://i5.peapod.com/c/CC/CC8VM.png",
       "sub": "candies",
       "store": "foodlion",
-      "upc": "034000463794"
+      "upc": "034000463794",
+      "oos": true
     },
     {
       "id": "fl-kit-kat-minis-milk-chocolate-crisp-wafers-candy-bars-unwrapped",
@@ -104165,7 +104164,8 @@
       "img": "https://i5.peapod.com/c/TK/TKB0M.png",
       "sub": "drinks",
       "store": "foodlion",
-      "upc": "810019263224"
+      "upc": "810019263224",
+      "oos": true
     },
     {
       "id": "fl-black-rifle-espresso-with-cream-coffee",
@@ -115176,7 +115176,8 @@
       "img": "https://i5.peapod.com/c/D7/D7FSL.png",
       "sub": "drinks",
       "store": "foodlion",
-      "upc": "849819000074"
+      "upc": "849819000074",
+      "oos": true
     },
     {
       "id": "fl-nature-s-twist-lemonade-soda",
@@ -126928,7 +126929,8 @@
       "img": "https://i5.peapod.com/c/CW/CWROP.png",
       "sub": "dairy",
       "store": "foodlion",
-      "upc": "034500636117"
+      "upc": "034500636117",
+      "oos": true
     },
     {
       "id": "fl-land-o-lakes-honey-butter-spread",
@@ -128280,7 +128282,8 @@
       "img": "https://i5.peapod.com/c/HJ/HJ6Y2.png",
       "sub": "dairy",
       "store": "foodlion",
-      "upc": "021000623167"
+      "upc": "021000623167",
+      "oos": true
     },
     {
       "id": "fl-philadelphia-original-cream-cheese-spread-2",
@@ -150811,7 +150814,8 @@
       "img": "https://i5.peapod.com/c/BA/BAZTZ.png",
       "sub": "pantry",
       "store": "foodlion",
-      "upc": "041100807984"
+      "upc": "041100807984",
+      "oos": true
     },
     {
       "id": "fl-claritin-children-s-allergy-24-hour-grape-flavored-non-drowsy-chewables",
@@ -224009,7 +224013,7 @@
       "cat": "foodlion",
       "name": "Birds Eye Voila! Alfredo Chicken Family Size Frozen Skillet Meal",
       "size": "42 oz bag",
-      "price": 6.99,
+      "price": 8.99,
       "aisle": null,
       "aisleLabel": "Frozen",
       "img": "https://i5.peapod.com/c/SD/SD8MD.png",
@@ -232862,7 +232866,7 @@
       "cat": "foodlion",
       "name": "Mrs. Smith's Original Flaky Crust Apple Pie Frozen",
       "size": "37 oz box",
-      "price": 5.49,
+      "price": 5.99,
       "aisle": null,
       "aisleLabel": "Frozen",
       "img": "https://i5.peapod.com/c/9Q/9QX99.png",
