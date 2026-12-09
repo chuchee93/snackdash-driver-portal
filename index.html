@@ -1182,7 +1182,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.21 · Dec 9, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.22 · Dec 9, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1247,7 +1247,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.21</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.22</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1310,7 +1310,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.21 · Dec 9, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.22 · Dec 9, 2026</p>
           </div>
         </div>
       </div>
@@ -1412,7 +1412,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.21 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.22 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -2321,6 +2321,62 @@ var PRODUCTS = [
   {"id":"tb-breakfast-quesadilla-combo","cat":"tacobell","name":"Breakfast Quesadilla Combo","size":"1 combo","price":6.79,"img":"https://www.tacobell.com/images/32079_breakfast_quesadilla_combo_new_269x269.jpg","store":"tacobell","breakfast":true,"daypart":"breakfast","tacCat":"Breakfast"},
   {"id":"tb-premium-coffee","cat":"tacobell","name":"Premium Hot Coffee","size":"1 serving","price":2.39,"img":"https://www.tacobell.com/images/1527_premium_hot_coffee_269x269.jpg","store":"tacobell","breakfast":true,"daypart":"breakfast","tacCat":"Breakfast"},
   {"id":"tb-tropicana-oj","cat":"tacobell","name":"Tropicana Orange Juice","size":"1 serving","price":2.29,"img":"https://www.tacobell.com/images/1440_tropicana_orange_juice_269x269.jpg","store":"tacobell","breakfast":true,"daypart":"breakfast","tacCat":"Breakfast"},
+{"id": "tb-mild-sauce-packet", "cat": "tacobell", "name": "Mild Sauce Packet", "size": "Taco Bell", "price": 0, "store": "tacobell", "tacCat": "Sides", "daypart": "lunch"},
+{"id": "tb-hot-sauce-packet", "cat": "tacobell", "name": "Hot Sauce Packet", "size": "Taco Bell", "price": 0, "store": "tacobell", "tacCat": "Sides", "daypart": "lunch"},
+{"id": "tb-fire-sauce-packet", "cat": "tacobell", "name": "Fire Sauce Packet", "size": "Taco Bell", "price": 0, "store": "tacobell", "tacCat": "Sides", "daypart": "lunch"},
+{"id": "tb-diablo-sauce-packet", "cat": "tacobell", "name": "Diablo Sauce Packet", "size": "Taco Bell", "price": 0, "store": "tacobell", "tacCat": "Sides", "daypart": "lunch"},
+{"id": "tb-avocado-verde-packet", "cat": "tacobell", "name": "Avocado Verde Salsa Sauce Packet", "size": "Taco Bell", "price": 0.2, "store": "tacobell", "tacCat": "Sides", "daypart": "lunch"},
+{"id": "tb-avocado-ranch-dip", "cat": "tacobell", "name": "Avocado Ranch Dip", "size": "Taco Bell", "price": 0.6, "store": "tacobell", "tacCat": "Sides", "daypart": "lunch"},
+{"id": "tb-chipotle-sauce", "cat": "tacobell", "name": "Chipotle Sauce", "size": "Taco Bell", "price": 0.6, "store": "tacobell", "tacCat": "Sides", "daypart": "lunch"},
+{"id": "tb-creamy-jalapeno-dip", "cat": "tacobell", "name": "Creamy Jalapeño Dip", "size": "Taco Bell", "price": 0.6, "store": "tacobell", "tacCat": "Sides", "daypart": "lunch"},
+{"id": "tb-creamy-sriracha-sauce", "cat": "tacobell", "name": "Creamy Sriracha Sauce", "size": "Taco Bell", "price": 0.6, "store": "tacobell", "tacCat": "Sides", "daypart": "lunch"},
+{"id": "tb-nacho-cheese-dip", "cat": "tacobell", "name": "Nacho Cheese Dip", "size": "Taco Bell", "price": 0.6, "store": "tacobell", "tacCat": "Sides", "daypart": "lunch"},
+{"id": "tb-spicy-ranch-dip", "cat": "tacobell", "name": "Spicy Ranch Dip", "size": "Taco Bell", "price": 0.6, "store": "tacobell", "tacCat": "Sides", "daypart": "lunch"},
+{"id": "tb-guacamole-side", "cat": "tacobell", "name": "Guacamole", "size": "Taco Bell", "price": 0.6, "store": "tacobell", "tacCat": "Sides", "daypart": "lunch"},
+{"id": "tb-pico-de-gallo", "cat": "tacobell", "name": "Pico De Gallo", "size": "Taco Bell", "price": 0.6, "store": "tacobell", "tacCat": "Sides", "daypart": "lunch"},
+{"id": "tb-sour-cream-dip", "cat": "tacobell", "name": "Sour Cream Dip", "size": "Taco Bell", "price": 0.6, "store": "tacobell", "tacCat": "Sides", "daypart": "lunch"},
+{"id": "tb-crispy-nuggets-5", "cat": "tacobell", "name": "5 Piece Crispy Chicken Nuggets", "size": "Taco Bell", "price": 4.49, "store": "tacobell", "tacCat": "Specialties", "daypart": "lunch"},
+{"id": "tb-crispy-nuggets-10", "cat": "tacobell", "name": "10 Piece Crispy Chicken Nuggets", "size": "Taco Bell", "price": 7.49, "store": "tacobell", "tacCat": "Specialties", "daypart": "lunch"},
+{"id": "tb-3cheese-flatbread", "cat": "tacobell", "name": "3 Cheese Chicken Flatbread Melt", "size": "Taco Bell", "price": 2.39, "store": "tacobell", "tacCat": "Specialties", "daypart": "lunch"},
+{"id": "tb-avocado-ranch-stacker", "cat": "tacobell", "name": "Avocado Ranch Chicken Stacker", "size": "Taco Bell", "price": 2.99, "store": "tacobell", "tacCat": "Specialties", "daypart": "lunch"},
+{"id": "tb-classic-stacker", "cat": "tacobell", "name": "Classic Stacker", "size": "Taco Bell", "price": 2.29, "store": "tacobell", "tacCat": "Specialties", "daypart": "lunch"},
+{"id": "tb-double-stacked-taco", "cat": "tacobell", "name": "Double Stacked Taco", "size": "Taco Bell", "price": 1.99, "store": "tacobell", "tacCat": "Tacos", "daypart": "lunch"},
+{"id": "tb-spicy-potato-taco", "cat": "tacobell", "name": "Spicy Potato Soft Taco", "size": "Taco Bell", "price": 1.49, "store": "tacobell", "tacCat": "Tacos", "daypart": "lunch"},
+{"id": "tb-cantina-soft-taco", "cat": "tacobell", "name": "Cantina Chicken Soft Taco", "size": "Taco Bell", "price": 3.39, "store": "tacobell", "tacCat": "Tacos", "daypart": "lunch"},
+{"id": "tb-black-bean-chalupa", "cat": "tacobell", "name": "Black Bean Chalupa Supreme", "size": "Taco Bell", "price": 4.19, "store": "tacobell", "tacCat": "Tacos", "daypart": "lunch"},
+{"id": "tb-doritos-gordita", "cat": "tacobell", "name": "Doritos Cheesy Gordita Crunch - Nacho Cheese", "size": "Taco Bell", "price": 5.99, "store": "tacobell", "tacCat": "Tacos", "daypart": "lunch"},
+{"id": "tb-bean-burrito", "cat": "tacobell", "name": "Bean Burrito", "size": "Taco Bell", "price": 2.09, "store": "tacobell", "tacCat": "Burritos", "daypart": "lunch"},
+{"id": "tb-cheesy-bean-rice", "cat": "tacobell", "name": "Cheesy Bean and Rice Burrito", "size": "Taco Bell", "price": 1.59, "store": "tacobell", "tacCat": "Burritos", "daypart": "lunch"},
+{"id": "tb-cheesy-double-beef", "cat": "tacobell", "name": "Cheesy Double Beef Burrito", "size": "Taco Bell", "price": 2.99, "store": "tacobell", "tacCat": "Burritos", "daypart": "lunch"},
+{"id": "tb-beefy-potato-griller", "cat": "tacobell", "name": "Beefy Potato Loaded Griller", "size": "Taco Bell", "price": 2.89, "store": "tacobell", "tacCat": "Burritos", "daypart": "lunch"},
+{"id": "tb-chicken-enchilada-burrito", "cat": "tacobell", "name": "Chicken Enchilada Burrito", "size": "Taco Bell", "price": 3.0, "store": "tacobell", "tacCat": "Burritos", "daypart": "lunch"},
+{"id": "tb-black-bean-crunchwrap", "cat": "tacobell", "name": "Black Bean Crunchwrap Supreme", "size": "Taco Bell", "price": 5.59, "store": "tacobell", "tacCat": "Specialties", "daypart": "lunch"},
+{"id": "tb-cantina-bowl", "cat": "tacobell", "name": "Cantina Chicken Bowl", "size": "Taco Bell", "price": 6.99, "store": "tacobell", "tacCat": "Specialties", "daypart": "lunch"},
+{"id": "tb-veggie-bowl", "cat": "tacobell", "name": "Veggie Bowl", "size": "Taco Bell", "price": 7.59, "store": "tacobell", "tacCat": "Specialties", "daypart": "lunch"},
+{"id": "tb-veggie-mexican-pizza", "cat": "tacobell", "name": "Veggie Mexican Pizza", "size": "Taco Bell", "price": 6.09, "store": "tacobell", "tacCat": "Specialties", "daypart": "lunch"},
+{"id": "tb-cheese-quesadilla", "cat": "tacobell", "name": "Cheese Quesadilla", "size": "Taco Bell", "price": 5.69, "store": "tacobell", "tacCat": "Quesadillas", "daypart": "lunch"},
+{"id": "tb-cantina-quesadilla", "cat": "tacobell", "name": "Cantina Chicken Quesadilla", "size": "Taco Bell", "price": 6.49, "store": "tacobell", "tacCat": "Quesadillas", "daypart": "lunch"},
+{"id": "tb-quesarito", "cat": "tacobell", "name": "Quesarito", "size": "Taco Bell", "price": 4.99, "store": "tacobell", "tacCat": "Burritos", "daypart": "lunch"},
+{"id": "tb-flamin-hot-grilled-cheese", "cat": "tacobell", "name": "Flamin' Hot Grilled Cheese Burrito", "size": "Taco Bell", "price": 4.99, "store": "tacobell", "tacCat": "Burritos", "daypart": "lunch"},
+{"id": "tb-chips-guac", "cat": "tacobell", "name": "Chips and Guacamole", "size": "Taco Bell", "price": 3.39, "store": "tacobell", "tacCat": "Sides", "daypart": "lunch"},
+{"id": "tb-chips-nacho-cheese", "cat": "tacobell", "name": "Chips and Nacho Cheese Sauce", "size": "Taco Bell", "price": 2.69, "store": "tacobell", "tacCat": "Sides", "daypart": "lunch"},
+{"id": "tb-nacho-fries", "cat": "tacobell", "name": "Nacho Fries", "size": "Taco Bell", "price": 2.59, "store": "tacobell", "tacCat": "Sides", "daypart": "lunch"},
+{"id": "tb-seasoned-fries", "cat": "tacobell", "name": "Seasoned Fries", "size": "Taco Bell", "price": 2.29, "store": "tacobell", "tacCat": "Sides", "daypart": "lunch"},
+{"id": "tb-pintos-cheese", "cat": "tacobell", "name": "Pintos N Cheese", "size": "Taco Bell", "price": 2.89, "store": "tacobell", "tacCat": "Sides", "daypart": "lunch"},
+{"id": "tb-black-beans-rice", "cat": "tacobell", "name": "Black Beans and Rice", "size": "Taco Bell", "price": 2.09, "store": "tacobell", "tacCat": "Sides", "daypart": "lunch"},
+{"id": "tb-loaded-beef-nachos", "cat": "tacobell", "name": "Loaded Beef Nachos", "size": "Taco Bell", "price": 2.99, "store": "tacobell", "tacCat": "Nachos", "daypart": "lunch"},
+{"id": "tb-mini-taco-salad", "cat": "tacobell", "name": "Mini Taco Salad", "size": "Taco Bell", "price": 2.49, "store": "tacobell", "tacCat": "Specialties", "daypart": "lunch"},
+{"id": "tb-flamin-mini-salad", "cat": "tacobell", "name": "Flamin' Hot Mini Taco Salad", "size": "Taco Bell", "price": 2.49, "store": "tacobell", "tacCat": "Specialties", "daypart": "lunch"},
+{"id": "tb-steak-jalapeno-nacho-fries", "cat": "tacobell", "name": "Steak & Jalapeño Nacho Fries", "size": "Taco Bell", "price": 5.49, "store": "tacobell", "tacCat": "Nachos", "daypart": "lunch"},
+{"id": "tb-cheesy-roll-up", "cat": "tacobell", "name": "Cheesy Roll Up", "size": "Taco Bell", "price": 1.39, "store": "tacobell", "tacCat": "Sides", "daypart": "lunch"},
+{"id": "tb-taco-party-pack", "cat": "tacobell", "name": "Taco Party Pack", "size": "Taco Bell", "price": 17.69, "store": "tacobell", "tacCat": "Combos", "daypart": "lunch"},
+{"id": "tb-soft-taco-party-pack", "cat": "tacobell", "name": "Soft Taco Party Pack", "size": "Taco Bell", "price": 17.99, "store": "tacobell", "tacCat": "Combos", "daypart": "lunch"},
+{"id": "tb-supreme-taco-party-pack", "cat": "tacobell", "name": "Supreme Taco Party Pack", "size": "Taco Bell", "price": 24.79, "store": "tacobell", "tacCat": "Combos", "daypart": "lunch"},
+{"id": "tb-doritos-party-pack", "cat": "tacobell", "name": "Doritos Locos Taco Party Pack", "size": "Taco Bell", "price": 27.99, "store": "tacobell", "tacCat": "Combos", "daypart": "lunch"},
+{"id": "tb-meal-for-2", "cat": "tacobell", "name": "Meal for 2", "size": "Taco Bell", "price": 12.5, "store": "tacobell", "tacCat": "Combos", "daypart": "lunch"},
+{"id": "tb-meal-for-4", "cat": "tacobell", "name": "Meal for 4", "size": "Taco Bell", "price": 20.83, "store": "tacobell", "tacCat": "Combos", "daypart": "lunch"},
+{"id": "tb-cravings-pack", "cat": "tacobell", "name": "Taco & Burrito Cravings Pack", "size": "Taco Bell", "price": 15.99, "store": "tacobell", "tacCat": "Combos", "daypart": "lunch"},
+{"id": "tb-build-cravings-box", "cat": "tacobell", "name": "Build Your Own Cravings Box", "size": "Taco Bell", "price": 6.49, "store": "tacobell", "tacCat": "Combos", "daypart": "lunch"},
   {"id":"mcd-hotcakes","cat":"mcdonalds","name":"Hotcakes","size":"3 hotcakes","price":4.19,"img":"https://s7d1.scene7.com/is/image/mcdonalds/t-mcdonalds-Hotcakes:1-3-product-tile-desktop","store":"mcdonalds","breakfast":true,"daypart":"breakfast","mcdCat":"Homestyle Breakfasts"},
   {"id":"mcd-hotcakes-sausage","cat":"mcdonalds","name":"Hotcakes and Sausage","size":"Hotcakes & sausage","price":4.99,"img":"https://s7d1.scene7.com/is/image/mcdonalds/t-mcdonalds-Hotcakes-and-Sausage:1-3-product-tile-desktop","store":"mcdonalds","breakfast":true,"daypart":"breakfast","mcdCat":"Homestyle Breakfasts"},
   {"id":"mcd-sausage-burrito","cat":"mcdonalds","name":"Sausage Burrito","size":"1 burrito","price":1.99,"img":"https://s7d1.scene7.com/is/image/mcdonalds/t-mcdonalds-Sausage-Burrito:1-3-product-tile-desktop","store":"mcdonalds","breakfast":true,"daypart":"breakfast","mcdCat":"Sandwiches","meal":{"num":null,"mealId":"mcd-sausage-burrito-meal","side":"hashbrown","drink":"mcd-coke-medium"}},
@@ -24489,7 +24545,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.21 · Dec 9, 2026";
+var BUILD_VERSION = "browser v1.22 · Dec 9, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
