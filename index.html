@@ -611,6 +611,30 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 .chatInput{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #333}
 .chatInput input{flex:1;min-width:0}
 .chatInput button{flex:0 0 auto}
+
+/* Chat photos + markup (Dec 9 2026, nick): photo button in the input row
+   (input flexes narrower; Send keeps its exact spot/size), full-window
+   viewer, red-stroke markup canvas over the photo. */
+.chatPhotoBtn,.chatTopUpBtn{flex:0 0 auto;min-width:44px;min-height:44px;font-size:20px;line-height:1;padding:8px 10px}
+.chatTopUpForm{display:flex;gap:8px;padding:0 12px 10px;flex-wrap:wrap}
+.chatTopUpForm input[data-chat-topup-amount]{flex:0 1 120px;min-width:0}
+.chatTopUpForm input[data-chat-topup-reason]{flex:1 1 150px;min-width:0}
+.chatTopUpForm button{flex:0 0 auto}
+.chatTopUpBox{margin-top:8px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.45);border-radius:10px;padding:10px}
+.chatTopUpBox button{display:block;width:100%;min-height:44px;margin-top:8px;border:0;border-radius:999px;background:#fff;color:#111;font:inherit;font-weight:800;cursor:pointer}
+.cpv{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.94);display:flex;flex-direction:column}
+.cpv[hidden]{display:none}
+.cpvBar{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding:12px}
+.cpvBar[hidden]{display:none}
+.cpvBar button{min-height:44px;padding:10px 18px;border-radius:999px;border:1px solid #666;background:#2c2c2e;color:#fff;font:inherit;font-weight:800;cursor:pointer}
+.cpvBar button.cpvSend{background:#DE0202;border-color:#DE0202}
+.cpvBar button:disabled{opacity:.5}
+.cpvStage{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px 8px}
+.cpvWrap{position:relative;line-height:0}
+.cpvWrap img{display:block;max-width:calc(100vw - 16px);max-height:calc(100dvh - 150px);border-radius:8px}
+.cpvWrap canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.cpvWrap canvas[hidden]{display:none}
+.cpvStatus{color:#fff;text-align:center;font-weight:700;min-height:24px;padding:2px 12px 14px}
 /* ---- Shopper experience (v51, single order only) ---- */
 .shopTabs{display:flex;border-bottom:2px solid #333;margin:4px 0 10px}
 .shopTab{flex:1;background:none;border:none;color:#bbb;font-size:16px;font-weight:700;padding:10px 4px;border-bottom:3px solid transparent}
@@ -1182,7 +1206,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.23 · Dec 9, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.24 · Dec 9, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1247,7 +1271,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.23</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.24</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1310,7 +1334,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.23 · Dec 9, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.24 · Dec 9, 2026</p>
           </div>
         </div>
       </div>
@@ -1412,7 +1436,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.23 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.24 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -24545,7 +24569,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.23 · Dec 9, 2026";
+var BUILD_VERSION = "browser v1.24 · Dec 9, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -32498,8 +32522,11 @@ var chatScrollTop = {}; // orderId -> exact scrollTop captured before a rebuild 
 var chatComposing = {}; // orderId -> true while the chat input is focused or a dictation/IME composition is in progress
 function chatIsComposing(id){
   if(chatComposing[id]) return true;
-  var inp = document.querySelector('[data-chat-input="' + id + '"]');
-  return !!(inp && document.activeElement === inp);
+  var ae = document.activeElement;
+  if(!ae || !ae.getAttribute) return false;
+  return ae.getAttribute("data-chat-input") === id
+    || ae.getAttribute("data-chat-topup-amount") === id
+    || ae.getAttribute("data-chat-topup-reason") === id;
 }
 var noteOpen = {};     // orderId -> true once the user opened the customer note (survives re-render; the <details> is otherwise recreated closed on every Firebase event)
 var noteDrafts = {};   // orderId -> unsaved note text being typed (survives re-render)
@@ -32519,10 +32546,21 @@ function chatSortedMsgs(id){
 /* One message's inner HTML (v51): a photo message renders the image
    inside the bubble above its caption text (tap the photo to enlarge —
    bound in bindChat). Text-only messages render exactly as before. */
-function chatMsgHtml(m){
+function chatMsgHtml(m, msgs){
   var h = "";
-  if(m.img) h += '<img class="chatImg" src="' + esc(m.img) + '" alt="Photo sent in chat">';
+  if(m.img && chatImgSrcOk(m.img)) h += '<img class="chatImg" src="' + esc(m.img) + '" alt="Photo sent in chat — tap to open full screen">';
   if(m.text) h += esc(m.text);
+  if(m.topUpReq && chatTopUpReqOk(m.topUpReq)){
+    var r = m.topUpReq, st = chatTopUpStatus(msgs, r.requestId);
+    h += '<div class="chatTopUpBox">Difference ' + money(r.baseCents/100) + ' + payment fee ' + money(r.feeCents/100)
+      + ' = <b>' + money(r.totalCents/100) + '</b><br>No second delivery fee.';
+    if(st === "confirmed") h += '<br><b>Confirmed ✓</b>';
+    else if(st === "paid") h += '<br><b>Paid (test simulated) ✓</b>';
+    else if(st === "pending") h += '<br><b>Payment sent — confirm once it lands:</b>'
+      + '<button type="button" data-topup-confirm="' + esc(r.requestId) + '">Confirm top-up ' + money(r.totalCents/100) + '</button>';
+    else h += '<br>Awaiting customer payment…';
+    h += '</div>';
+  }
   return h;
 }
 function chatHtml(o){
@@ -32534,11 +32572,16 @@ function chatHtml(o){
   if(!msgs.length) h += '<div class="chatEmpty">No messages yet — say hello.</div>';
   msgs.forEach(function(m){
     var mine = m.sender === "driver";
-    h += '<div class="chatMsg ' + (mine ? "mine" : "theirs") + '">' + chatMsgHtml(m) + '<span class="ts">' + (mine ? "You" : "Customer") + ' · ' + chatTime(m.createdAt) + '</span></div>';
+    h += '<div class="chatMsg ' + (mine ? "mine" : "theirs") + '">' + chatMsgHtml(m, msgs) + '<span class="ts">' + (mine ? "You" : "Customer") + ' · ' + chatTime(m.createdAt) + '</span></div>';
   });
   h += '</div>';
   h += '<div class="chatTyping" data-chat-typing="' + esc(id) + '"></div>';
-  h += '<div class="chatInput"><input type="text" maxlength="' + CHAT_MAX + '" placeholder="Message the customer…" autocomplete="off" data-chat-input="' + esc(id) + '"><button class="secondary" data-chat-send="' + esc(id) + '">Send</button></div>';
+  h += '<div class="chatInput"><button type="button" class="secondary chatPhotoBtn" data-chat-photo="' + esc(id) + '" aria-label="Send a photo" title="Send a photo">📷</button><button type="button" class="secondary chatTopUpBtn" data-chat-topup-toggle="' + esc(id) + '" aria-label="Request a top-up payment" title="Request a top-up payment">💲</button><input type="text" maxlength="' + CHAT_MAX + '" placeholder="Message the customer…" autocomplete="off" data-chat-input="' + esc(id) + '"><button class="secondary" data-chat-send="' + esc(id) + '">Send</button></div>';
+  var _tud = (typeof chatTopUpDrafts !== "undefined" && chatTopUpDrafts[id]) || {};
+  h += '<div class="chatTopUpForm" data-chat-topup-form="' + esc(id) + '" style="display:' + (_tud.open ? "flex" : "none") + '">'
+    + '<input type="number" inputmode="decimal" min="0" step="0.01" placeholder="Difference $" autocomplete="off" data-chat-topup-amount="' + esc(id) + '" value="' + esc(_tud.amount || "") + '">'
+    + '<input type="text" maxlength="120" placeholder="Reason (e.g. bigger size)" autocomplete="off" data-chat-topup-reason="' + esc(id) + '" value="' + esc(_tud.reason || "") + '">'
+    + '<button type="button" class="secondary" data-chat-topup-send="' + esc(id) + '">Send request</button></div>';
   h += '</div>';
   return h;
 }
@@ -32565,7 +32608,7 @@ function paintOneChatBox(box, id){
   if(!msgs.length) h = '<div class="chatEmpty">No messages yet — say hello.</div>';
   msgs.forEach(function(m){
     var mine = m.sender === "driver";
-    h += '<div class="chatMsg ' + (mine ? "mine" : "theirs") + '">' + chatMsgHtml(m) + '<span class="ts">' + (mine ? "You" : "Customer") + ' · ' + chatTime(m.createdAt) + '</span></div>';
+    h += '<div class="chatMsg ' + (mine ? "mine" : "theirs") + '">' + chatMsgHtml(m, msgs) + '<span class="ts">' + (mine ? "You" : "Customer") + ' · ' + chatTime(m.createdAt) + '</span></div>';
   });
   box.innerHTML = h;
   box.setAttribute("data-painted", "1");
@@ -33268,7 +33311,7 @@ function subscribeChat(id){
   msgsRef.on("value", function(s){
     var v = s.val()||{};
     var prev = chatCache[id] || null; // null on the first load: prime only, never notify for backlog
-    var next = Object.keys(v).map(function(k){ var m = v[k]||{}; return { id: k, sender: m.sender||"", text: m.text||"", img: m.img||"", subPick: m.subPick||null, subPrice: (typeof m.subPrice === "number" ? m.subPrice : null), subOffer: m.subOffer||null, ffAddPay: m.ffAddPay||null, extraTip: m.extraTip||null, topUp: m.topUp||null, createdAt: m.createdAt||0 }; });
+    var next = Object.keys(v).map(function(k){ var m = v[k]||{}; return { id: k, sender: m.sender||"", text: m.text||"", img: m.img||"", subPick: m.subPick||null, subPrice: (typeof m.subPrice === "number" ? m.subPrice : null), subOffer: m.subOffer||null, ffAddPay: m.ffAddPay||null, extraTip: m.extraTip||null, topUp: m.topUp||null, topUpReq: m.topUpReq||null, topUpPay: m.topUpPay||null, topUpConfirm: m.topUpConfirm||null, createdAt: m.createdAt||0 }; });
     chatCache[id] = next;
     processFfAddPayments(id);
     processExtraTips(id); // v1.02: additional tip after completion
@@ -33355,12 +33398,14 @@ function bindChat(root){
       chatStick[id] = (box.scrollHeight - box.scrollTop - box.clientHeight) < 60;
       chatDistBottom[id] = box.scrollHeight - box.scrollTop;
     };
-    /* Photo messages (v51): tap a chat photo to enlarge it in place, tap
-       again to shrink. The box node is recreated on every render, so this
-       listener is fresh each time and never doubles up. */
+    /* Photo messages: tap a chat photo to open it full-window (markup
+       lives in the viewer). The box node is recreated on every render,
+       so this listener is fresh each time and never doubles up. */
     box.addEventListener("click", function(e){
       var t = e.target;
-      if(t && t.classList && t.classList.contains("chatImg")) t.classList.toggle("zoom");
+      if(t && t.classList && t.classList.contains("chatImg")) openChatPhotoViewer(id, t.getAttribute("src"));
+      var cb = t && t.closest ? t.closest("[data-topup-confirm]") : null;
+      if(cb) chatTopUpConfirmSend(id, cb.getAttribute("data-topup-confirm"));
     });
   });
   scope.querySelectorAll("[data-chat-input]").forEach(function(inp){
@@ -33382,6 +33427,21 @@ function bindChat(root){
   scope.querySelectorAll("[data-chat-send]").forEach(function(btn){
     btn.onclick = function(){ chatSend(btn.getAttribute("data-chat-send")); };
   });
+  scope.querySelectorAll("[data-chat-photo]").forEach(function(btn){
+    btn.onclick = function(){ chatPhotoPick(btn.getAttribute("data-chat-photo")); };
+  });
+  scope.querySelectorAll("[data-chat-topup-toggle]").forEach(function(btn){
+    btn.onclick = function(){ chatTopUpToggle(btn.getAttribute("data-chat-topup-toggle")); };
+  });
+  scope.querySelectorAll("[data-chat-topup-send]").forEach(function(btn){
+    btn.onclick = function(){ chatTopUpRequestSend(btn.getAttribute("data-chat-topup-send")); };
+  });
+  scope.querySelectorAll("[data-chat-topup-amount]").forEach(function(inp){
+    inp.oninput = function(){ var d = chatTopUpDrafts[inp.getAttribute("data-chat-topup-amount")] || (chatTopUpDrafts[inp.getAttribute("data-chat-topup-amount")] = { open: true, amount: "", reason: "" }); d.amount = inp.value; };
+  });
+  scope.querySelectorAll("[data-chat-topup-reason]").forEach(function(inp){
+    inp.oninput = function(){ var d = chatTopUpDrafts[inp.getAttribute("data-chat-topup-reason")] || (chatTopUpDrafts[inp.getAttribute("data-chat-topup-reason")] = { open: true, amount: "", reason: "" }); d.reason = inp.value; };
+  });
 }
 
 /* ================= v51: photo-to-chat, chat background, quick chat, shopper flow =================
@@ -33399,6 +33459,301 @@ function chatSendImage(orderId, img, caption, extra){
      its shelf price (subPrice) so the customer picker can filter on it. */
   if(extra && typeof extra === "object") Object.keys(extra).forEach(function(k){ body[k] = extra[k]; });
   return db.ref(CHAT_NODE + "/" + orderId + "/messages/" + mid).set(body).catch(function(e){ alert("Photo failed to send: " + (e && e.message ? e.message : e)); return false; });
+}
+
+/* ================= Chat photos + markup (Dec 9 2026, nick) =================
+   Either side can send a photo in the order chat (📷 beside the input),
+   tap any chat photo to open it full-window, draw/circle on it in Markup
+   mode (bright red strokes, Undo/Clear), and send the marked-up version
+   back into the SAME chat node (/snackdash-chats/{orderId}/messages) as a
+   normal img message — same auth/send path as text, no new nodes.
+   Photos are compressed client-side first: max 1280px, JPEG ~0.72
+   stepping down until the data URL is under ~350KB, else rejected. */
+function chatImgSrcOk(src){
+  if(typeof src !== "string") return false;
+  return /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(src) || /^https:\/\/[^\s"'<>]+$/.test(src);
+}
+function chatPhotoBytes(dataUrl){
+  var comma = dataUrl.indexOf(",");
+  return Math.ceil((dataUrl.length - comma - 1) * 3 / 4);
+}
+function chatPhotoCompress(dataUrl, cb){
+  var img = new Image();
+  img.onload = function(){
+    var tries = [
+      { max: 1280, q: 0.72 }, { max: 1280, q: 0.60 }, { max: 1280, q: 0.50 },
+      { max: 1024, q: 0.60 }, { max: 1024, q: 0.45 }, { max: 800, q: 0.45 }
+    ];
+    for(var i = 0; i < tries.length; i++){
+      var t = tries[i];
+      var s = Math.min(1, t.max / Math.max(img.width, img.height));
+      var c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(img.width * s));
+      c.height = Math.max(1, Math.round(img.height * s));
+      var ctx = c.getContext("2d");
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      var out = c.toDataURL("image/jpeg", t.q);
+      if(chatPhotoBytes(out) <= 350 * 1024){ cb(out); return; }
+    }
+    cb(null, "too-large");
+  };
+  img.onerror = function(){ cb(null, "read"); };
+  img.src = dataUrl;
+}
+
+function chatPhotoNote(t){ if(t && t.indexOf("Sending") !== 0) alert(t); }
+function chatPhotoSend(orderId, img, caption){
+  return chatSendImage(orderId, img, caption || "");
+}
+
+function chatPhotoHandleFile(orderId, file, caption){
+  if(!orderId || !file) return;
+  if(file.type && file.type.indexOf("image/") !== 0){ chatPhotoNote("That file isn't a photo — pick an image."); return; }
+  if(file.size > 30 * 1024 * 1024){ chatPhotoNote("That photo is too large — pick a smaller one."); return; }
+  chatPhotoNote("Sending photo…");
+  var r = new FileReader();
+  r.onload = function(){
+    chatPhotoCompress(r.result, function(out, reason){
+      if(!out){ chatPhotoNote(reason === "too-large" ? "That photo is too large to send — pick a smaller one." : "Could not read that photo."); return; }
+      Promise.resolve(chatPhotoSend(orderId, out, caption || "")).then(function(ok){
+        chatPhotoNote(ok === false ? "Photo didn't send — please try again." : "");
+      }).catch(function(){ chatPhotoNote("Photo didn't send — please try again."); });
+    });
+  };
+  r.onerror = function(){ chatPhotoNote("Could not read that photo."); };
+  r.readAsDataURL(file);
+}
+/* ---- Full-window viewer + markup ---- */
+var cpvOrderId = null, cpvStrokes = [], cpvDrawing = null, cpvMarkupOn = false;
+function cpvEl(id){ return document.getElementById(id); }
+function ensureChatPhotoViewer(){
+  if(cpvEl("chatPhotoViewer")) return;
+  var v = document.createElement("div");
+  v.id = "chatPhotoViewer"; v.className = "cpv"; v.hidden = true;
+  v.innerHTML =
+    '<div class="cpvBar" id="cpvViewBar"><button type="button" id="cpvMarkupBtn">✏️ Markup</button><button type="button" id="cpvCloseBtn">Close</button></div>' +
+    '<div class="cpvBar" id="cpvMarkBar" hidden><button type="button" id="cpvUndoBtn">Undo</button><button type="button" id="cpvClearBtn">Clear</button><button type="button" id="cpvCancelBtn">Cancel</button><button type="button" id="cpvSendBtn" class="cpvSend">Send marked-up</button></div>' +
+    '<div class="cpvStage"><div class="cpvWrap" id="cpvWrap"><img id="cpvImg" alt="Chat photo, full screen"><canvas id="cpvCanvas" hidden></canvas></div></div>' +
+    '<div class="cpvStatus" id="cpvStatus"></div>';
+  document.body.appendChild(v);
+  cpvEl("cpvCloseBtn").onclick = closeChatPhotoViewer;
+  cpvEl("cpvMarkupBtn").onclick = function(){ cpvSetMarkup(true); };
+  cpvEl("cpvCancelBtn").onclick = function(){ cpvStrokes = []; cpvDrawStrokes(); cpvSetMarkup(false); };
+  cpvEl("cpvUndoBtn").onclick = function(){ cpvStrokes.pop(); cpvDrawStrokes(); };
+  cpvEl("cpvClearBtn").onclick = function(){ cpvStrokes = []; cpvDrawStrokes(); };
+  cpvEl("cpvSendBtn").onclick = cpvSendMarkedUp;
+  var cv = cpvEl("cpvCanvas");
+  function pt(e){
+    var r = cv.getBoundingClientRect();
+    return [Math.min(1, Math.max(0, (e.clientX - r.left) / Math.max(1, r.width))),
+            Math.min(1, Math.max(0, (e.clientY - r.top) / Math.max(1, r.height)))];
+  }
+  cv.addEventListener("pointerdown", function(e){
+    e.preventDefault();
+    try{ cv.setPointerCapture(e.pointerId); }catch(err){}
+    cpvDrawing = [pt(e)]; cpvStrokes.push(cpvDrawing); cpvDrawStrokes();
+  });
+  cv.addEventListener("pointermove", function(e){
+    if(!cpvDrawing) return;
+    e.preventDefault();
+    cpvDrawing.push(pt(e)); cpvDrawStrokes();
+  });
+  function endStroke(){ cpvDrawing = null; }
+  cv.addEventListener("pointerup", endStroke);
+  cv.addEventListener("pointercancel", endStroke);
+  window.addEventListener("resize", function(){ if(cpvMarkupOn) cpvSizeCanvas(); });
+}
+function openChatPhotoViewer(orderId, src){
+  if(!chatImgSrcOk(src)) return;
+  ensureChatPhotoViewer();
+  cpvOrderId = orderId || null;
+  cpvStrokes = []; cpvDrawing = null;
+  cpvSetMarkup(false);
+  cpvEl("cpvStatus").textContent = "";
+  cpvEl("cpvImg").src = src;
+  cpvEl("chatPhotoViewer").hidden = false;
+}
+function closeChatPhotoViewer(){
+  var v = cpvEl("chatPhotoViewer"); if(v) v.hidden = true;
+  cpvStrokes = []; cpvDrawing = null; cpvMarkupOn = false;
+  var img = cpvEl("cpvImg"); if(img) img.removeAttribute("src");
+}
+function cpvSetMarkup(on){
+  ensureChatPhotoViewer();
+  cpvMarkupOn = !!on;
+  cpvEl("cpvViewBar").hidden = !!on;
+  cpvEl("cpvMarkBar").hidden = !on;
+  cpvEl("cpvCanvas").hidden = !on;
+  cpvEl("cpvStatus").textContent = on ? "Draw with your finger or mouse to circle or mark the photo." : "";
+  if(on) cpvSizeCanvas();
+}
+function cpvSizeCanvas(){
+  var wrap = cpvEl("cpvWrap"), cv = cpvEl("cpvCanvas");
+  if(!wrap || !cv) return;
+  cv.width = Math.max(1, wrap.clientWidth);
+  cv.height = Math.max(1, wrap.clientHeight);
+  cpvDrawStrokes();
+}
+function cpvStrokePath(ctx, stroke, w, h){
+  if(!stroke.length) return;
+  ctx.beginPath();
+  ctx.moveTo(stroke[0][0] * w, stroke[0][1] * h);
+  if(stroke.length === 1) ctx.lineTo(stroke[0][0] * w + 0.1, stroke[0][1] * h + 0.1);
+  for(var i = 1; i < stroke.length; i++) ctx.lineTo(stroke[i][0] * w, stroke[i][1] * h);
+  ctx.stroke();
+}
+function cpvDrawStrokes(){
+  var cv = cpvEl("cpvCanvas"); if(!cv) return;
+  var ctx = cv.getContext("2d");
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.strokeStyle = "#ff1a1a";
+  ctx.lineWidth = Math.max(4, cv.width * 0.014);
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  cpvStrokes.forEach(function(s){ cpvStrokePath(ctx, s, cv.width, cv.height); });
+}
+function cpvComposite(cb){
+  var img = cpvEl("cpvImg");
+  if(!img || !img.naturalWidth){ cb(null); return; }
+  var tries = [
+    { max: 1280, q: 0.72 }, { max: 1280, q: 0.60 }, { max: 1280, q: 0.50 },
+    { max: 1024, q: 0.60 }, { max: 1024, q: 0.45 }
+  ];
+  try{
+    for(var i = 0; i < tries.length; i++){
+      var t = tries[i];
+      var s = Math.min(1, t.max / Math.max(img.naturalWidth, img.naturalHeight));
+      var c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(img.naturalWidth * s));
+      c.height = Math.max(1, Math.round(img.naturalHeight * s));
+      var ctx = c.getContext("2d");
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      ctx.strokeStyle = "#ff1a1a";
+      ctx.lineWidth = Math.max(6, c.width * 0.014);
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+      var strokes = cpvStrokes, w = c.width, h = c.height;
+      strokes.forEach(function(st){ cpvStrokePath(ctx, st, w, h); });
+      var out = c.toDataURL("image/jpeg", t.q);
+      if(chatPhotoBytes(out) <= 350 * 1024){ cb(out); return; }
+    }
+    cb(null);
+  }catch(e){ cb(null); } // e.g. a cross-origin https photo taints the canvas
+}
+function cpvSendMarkedUp(){
+  var status = cpvEl("cpvStatus"), btn = cpvEl("cpvSendBtn");
+  if(!cpvStrokes.length){ status.textContent = "Draw on the photo first, then send."; return; }
+  if(!cpvOrderId){ status.textContent = "Can't send from here — open the photo from the order chat."; return; }
+  btn.disabled = true; status.textContent = "Sending marked-up photo…";
+  cpvComposite(function(out){
+    if(!out){ btn.disabled = false; status.textContent = "Couldn't prepare that photo — try again."; return; }
+    Promise.resolve(chatPhotoSend(cpvOrderId, out, "Marked-up photo")).then(function(ok){
+      btn.disabled = false;
+      if(ok === false){ status.textContent = "Didn't send — please try again."; return; }
+      closeChatPhotoViewer();
+    }).catch(function(){ btn.disabled = false; status.textContent = "Didn't send — please try again."; });
+  });
+}
+
+/* Photo picker: one shared hidden file input (gallery or camera — no
+   capture attribute, so the OS offers both), aimed at the order whose
+   📷 button was tapped. Any text typed in that chat rides as caption. */
+var cpvPickOrderId = null;
+function chatPhotoPick(orderId){
+  cpvPickOrderId = orderId;
+  var inp = cpvEl("chatPhotoFileInput");
+  if(!inp){
+    inp = document.createElement("input");
+    inp.type = "file"; inp.id = "chatPhotoFileInput";
+    inp.accept = "image/*"; inp.style.display = "none";
+    document.body.appendChild(inp);
+    inp.addEventListener("change", function(){
+      var f = inp.files && inp.files[0];
+      inp.value = "";
+      if(!f || !cpvPickOrderId) return;
+      var caption = "";
+      var box = null;
+      if(navSheetKind === "chat" && _sheetChatOrderId === cpvPickOrderId){ var sh = $("navSheet"); if(sh) box = sh.querySelector('[data-chat-input="' + cpvPickOrderId + '"]'); }
+      if(!box) box = document.querySelector('[data-chat-input="' + cpvPickOrderId + '"]');
+      if(box){ caption = (box.value || "").trim().slice(0, CHAT_MAX); box.value = ""; delete chatDrafts[cpvPickOrderId]; }
+      chatPhotoHandleFile(cpvPickOrderId, f, caption);
+    });
+  }
+  inp.click();
+}
+
+/* ================= Chat top-up request (Dec 9 2026, nick) =================
+   Driver enters a difference amount + reason in chat; the customer gets
+   a Pay button in the chat bubble and pays through the EXISTING top-up
+   path (Square link enter-exact / Venmo, pending until Nick confirms —
+   same pattern as added-item and substitute top-ups). NO second delivery
+   fee; the payment fee is grossed up to the customer with the same
+   formulas checkout uses (Square 3.3%+30c, Venmo 1.9%+10c). */
+var chatTopUpDrafts = {}; // orderId -> {open, amount, reason} survives re-renders
+function chatTopUpFeeCents(baseCents, method){
+  var base = baseCents / 100;
+  var fee = method === "venmo"
+    ? Math.ceil(((0.019 * base + 0.10) / 0.981) * 100) / 100
+    : Math.ceil(((0.033 * base + 0.30) / 0.967) * 100) / 100;
+  return Math.round(fee * 100);
+}
+function chatTopUpReqOk(r){
+  return !!(r && typeof r.requestId === "string" && /^[A-Za-z0-9_-]+$/.test(r.requestId)
+    && +r.baseCents > 0 && +r.totalCents >= +r.baseCents && +r.feeCents >= 0);
+}
+function chatTopUpStatus(msgs, requestId){
+  var st = "requested";
+  (msgs || []).forEach(function(m){
+    if(m.topUpPay && m.topUpPay.requestId === requestId) st = m.topUpPay.simulated || m.topUpPay.status === "paid" ? "paid" : "pending";
+    if(m.topUpConfirm && m.topUpConfirm.requestId === requestId) st = "confirmed";
+  });
+  return st;
+}
+function chatTopUpToggle(id){
+  var d = chatTopUpDrafts[id] || (chatTopUpDrafts[id] = { open: false, amount: "", reason: "" });
+  d.open = !d.open;
+  document.querySelectorAll('[data-chat-topup-form="' + id + '"]').forEach(function(f){
+    f.style.display = d.open ? "flex" : "none";
+    if(d.open){ var a = f.querySelector("[data-chat-topup-amount]"); if(a) a.focus(); }
+  });
+}
+function chatTopUpRequestSend(id){
+  var d = chatTopUpDrafts[id] || {};
+  var baseCents = Math.round((parseFloat(d.amount) || 0) * 100);
+  var reason = String(d.reason || "").trim().slice(0, 120) || "price difference";
+  if(!(baseCents > 0) || baseCents > 50000){ alert("Enter the difference amount (up to $500)."); return; }
+  if(!db){ alert("Chat isn't connected right now."); return; }
+  var o = (typeof state !== "undefined" && state.orders && state.orders[id]) || {};
+  var method = o.paymentMethod === "venmo" ? "venmo" : "square";
+  var feeCents = chatTopUpFeeCents(baseCents, method);
+  var totalCents = baseCents + feeCents;
+  var requestId = "tu" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  var mid = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  var text = "💲 Top-up request: " + money(totalCents/100) + " — " + reason
+    + " (difference " + money(baseCents/100) + " + " + money(feeCents/100)
+    + " payment fee, no second delivery fee). Tap Pay below.";
+  db.ref(CHAT_NODE + "/" + id + "/messages/" + mid).set({
+    id: mid, sender: "driver", text: text,
+    topUpReq: { requestId: requestId, baseCents: baseCents, feeCents: feeCents,
+      totalCents: totalCents, method: method, reason: reason, status: "requested" },
+    createdAt: firebase.database.ServerValue.TIMESTAMP
+  }).then(function(){
+    chatTopUpDrafts[id] = { open: false, amount: "", reason: "" };
+    document.querySelectorAll('[data-chat-topup-form="' + id + '"]').forEach(function(f){
+      f.style.display = "none";
+      var a = f.querySelector("[data-chat-topup-amount]"); if(a) a.value = "";
+      var r = f.querySelector("[data-chat-topup-reason]"); if(r) r.value = "";
+    });
+  }).catch(function(e){ alert("Top-up request failed to send: " + (e && e.message ? e.message : e)); });
+}
+function chatTopUpConfirmSend(id, requestId){
+  if(!db || !requestId) return;
+  var mid = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  db.ref(CHAT_NODE + "/" + id + "/messages/" + mid).set({
+    id: mid, sender: "driver", text: "Top-up confirmed — thank you!",
+    topUpConfirm: { requestId: requestId },
+    createdAt: firebase.database.ServerValue.TIMESTAMP
+  }).catch(function(e){ alert("Confirm failed to send: " + (e && e.message ? e.message : e)); });
 }
 
 /* ---- Chat background (v51) ----
