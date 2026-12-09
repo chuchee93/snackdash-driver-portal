@@ -1176,7 +1176,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.12 · Dec 8, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.13 · Dec 8, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1241,7 +1241,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.12</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.13</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1303,7 +1303,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.12 · Dec 8, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.13 · Dec 8, 2026</p>
           </div>
         </div>
       </div>
@@ -1405,7 +1405,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.12 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.13 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -24482,7 +24482,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.12 · Dec 8, 2026";
+var BUILD_VERSION = "browser v1.13 · Dec 8, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -28743,9 +28743,9 @@ function wireSheet(kind, body){
     var ln = body.querySelector("#shopCoLaneBtn");
     if(ln) ln.onclick = function(){ shopperSetStep(cid, "register"); };
     var sc = body.querySelector("#shopCoScannedBtn");
-    if(sc) sc.onclick = function(){ shopperSetStep(cid, "pay"); };
+    if(sc) sc.onclick = function(){ squareCaptureAtCheckout(cid); shopperSetStep(cid, "pay"); }; /* v1.13: scan confirmation moves the money */
     var cs = body.querySelector("#shopCoCantScanBtn");
-    if(cs) cs.onclick = function(){ shopperCoNote = "Register scan didn't work — the cashier rang the items up manually. Double-check the receipt matches the order."; shopperSetStep(cid, "pay"); };
+    if(cs) cs.onclick = function(){ shopperCoNote = "Register scan didn't work — the cashier rang the items up manually. Double-check the receipt matches the order."; squareCaptureAtCheckout(cid); shopperSetStep(cid, "pay"); };
     var pd = body.querySelector("#shopCoPaidBtn");
     if(pd) pd.onclick = function(){
       updateOrder(cid, { deliveryStep: "paid", shoppingStatus: "paid" }).catch(function(){});
@@ -33976,7 +33976,14 @@ function clearShopperItemUpc(orderId, idx){
 function openShopperQty(idx, qty){ shopperQtyIdx = idx; shopperQtyVal = Math.max(1, qty || 1); shopperQtyAdded = false; openNavSheet("shopper-qty"); }
 function openShopperOos(idx){ shopperOosIdx = idx; openNavSheet("shopper-oos"); }
 function openShopperSub(idx){ shopperOosIdx = idx; openNavSheet("shopper-sub"); }
-function openShopperCheckout(id){ shopperOrderId = id; shopperCoNote = ""; squareCaptureAtCheckout(id); openNavSheet("shopper-checkout"); }
+function openShopperCheckout(id){ shopperOrderId = id; shopperCoNote = "";
+  /* v1.13 (nick, Dec 8 2026): Square capture fires when barcodes/items
+     scanned at the register is confirmed — NOT when checkout opens.
+     Reopening at/after the pay step retries a failed capture, since
+     scan confirmation already happened and is persisted in shopperStep. */
+  var _o = state.orders[id];
+  if(_o && ["pay","receipt","keep","done"].indexOf(_o.shopperStep || "lane") >= 0) squareCaptureAtCheckout(id);
+  openNavSheet("shopper-checkout"); }
 function openShopperDelivery(id){ shopperOrderId = id; openNavSheet("shopper-delivery"); }
 function shopperSetStep(id, step){
   var o = state.orders[id] || {};
