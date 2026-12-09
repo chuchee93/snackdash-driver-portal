@@ -179,6 +179,7 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 @property --menu-vv-b { syntax: "<length>"; inherits: true; initial-value: 0px; }
 :root{
   --z-map:1;              /* Z_MAP — map tiles, route line, pins */
+  --z-street-bubbles:2;   /* v1.15: street bubbles just above map, BEHIND all navigator UI */
   --z-pill:20;            /* Z_PILL — non-interactive pills/badges */
   --z-nav-buttons:30;     /* Z_NAV_BUTTONS — every tappable navigator control */
   --z-toast:40;           /* Z_TOAST — chat toast */
@@ -480,7 +481,7 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
    itself — dark blue pill with a little tail pointing at the road, red
    for the street he must turn onto next. Up to 3 roads ahead in view.
    The white 3-road list bubble is gone. Display only. */
-#streetBubbles{position:absolute;inset:0;z-index:var(--z-pill);pointer-events:none;overflow:hidden}
+#streetBubbles{position:absolute;inset:0;z-index:var(--z-street-bubbles);pointer-events:none;overflow:hidden}
 .streetBubble{position:absolute;background:#01193D;color:#fff;border-radius:999px;padding:5px 12px;font-size:14px;font-weight:800;transform:translate(-50%,-100%);pointer-events:none;white-space:nowrap;box-shadow:0 3px 8px rgba(0,0,0,.55);max-width:210px;overflow:hidden;text-overflow:ellipsis}
 .streetBubble::after{content:"";position:absolute;left:var(--tail-x,50%);bottom:-6px;width:12px;height:12px;margin-left:-6px;background:inherit;transform:rotate(45deg);border-radius:2px}
 .streetBubble.turn{background:#DE0202}
@@ -1176,7 +1177,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.14 · Dec 8, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.15 · Dec 8, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1241,7 +1242,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.14</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.15</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1303,7 +1304,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.14 · Dec 8, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.15 · Dec 8, 2026</p>
           </div>
         </div>
       </div>
@@ -1405,7 +1406,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.14 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.15 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -24482,7 +24483,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.14 · Dec 8, 2026";
+var BUILD_VERSION = "browser v1.15 · Dec 8, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -36199,7 +36200,7 @@ window.NAV_LAYOUT = {
     quickChatBtn:   {slot:"top-right",      anchor:"top var(--nav-safe-t)+95px fullscreen / 72px card; right 10px"},
     milesBadge:     {slot:"top-right",      anchor:"top var(--nav-safe-t)+151px fullscreen / 128px card; right 10px"},
     dirBanner:      {slot:"top-left",       anchor:"top var(--nav-safe-t)+12px fullscreen / 10px card; left 64px; right 96px"},
-    streetBubbles:  {slot:"map",            anchor:"positioned by JS at each upcoming street, tail to road; layer Z_PILL"},
+    streetBubbles:  {slot:"map",            anchor:"positioned by JS at each upcoming street, tail to road; layer Z_STREET_BUBBLES (behind all UI)"},
     pinMenu:        {slot:"map",            anchor:"positioned by JS at the pin; layer Z_NAV_BUTTONS"},
     lookingPill:    {slot:"bottom-center",  anchor:"bottom calc(var(--nav-clear-b) + 10px + var(--nav-vv-b,0px)); centred — v74: locked to the 6:07 PM screenshot (gap 40px at clear-b 30)"},
     goOnlineBtn:    {slot:"bottom-center",  anchor:"bottom calc(var(--nav-clear-b) + 10px + var(--nav-vv-b,0px)); centred — v74: locked to the 6:07 PM screenshot (gap 40px at clear-b 30)"},
@@ -36215,8 +36216,8 @@ window.NAV_LAYOUT = {
     navScrim:       {slot:"fullscreen-scrim", anchor:"fixed inset 0; layer Z_MENU"},
     navSheet:       {slot:"bottom-sheet",   anchor:"fixed bottom sheet; layer Z_MENU (above scrim)"}
   },
-  zLayers: { Z_MAP:1, Z_PILL:20, Z_NAV_BUTTONS:30, Z_TOAST:40, Z_MENU:100, Z_SIDEBAR:200, Z_OFFER:300,
-             MAP:1, PILL:20, NAV_BUTTONS:30, TOAST:40, MENU:100, SIDEBAR:200, OFFER:300 }, // bare-name aliases for the same layers
+  zLayers: { Z_MAP:1, Z_STREET_BUBBLES:2, Z_PILL:20, Z_NAV_BUTTONS:30, Z_TOAST:40, Z_MENU:100, Z_SIDEBAR:200, Z_OFFER:300,
+             MAP:1, STREET_BUBBLES:2, PILL:20, NAV_BUTTONS:30, TOAST:40, MENU:100, SIDEBAR:200, OFFER:300 }, // bare-name aliases for the same layers
   overflowZone: { id:"navOverflowZone", slot:"mid-left", anchor:"left 10px; top 50%; vertically centred; clear of all locked slots" },
   addOverflow: function(el){
     var z = document.getElementById("navOverflowZone");
