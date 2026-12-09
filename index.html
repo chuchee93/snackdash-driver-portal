@@ -624,6 +624,28 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 .shopPhotos button.shopPhotoBtn{width:96px;height:96px;min-height:96px;flex:0 0 96px;padding:0;border:0;border-radius:10px;background:#111;overflow:hidden;cursor:pointer}
 .shopPhotos button.shopPhotoBtn img{display:block}
 .shopPhotos button.shopNoPhoto{padding:6px;background:#1c1c1e;border:1px dashed #555;min-height:96px;font:inherit;font-size:12px;cursor:pointer}
+/* v1.11 (nick, Dec 8 2026): tap a shopping-list item photo -> blows up
+   full-screen like DoorDash; swipe down (or tap) dismisses back to the
+   shopping list. Replace-photo stays reachable from the blown-up view. */
+#photoZoomOverlay{position:fixed;inset:0;z-index:calc(var(--z-offer) + 10);background:#000;color:#fff;display:flex;flex-direction:column;touch-action:none}
+#photoZoomCard{flex:1 1 auto;display:flex;flex-direction:column;min-height:0;will-change:transform}
+#photoZoomImg{flex:1 1 auto;min-height:0;width:100%;object-fit:contain;background:#000}
+#photoZoomName{flex:0 0 auto;text-align:center;font-size:18px;font-weight:800;padding:12px 16px 2px}
+#photoZoomHint{flex:0 0 auto;text-align:center;font-size:13px;color:#bbb;padding:2px 16px 8px}
+#photoZoomReplaceBtn{flex:0 0 auto;align-self:center;background:#2c2c2e;color:#fff;border:1px solid #666;border-radius:999px;padding:10px 22px;font-size:15px;font-weight:700;margin:0 0 calc(18px + env(safe-area-inset-bottom,0px))}
+/* v1.11: "This dash so far" summary sheet after each completed delivery. */
+.dashSum{text-align:center;padding:6px 2px 2px}
+.dashSumTitle{font-size:17px;font-weight:700;color:#ddd}
+.dashSumAmt{font-size:52px;font-weight:900;line-height:1.15;margin:2px 0 6px}
+.dashSumTest{display:inline-block;background:#7c2d12;color:#fed7aa;border-radius:999px;padding:3px 12px;font-size:13px;font-weight:800;margin-bottom:8px}
+.dashGoalBar{height:10px;border-radius:999px;background:#3a3a3c;overflow:hidden;margin:10px 18px 6px}
+.dashGoalFill{height:100%;background:#4ade80;border-radius:999px}
+.dashGoalTxt{font-size:16px;font-weight:700;color:#eee;margin-bottom:12px}
+.dashSumBox{border:1px solid #444;border-radius:14px;padding:6px 14px;margin:10px 0;text-align:left}
+.dashSumRow{display:flex;justify-content:space-between;gap:12px;padding:10px 0;font-size:16px}
+.dashSumRow + .dashSumRow{border-top:1px solid #333}
+.dashSumRow b{white-space:nowrap}
+#dashContinueBtn{display:block;width:100%;border:0;border-radius:999px;padding:16px 0;margin:14px 0 4px;background:#3a3a3c;color:#fff;font-size:19px;font-weight:800;cursor:pointer}
 .shopName{font-size:16px;font-weight:800;line-height:1.3}
 .shopMeta{color:#bbb;font-size:14px;margin:4px 0 8px}
 .shopMenu{display:flex;flex-direction:column;gap:6px;margin-top:8px}
@@ -1062,6 +1084,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
         </div>
         <div id="navScrim" class="hidden"></div>
         <div id="navSheet" class="hidden"></div>
+        <div id="photoZoomOverlay" class="hidden" role="dialog" aria-label="Item photo enlarged"><div id="photoZoomCard"><img id="photoZoomImg" alt=""><div id="photoZoomName"></div><div id="photoZoomHint">Swipe down to go back</div><button type="button" id="photoZoomReplaceBtn">Replace photo</button></div></div>
         <div class="row" id="navButtons">
           <div class="row hidden" id="testSkipRow"><button id="testSkipToStoreBtn" type="button" class="testSkipBtn hidden">TEST &#x23ED; Skip to store</button><button id="testSkipToDropBtn" type="button" class="testSkipBtn hidden">TEST &#x23ED; Skip to drop-off</button></div>
           <div class="row" id="navStageRow">
@@ -1153,7 +1176,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.10 · Dec 8, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.11 · Dec 8, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1218,7 +1241,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.10</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.11</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1280,7 +1303,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.10 · Dec 8, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.11 · Dec 8, 2026</p>
           </div>
         </div>
       </div>
@@ -1382,7 +1405,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.10 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.11 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -24367,7 +24390,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.10 · Dec 8, 2026";
+var BUILD_VERSION = "browser v1.11 · Dec 8, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -24668,7 +24691,7 @@ function stopListeners(){
 }
 function startListeners(){
   if(listenersStarted) return; listenersStarted = true;
-  ref("snackdash-state").on("value", function(s){ var v = s.val()||{}; stateLoaded = true; var prevStatus = state.status; state.status = v.status||"offline"; state.availability = !!v.availability; state.orders = v.orders||{}; healStuckDeliveryStatus(); if(state.status === "available" && prevStatus !== "available"){ onlineSinceMs = Date.now(); try{ localStorage.setItem("snackdash-online-since", String(onlineSinceMs)); }catch(e){} } if(state.status === "offline" && prevStatus !== "offline"){ recordSessionEnd(onlineSinceMs, Date.now()); onlineSinceMs = 0; try{ localStorage.removeItem("snackdash-online-since"); }catch(e){} } renderStatus(); renderOrders(); Object.keys(state.orders||{}).forEach(function(oid){ if(state.orders[oid] && state.orders[oid].status === "accepted") processFfAddPayments(oid); }); announcePaidOrders(); updateNavigatorForOrders(); promoteNextQueued(); newOrderCheck(); });
+  ref("snackdash-state").on("value", function(s){ var v = s.val()||{}; var _firstState = !stateLoaded; stateLoaded = true; var prevStatus = state.status; state.status = v.status||"offline"; state.availability = !!v.availability; state.orders = v.orders||{}; healStuckDeliveryStatus(); if((state.status === "available" || state.status === "on_delivery") && ((prevStatus === "offline" && !_firstState) || !onlineSinceMs)){ onlineSinceMs = Date.now(); try{ localStorage.setItem("snackdash-online-since", String(onlineSinceMs)); localStorage.removeItem("snackdash-dash-session"); }catch(e){} } /* v1.11: a dash session runs GO ONLINE -> offline; completing a dash (on_delivery -> available) must NOT restart it, and a reload mid-session keeps the persisted start */ if(state.status === "offline" && prevStatus !== "offline" && !_firstState){ recordSessionEnd(onlineSinceMs, Date.now()); onlineSinceMs = 0; try{ localStorage.removeItem("snackdash-online-since"); localStorage.removeItem("snackdash-dash-session"); }catch(e){} } renderStatus(); renderOrders(); Object.keys(state.orders||{}).forEach(function(oid){ if(state.orders[oid] && state.orders[oid].status === "accepted") processFfAddPayments(oid); }); announcePaidOrders(); updateNavigatorForOrders(); promoteNextQueued(); newOrderCheck(); });
   ref("snackdash-history").on("value", function(s){ taxHistory = s.val()||{}; renderTax(); renderEarnings(); try{ syncChatSubs(); }catch(e){} });
   ref("snackdash-expenses").on("value", function(s){ expenses = s.val()||{}; renderExpenses(); renderTax(); });
   ref("snackdash-menu").on("value", function(s){ var v = s.val()||{}; testModeFlag = !!v.testMode; renderTestModeBtn(); var bg = (typeof v.chatBackground === "string" && v.chatBackground) ? v.chatBackground : null; if(bg !== chatBgDataUrl){ chatBgDataUrl = bg; applyChatBg(); } }); /* testMode flag + chat background (v51) — the per-item overrides that used to live under this node are gone (menu lives in Cloudflare now) */
@@ -25189,6 +25212,7 @@ function acceptOrderById(id){
 }
 function acceptOrder(id){
   var o = state.orders[id] || {};
+  try{ if(typeof dashOfferAccepted === "function") dashOfferAccepted(id); }catch(e){}
   o.status = "accepted"; renderOrders();
   updateLookingPill();
   var acceptUpdate = { status: "accepted", acceptedAt: Date.now() };
@@ -25428,6 +25452,24 @@ function completeOrder(id, opts){
       return ref("snackdash-state").update({ status: "available", availability: true });
     }).then(function(){
       delete pendingPhoto[id]; delete photoFailed[id];
+      /* v1.11 (nick, Dec 8 2026): "This dash so far" summary after every
+         completed delivery, and the navigator money pill refreshes at
+         once with the same numbers. Seed the local history copy first so
+         session/week totals include this dash before the Firebase echo;
+         historyList() still excludes test records from earnings. */
+      try{ taxHistory[id] = rec; }catch(e){}
+      /* Reflect completion locally at once (the Firebase echo confirms
+         it) so Continue dashing lands on the idle navigator instead of
+         restarting navigation for the just-completed order. */
+      try{
+        if(testOrder) delete state.orders[id];
+        else if(state.orders[id]) state.orders[id].status = "completed";
+        state.status = "available"; state.availability = true;
+        renderStatus(); renderOrders();
+        if(typeof updateNavigatorForOrders === "function") updateNavigatorForOrders();
+      }catch(e){}
+      try{ if(typeof updateEarningsPill === "function") updateEarningsPill(); }catch(e){}
+      try{ if(typeof showDashSummary === "function"){ showDashSummary(rec); return; } }catch(e){}
       alert(testOrder ? ("Test order " + id + " completed — no tax record saved.") : ("Order " + id + " completed — tax record saved."));
     }).catch(function(e){ alert("Complete REFUSED — the proof record did not save, so the order stays accepted. Error: " + e.message); });
   };
@@ -28150,6 +28192,7 @@ function openNavSheet(kind){
   else if(kind === "fastfood-steps") body.innerHTML = sheetFastFoodStepsHTML();
   else if(kind === "fastfood-report") body.innerHTML = sheetFastFoodReportHTML();
   else if(kind === "fastfood-add") body.innerHTML = sheetFastFoodAddHTML();
+  else if(kind === "dash-summary") body.innerHTML = sheetDashSummaryHTML();
   wireSheet(kind, body);
   show($("navScrim"), true); show(sheet, true);
   var handle = $("sheetHandle");
@@ -28455,6 +28498,18 @@ function wireSheet(kind, body){
     var dt = body.querySelector("#sheetDetailsRow");
     if(dt) dt.onclick = function(){ var d = $("sheetDestDetails"); if(d) d.classList.toggle("hidden"); };
   }
+  /* v1.11: Continue dashing returns to the main navigator page. */
+  if(kind === "dash-summary"){
+    var dc = body.querySelector("#dashContinueBtn");
+    if(dc) dc.onclick = function(){
+      closeNavSheet();
+      try{ closeDrawer(); }catch(e){}
+      try{ closeSettingsView(); }catch(e){}
+      try{ setNavFullscreen(true); }catch(e){}
+      try{ updateNavigatorForOrders(); }catch(e){}
+      try{ updateEarningsPill(); }catch(e){}
+    };
+  }
   /* ---------- shopper sheets (v51) ---------- */
   if(kind === "shopper-arrival"){
     var ab = body.querySelector("#shopArrivedBtn");
@@ -28473,13 +28528,19 @@ function wireSheet(kind, body){
     body.querySelectorAll("[data-shop-scan]").forEach(function(b){
       b.onclick = function(){ openScanner("order", id, +b.getAttribute("data-shop-scan")); };
     });
-    /* v84: tap a photo slot to add/replace that photo. */
+    /* v84: tap a placeholder photo slot to add that photo. v1.11
+       (nick, Dec 8 2026): tapping a REAL item photo blows it up
+       full-screen (swipe down returns to this list); replace-photo
+       stays available from the blown-up view. */
     body.querySelectorAll("[data-shop-photo]").forEach(function(b){
       b.onclick = function(ev){
         if(ev && ev.stopPropagation) ev.stopPropagation();
         var idx = +b.getAttribute("data-shop-photo-idx");
         var o = shopperOrder(); var it = o ? (o.items || [])[idx] : null;
-        if(it && it.id) openItemPhoto(b.getAttribute("data-shop-photo"), it.id, "shopping", idx);
+        if(!it || !it.id) return;
+        var imgEl = b.querySelector("img");
+        if(imgEl && imgEl.src && typeof openPhotoZoom === "function") openPhotoZoom(imgEl.src, it.name || "", b.getAttribute("data-shop-photo"), it.id, idx);
+        else openItemPhoto(b.getAttribute("data-shop-photo"), it.id, "shopping", idx);
       };
     });
     /* v54: the Chat button on a "Customer notes" box — same path as the v51 quick-access chat button: openOrderChat -> openChatSheet. */
@@ -32855,13 +32916,14 @@ function newOrderCheck(){
   });
   if(_seenPendingIds === null){
     _seenPendingIds = {};
-    pending.forEach(function(id){ _seenPendingIds[id] = true; });
+    pending.forEach(function(id){ _seenPendingIds[id] = true; try{ if(typeof dashOfferSeen === "function") dashOfferSeen(id); }catch(e){} });
     showPendingOfferIfAny(); // v63: a pending order from before this load still pops up — it only leaves on decline/complete, never because the page (re)loaded
     return;
   }
   pending.forEach(function(id){
     if(!_seenPendingIds[id]){
       _seenPendingIds[id] = true;
+      try{ if(typeof dashOfferSeen === "function") dashOfferSeen(id); }catch(e){}
       if(_newOrderCurrent === id) return;
       if(!_newOrderCurrent) showNewOrderPopup(id);
       else if(_newOrderQueue.indexOf(id) === -1) _newOrderQueue.push(id);
@@ -33890,9 +33952,9 @@ function shopperItemCard(o, it, i){
      replace it) opens the picker for that slot only — it never
      triggers Scan or the item menu. */
   h += '<div class="shopPhotos">'
-    + (img ? '<button type="button" class="shopPhotoBtn" data-shop-photo="product" data-shop-photo-idx="' + i + '" aria-label="Replace product photo"><img src="' + esc(img) + '" alt=""></button>'
+    + (img ? '<button type="button" class="shopPhotoBtn" data-shop-photo="product" data-shop-photo-idx="' + i + '" aria-label="Enlarge product photo"><img src="' + esc(img) + '" alt=""></button>'
            : '<button type="button" class="shopNoPhoto" data-shop-photo="product" data-shop-photo-idx="' + i + '">No product photo<br>Tap to add photo</button>')
-    + (shelfImg ? '<button type="button" class="shopPhotoBtn" data-shop-photo="shelf" data-shop-photo-idx="' + i + '" aria-label="Replace shelf photo"><img src="' + esc(shelfImg) + '" alt=""></button>'
+    + (shelfImg ? '<button type="button" class="shopPhotoBtn" data-shop-photo="shelf" data-shop-photo-idx="' + i + '" aria-label="Enlarge shelf photo"><img src="' + esc(shelfImg) + '" alt=""></button>'
            : '<button type="button" class="shopNoPhoto" data-shop-photo="shelf" data-shop-photo-idx="' + i + '">Shelf photo — not on file<br>Tap to add photo</button>')
     + '</div>';
   h += '<div class="shopName">' + esc(it.name) + badge + oosNote + '</div>';
@@ -34829,7 +34891,18 @@ function weekStartMs(d){
   return x.getTime();
 }
 function dayStartMs(d){ var x = new Date(d || Date.now()); x.setHours(0, 0, 0, 0); return x.getTime(); }
-function earnOf(h){ return (+h.fee || 0) + (+h.tip || 0) + extraTipPaidCents(h)/100; } /* v1.02 additional tip */
+function earnOf(h){
+  /* Earnings = base delivery fee + tip + paid additional tips. The
+     stored fee is the combined fee (base + Square/Venmo processing
+     gross-up), so the processing part never counts as earned. A
+     fully-refunded order stored fee 0, which caps the base at 0. */
+  var fee = +h.fee || 0;
+  var base = (typeof h.baseDeliveryFee === "number" && isFinite(h.baseDeliveryFee))
+    ? h.baseDeliveryFee
+    : fee - (+h.squareProcessingFee || 0) - (+h.venmoProcessingFee || 0);
+  base = Math.max(0, Math.min(base, fee));
+  return base + (+h.tip || 0) + extraTipPaidCents(h)/100;
+} /* v1.02 additional tip; v1.11 processing fees excluded */
 function earningsWeeks(){
   var now = weekStartMs(Date.now());
   var weeks = [];
@@ -34921,6 +34994,138 @@ function updateEarningsPill(){
   if(sub) sub.textContent = (online ? "This dash" : "This week") + " · " + pct + "%";
   pill.classList.toggle("online", online);
   show(pill, !nav.active); // the turn-by-turn banner takes the top while navigating
+}
+/* ---------- This dash so far (v1.11, nick Dec 8 2026) ----------
+   After each completed delivery: cumulative session earnings (same
+   sessionEarned() the navigator pill shows, so pill and sheet always
+   match), weekly-goal tracker (existing weeklyGoal() setting from the
+   Earnings tab), total online time this session, offers accepted
+   X out of Y seen this session, and this offer's earnings. A session
+   runs GO ONLINE -> offline and persists across reloads (onlineSinceMs
+   + the seen/accepted sets below). Test orders show the sheet marked
+   TEST and never count toward session/week earnings or offer counts. */
+var DASH_SESSION_KEY = "snackdash-dash-session";
+function dashSessionLoad(){
+  var since = onlineSinceMs || 0;
+  var st = null;
+  try{ st = JSON.parse(localStorage.getItem(DASH_SESSION_KEY) || "null"); }catch(e){}
+  if(!st || typeof st !== "object" || !st.since || (since && st.since !== since) || (!since && st.since < dayStartMs(Date.now()))){
+    st = { since: since || Date.now(), seen: {}, accepted: {} };
+    dashSessionSave(st);
+  }
+  if(!st.seen) st.seen = {};
+  if(!st.accepted) st.accepted = {};
+  return st;
+}
+function dashSessionSave(st){ try{ localStorage.setItem(DASH_SESSION_KEY, JSON.stringify(st)); }catch(e){} }
+function dashIsTestId(id){
+  var o = (typeof state !== "undefined" && state.orders) ? state.orders[id] : null;
+  return !!(o && (o.isTest || isTestOrder(o)));
+}
+function dashOfferSeen(id){
+  if(!id || dashIsTestId(id)) return;
+  var st = dashSessionLoad();
+  if(!st.seen[id]){ st.seen[id] = 1; dashSessionSave(st); }
+}
+function dashOfferAccepted(id){
+  if(!id || dashIsTestId(id)) return;
+  var st = dashSessionLoad();
+  st.seen[id] = 1; st.accepted[id] = 1; dashSessionSave(st);
+}
+function fmtOnlineMins(m){
+  m = Math.max(0, Math.round(m || 0));
+  if(m < 60) return m + " min";
+  var h = Math.floor(m / 60), r = m % 60;
+  return h + " hr" + (r ? " " + r + " min" : "");
+}
+var _dashSummaryRec = null;
+function dashSummaryData(rec){
+  var st = dashSessionLoad();
+  var since = onlineSinceMs || st.since || dayStartMs(Date.now());
+  var session = sessionEarned();
+  var week = thisWeekTotal();
+  var goal = weeklyGoal();
+  var pct = goal > 0 ? Math.round(week / goal * 100) : 0;
+  var completedSession = 0;
+  historyList().forEach(function(h){ if((h.date || 0) >= since) completedSession++; });
+  var accepted = Math.max(Object.keys(st.accepted).length, completedSession);
+  var seen = Math.max(Object.keys(st.seen).length, accepted);
+  var onlineMins = onlineSinceMs ? (Date.now() - onlineSinceMs) / 60000 : activeMinutesBetween(dayStartMs(Date.now()), Date.now());
+  return { session: session, week: week, goal: goal, pct: pct, accepted: accepted, seen: seen,
+           onlineMins: onlineMins, offer: rec ? earnOf(rec) : 0, isTest: !!(rec && rec.isTest) };
+}
+function sheetDashSummaryHTML(){
+  var d = dashSummaryData(_dashSummaryRec);
+  var fill = Math.max(0, Math.min(100, d.pct));
+  var h = '<div class="dashSum">';
+  h += '<div class="dashSumTitle">This dash so far</div>';
+  h += '<div class="dashSumAmt" id="dashSumAmt">' + money(d.session) + '</div>';
+  if(d.isTest) h += '<div><span class="dashSumTest">TEST — not counted in earnings</span></div>';
+  h += '<div class="dashGoalBar"><div class="dashGoalFill" style="width:' + fill + '%"></div></div>';
+  h += '<div class="dashGoalTxt" id="dashGoalTxt">' + money(d.week) + '/' + money(d.goal) + ' weekly goal (' + d.pct + '%)</div>';
+  h += '<div class="dashSumBox">'
+     + '<div class="dashSumRow"><span>Total online time</span><b id="dashOnlineTime">' + fmtOnlineMins(d.onlineMins) + '</b></div>'
+     + '<div class="dashSumRow"><span>Offers accepted</span><b id="dashOffers">' + d.accepted + ' out of ' + d.seen + '</b></div>'
+     + '</div>';
+  h += '<div class="dashSumBox"><div class="dashSumRow"><span>This offer</span><b id="dashThisOffer">' + money(d.offer) + '</b></div></div>';
+  h += '<button type="button" id="dashContinueBtn">Continue dashing</button>';
+  h += '</div>';
+  return h;
+}
+function showDashSummary(rec){
+  _dashSummaryRec = rec || null;
+  var dp = $("dropoffPopup"); if(dp) show(dp, false);
+  if(typeof dropoffPopupOrderId !== "undefined") dropoffPopupOrderId = null;
+  updateEarningsPill(); // navigator pill matches the sheet, immediately
+  openNavSheet("dash-summary");
+}
+/* ---------- shopping photo blow-up (v1.11, nick Dec 8 2026) ---------- */
+var _photoZoomTarget = null, _photoZoomWired = false;
+function openPhotoZoom(src, name, kind, id, idx){
+  var ov = $("photoZoomOverlay"); if(!ov || !src) return;
+  _photoZoomTarget = { kind: kind, id: id, idx: idx };
+  $("photoZoomImg").src = src;
+  $("photoZoomName").textContent = name || "";
+  var card = $("photoZoomCard"); if(card) card.style.transform = "";
+  show(ov, true);
+  if(_photoZoomWired) return;
+  _photoZoomWired = true;
+  var startY = null, dy = 0, dragged = false;
+  ov.addEventListener("pointerdown", function(e){ startY = e.clientY; dy = 0; dragged = false; });
+  ov.addEventListener("pointermove", function(e){
+    if(startY == null) return;
+    dy = e.clientY - startY;
+    if(dy > 8) dragged = true;
+    if(dy > 0 && card) card.style.transform = "translateY(" + dy + "px)";
+    if(e.cancelable) e.preventDefault();
+  });
+  var end = function(){
+    if(startY == null) return;
+    var close = dy > 70;
+    startY = null; dy = 0;
+    if(close) closePhotoZoom();
+    else if(card) card.style.transform = "";
+  };
+  ov.addEventListener("pointerup", end);
+  ov.addEventListener("pointercancel", end);
+  ov.addEventListener("click", function(e){
+    if(dragged){ dragged = false; return; }
+    if(e.target && e.target.id === "photoZoomReplaceBtn") return;
+    closePhotoZoom();
+  });
+  var rb = $("photoZoomReplaceBtn");
+  if(rb) rb.onclick = function(ev){
+    if(ev && ev.stopPropagation) ev.stopPropagation();
+    var t = _photoZoomTarget;
+    closePhotoZoom();
+    if(t && t.id) openItemPhoto(t.kind, t.id, "shopping", t.idx);
+  };
+}
+function closePhotoZoom(){
+  var ov = $("photoZoomOverlay"); if(!ov) return;
+  show(ov, false);
+  var card = $("photoZoomCard"); if(card) card.style.transform = "";
+  _photoZoomTarget = null;
 }
 function settingsBack(){
   if(!$("cat-earnings").classList.contains("hidden") && earnView.level !== "list"){
