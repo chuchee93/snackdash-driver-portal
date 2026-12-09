@@ -1182,7 +1182,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.20 · Dec 9, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.21 · Dec 9, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1247,7 +1247,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.20</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.21</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1310,7 +1310,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.20 · Dec 9, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.21 · Dec 9, 2026</p>
           </div>
         </div>
       </div>
@@ -1412,7 +1412,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.20 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.21 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -1479,11 +1479,11 @@ function squareAuthorizeHold(id){
     }
     o.squareHoldState = "failed";
     updateOrder(id, { squareHoldState: "failed" }).catch(function(){});
-    alert("Card hold failed for " + id + ": " + ((j && j.message) || "Square error") + " The customer has NOT been charged.");
+    alert("Card charge failed for " + id + ": " + ((j && j.message) || "Square error") + " The customer has NOT been charged.");
     renderOrders(); return false;
   }).catch(function(e){
     o.squareHoldState = "failed"; renderOrders();
-    alert("Card hold could not reach Square for " + id + ". The customer has NOT been charged.");
+    alert("Card charge could not reach Square for " + id + ". The customer has NOT been charged.");
     return false;
   });
 }
@@ -24489,7 +24489,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.20 · Dec 9, 2026";
+var BUILD_VERSION = "browser v1.21 · Dec 9, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -25216,7 +25216,7 @@ function orderCard(o, isAccepted, compact){
   // channel (simulated Square/Venmo).
   if(o.isTest) h += '<span class="badge" style="background:#4c1d95;border-color:#a78bfa;color:#ede9fe">TEST</span>';
   if(o.paymentConfirmed) h += '<span class="badge green">Payment confirmed</span>';
-  else if(isSquareHoldOrder(o) && o.squareHoldState === "held") h += '<span class="badge amber">Card on hold — charged at checkout</span>';
+  else if(isSquareHoldOrder(o) && o.squareHoldState === "held") h += '<span class="badge amber">Card charged on accept</span>';
   h += '<span class="muted small">' + esc(receiptText(o)) + '</span></div>';
   h += '<p class="small"><b>' + esc(o.custName||"") + '</b></p>';
   if(o.custAddr){
@@ -25261,7 +25261,7 @@ function orderCard(o, isAccepted, compact){
       // when he sees the exact total land in Square (or the Venmo
       // deposit). Sets paymentConfirmed; shopping/paid gate opens.
       if(!o.paymentConfirmed && isSquareHoldOrder(o)){
-        h += '<p class="small muted">' + (o.squareHoldState === "held" ? "Card is on hold. Substitutions and refunds adjust the bill — the card is charged once when you go to the checkout page, at the final total." : o.squareHoldState === "failed" ? "Card hold failed — the customer has not been charged. Ask them to pay another way." : "Placing the card hold…") + '</p>';
+        h += '<p class="small muted">' + (o.squareHoldState === "held" ? "Card was charged on accept. Add-ons need a paid top-up (no second delivery fee, customer covers payment fee); refunds go back to their card." : o.squareHoldState === "failed" ? "Card charge failed — the customer has not been charged. Ask them to pay another way." : "Charging card on accept…") + '</p>';
       } else if(!o.paymentConfirmed){
         var _payLabel = payMethodLabel(o);
         if(o.isTest){
@@ -25320,7 +25320,7 @@ function acceptOrder(id){
   var acceptUpdate = { status: "accepted", acceptedAt: Date.now() };
   var finishAccept = function(){
     updateOrder(id, acceptUpdate).then(function(){
-      return squareAuthorizeHold(id); /* hold on accept — capture only at checkout page */
+      return squareAuthorizeHold(id).then(function(ok){ return ok ? squareCaptureAtCheckout(id) : false; }); /* v1.21 capture immediately on accept */
     }).then(function(){
       return ref("snackdash-state").update({ status: "on_delivery", availability: false });
     }).then(function(){
@@ -29294,7 +29294,7 @@ function ttsWarmUp(){
   }catch(e){}
 }
 function audioRecover(reason){
-  /* v1.20: long background/swipe-away kills iOS audio (context
+  /* v1.21: long background/swipe-away kills iOS audio (context
      interrupted/closed, speech paused/stale) and it never came back
      without force-close. On every return path: drop a closed context,
      resume interrupted/suspended, unpause speech, and re-arm TTS warm-up
@@ -33432,6 +33432,16 @@ function updateQuickChatBtn(){
 function refundItemByIdx(id, idx, act){
   var o = state.orders[id] || {};
   var it = (o.items||[])[idx] || {};
+  if(act === "refund" && !o.isTest && o.paymentConfirmed && isSquareHoldOrder(o) && o.squarePaymentId && o.squareHoldState === "captured"){
+    var cents = Math.round(((+it.price||0) * (+it.qty||1)) * 100);
+    if(!confirm("Refund " + money(cents/100) + " back to the customer card through Square?")) return Promise.resolve(false);
+    return squareWorker("/square/refund", { orderId: id, paymentId: o.squarePaymentId, amountCents: cents, refundKey: "item-" + idx }).then(function(j){
+      if(!j || !j.refunded){ alert("Square refund failed: " + ((j && j.message) || "Square error")); return false; }
+      var ref3 = Object.assign({}, o.refundedItems||{}); ref3[idx] = true;
+      var t3 = itemTotals(Object.assign({}, o, { refundedItems: ref3 }));
+      return updateOrder(id, { refundedItems: ref3, refundedTotal: Math.round(t3.refunded*100)/100, total: Math.round(t3.total*100)/100 });
+    }).catch(function(){ alert("Square refund could not reach Square."); return false; });
+  }
   if(act === "refund" && !o.isTest && o.paymentConfirmed){
     var cents = Math.round(((+it.price||0) * (+it.qty||1)) * 100);
     if(!confirm("Refund " + money(cents/100) + " manually through " + payMethodLabel(o) + " first, then tap OK to mark this item refunded. Cancel leaves it unmarked.")) return Promise.resolve(false);
@@ -35887,7 +35897,7 @@ function init(){
       var p = pendingTap; pendingTap = null;
       var dx = e.clientX - p.x, dy = e.clientY - p.y;
       if(dx*dx + dy*dy >= DRAG_TOL*DRAG_TOL) return;
-      /* v1.20: re-verify against the LIVE rect at tap-release time — if
+      /* v1.21: re-verify against the LIVE rect at tap-release time — if
          the layer scrolled/moved under the finger (momentum scroll,
          drawer slide), the armed element is no longer under the tap
          and must not fire. Rect is read fresh here, never cached. */
@@ -36231,7 +36241,7 @@ function checkForNewBuild(){
 }
 window.__autoUpdate = { check: checkForNewBuild, safe: autoUpdateSafe, pending: function(){ return _pendingBuild; }, setPending: function(v){ _pendingBuild = v; }, maybe: maybeAutoUpdate, reload: autoReloadToBuild };
 function manualUpdateApp(){
-  /* v1.20 (nick): visible Update button in drawer. Force-check served
+  /* v1.21 (nick): visible Update button in drawer. Force-check served
      build (bypass throttle), then cache-bust reload to latest. Order
      state lives in Firebase/localStorage, so reload restores it. */
   var st = $("updateStatus"); if(st) st.textContent = "Checking…";
@@ -36999,11 +37009,11 @@ function onHeading(e){
   if(Math.abs(diff) < 3) return;
   nav.rot = (nav.rot + diff * 0.22 + 360) % 360;
 }
-/* v1.20 debug touch colliders (nick, Dec 9 2026): ?debug=1 draws an
+/* v1.21 debug touch colliders (nick, Dec 9 2026): ?debug=1 draws an
    outline + label for every armed tap zone exactly where the dispatcher
    thinks it is (vvShiftRect visual coords, solid lime), plus the raw
    layout rect dashed magenta when they differ, and the live
-   visualViewport offset. v1.20 scroll tracking: nick's video showed the
+   visualViewport offset. v1.21 scroll tracking: nick's video showed the
    lime boxes lagging/ghosting during drawer/settings scrolling (the
    500ms interval + innerHTML rebuild could not keep up, and iOS
    momentum scroll fires few scroll events). Now a pooled set of
