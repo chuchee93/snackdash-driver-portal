@@ -1177,7 +1177,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.15 · Dec 8, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.16 · Dec 9, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1242,7 +1242,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.15</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.16</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1304,7 +1304,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.15 · Dec 8, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.16 · Dec 9, 2026</p>
           </div>
         </div>
       </div>
@@ -1406,7 +1406,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.15 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.16 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -24483,7 +24483,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.15 · Dec 8, 2026";
+var BUILD_VERSION = "browser v1.16 · Dec 9, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -35625,7 +35625,9 @@ function init(){
       if(b.id !== "hamburgerBtn") playClickSound(x, y); /* v96 little click; hamburger gets the slide whoosh instead */
       lastTap = {key: elKey(b), t: Date.now(), x: x, y: y};
       tapDiagRecordTap(x, y, b, b); /* v59: record only, dispatch unchanged — b IS the armed element here */
-      if(typeof b.onclick === "function") b.onclick();
+      if(b.tagName === "INPUT" || b.tagName === "TEXTAREA"){ try{ b.focus(); }catch(_){} }
+      else if(b.tagName === "SELECT"){ try{ b.focus(); }catch(_){} b.click(); }
+      else if(typeof b.onclick === "function") b.onclick();
       else b.click();
     }
     function inZone(x, y, r, tol){
@@ -35695,6 +35697,30 @@ function init(){
       }
       return best;
     }
+    /* v1.16 (nick, Dec 9 2026): ALL menus/sub-menus/sheets/modals use the
+       same exact geometry zone (vvShiftRect) — native hit-testing lands
+       offset on his phone in layers the dispatcher used to pass through
+       (navSheet Report/Voice, settings sub-menu buttons, modals). */
+    function armLayerButtons(container, x, y, e){
+      if(!container) return false;
+      var els = container.querySelectorAll("button, [role='button'], input, select, textarea, a[href]");
+      var best = null, bestD = Infinity;
+      for(var i = 0; i < els.length; i++){
+        var el = els[i];
+        if(el.disabled || el.classList.contains("hidden") || el.type === "hidden") continue;
+        var r = el.getBoundingClientRect();
+        if(!r.width || !r.height) continue;
+        var zz = vvShiftRect(r);
+        if(zz.bottom < 0 || zz.top > window.innerHeight || zz.right < 0 || zz.left > window.innerWidth) continue;
+        if(!inZone(x, y, zz, 0)) continue;
+        var dx = x - (zz.left + zz.width / 2), dy = y - (zz.top + zz.height / 2);
+        var d = dx * dx + dy * dy;
+        if(d < bestD){ bestD = d; best = el; }
+      }
+      if(best){ if(e){ e.preventDefault(); e.stopPropagation(); } armTap(best, x, y); return true; }
+      return false;
+    }
+    function layerOpen(id){ var el = $(id); return (el && !el.classList.contains("hidden")) ? el : null; }
     /* The echo click: the browser fires a click for the same tap right after
        pointerdown. By then an overlay the tap opened (drawer, settings) may
        have slid over the tap point, so the click's target is the scrim or
@@ -35716,8 +35742,11 @@ function init(){
         try{ audioWarmUp(); ttsWarmUp(); }catch(_){} /* v63 CHIME ROOT CAUSE: this capture handler runs on EVERY portal tap — buttons, map, popup — before any stopPropagation. The v59 unlock lived on a document bubble-phase listener that nick's real taps never reach (the tap dispatcher + button handlers stopPropagation them), so the AudioContext was never unlocked by his taps and the new-order chirp stayed silent. Warming here makes his actual taps the unlock gesture. Also re-warms after a backgrounding re-suspends the context (audioWarmUp is retryable now). */
         if(pendingTap && Date.now() - pendingTap.t < 10000) return; // one finger's tap at a time — the first pointerdown owns the gesture until pointerup/cancel
         var x = e.clientX, y = e.clientY, i, r, b;
-        var sheet = $("navSheet"); if(sheet && !sheet.classList.contains("hidden")) return;
-        var sm = $("scannerModal"); if(sm && !sm.classList.contains("hidden")) return;
+        var _layers = ["photoZoomOverlay", "scannerModal", "shopperPhotoModal", "photoModal", "newOrderPopup", "dropoffPopup", "navSheet", "itemListPopup", "routeOptions"];
+        for(var _li = 0; _li < _layers.length; _li++){
+          var _layer = layerOpen(_layers[_li]);
+          if(_layer){ armLayerButtons(_layer, x, y, e); return; }
+        }
         var im = $("idScanModal");
         if(im && !im.classList.contains("hidden")){
           /* v1.01: every ID-sheet button (18+/21+/Scan again/Done) gets
@@ -35732,8 +35761,6 @@ function init(){
           }
           return;
         }
-        var pm = $("photoModal"); if(pm && !pm.classList.contains("hidden")) return;
-        var spm = $("shopperPhotoModal"); if(spm && !spm.classList.contains("hidden")) return;
         /* v63: the offer popup (z-300) is the top layer — above the drawer,
            the settings view, and the nav buttons. A tap on one of its
            BUTTONS geometrically overlaps drawer rows, settings rows, and
@@ -35781,8 +35808,7 @@ function init(){
           }
           var _hit = armAtPoint(x, y, "drawer");
           if(_hit){ armTap(_hit, x, y); return; }
-          var _near = nearestInZone(drawer.querySelectorAll(".drawerRow, #drawerAccountBtn, #drawerTestModeBtn"), x, y); /* v94 */
-          if(_near){ armTap(_near, x, y); return; }
+          if(armLayerButtons(drawer, x, y, e)) return; /* v1.16: every drawer button, exact zone */
           return; /* drawer open: only drawer zones are live */
         }
         /* Settings zones: only when a settings view is open. Same
@@ -35790,8 +35816,7 @@ function init(){
         if(svOpen){
           var _shit = armAtPoint(x, y, "settings");
           if(_shit){ armTap(_shit, x, y); return; }
-          var _snear = nearestInZone(sv.querySelectorAll(".setRow, #settingsBackBtn"), x, y); /* v94 */
-          if(_snear){ armTap(_snear, x, y); return; }
+          if(armLayerButtons(sv, x, y, e)) return; /* v1.16: every settings/sub-menu button, exact zone */
           return;
         }
         /* Main map buttons: exact on-screen box, 6px finger tolerance.
