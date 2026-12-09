@@ -1176,7 +1176,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.11 · Dec 8, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.12 · Dec 8, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1241,7 +1241,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.11</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.12</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1303,7 +1303,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.11 · Dec 8, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.12 · Dec 8, 2026</p>
           </div>
         </div>
       </div>
@@ -1405,7 +1405,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.11 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.12 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -1438,6 +1438,97 @@ var MAPBOX_PROXY_URL = "https://snackdash-maps.92jbfp5pff.workers.dev"; // set a
 var SQUARE_PAYMENT_LINK = "https://square.link/u/ySnlvqzq?src=sheet";
 function isSquareMethod(m){ return m !== "venmo"; }
 function payMethodLabel(o){ return isSquareMethod(o && o.paymentMethod) ? "Square" : "Venmo"; }
+/* Square hold flow (nick, Dec 8 2026): ACCEPT places the hold; shopping/
+   pickup substitutions, refunds and added items only adjust the bill;
+   capture happens ONLY when Nick goes to the checkout page (grocery
+   checkout sheet / fast-food Start pickup), once, at the final total.
+   No capture on accept, shopping, pickup, substitution or refund. */
+var SQUARE_WORKER_URL = "https://snackdash-payments.92jbfp5pff.workers.dev";
+function isSquareHoldOrder(o){ return !!(o && isSquareMethod(o.paymentMethod) && o.squareSourceId && !o.squareManual && !o.isTest); }
+function squareWorker(path, body){
+  return fetch(SQUARE_WORKER_URL + path, { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body) })
+    .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ j._http = r.status; return j; }); });
+}
+function squareFinalCents(o){
+  var t = itemTotals(o);
+  if(t.total <= 0) return 0;
+  var baseDelivery = Math.max(0, +o.baseDeliveryFee || 0);
+  var base = Math.round((t.subtotal + baseDelivery + t.tip) * 100) / 100;
+  var proc = squareProcessingFeeFor(base);
+  return { cents: Math.round((base + proc) * 100), procFee: proc, baseDelivery: baseDelivery, subtotal: t.subtotal, tip: t.tip };
+}
+function squareAuthorizeHold(id){
+  var o = state.orders[id]; if(!o || !isSquareHoldOrder(o) || o.squarePaymentId) return Promise.resolve(false);
+  var amt = squareFinalCents(o);
+  var cents = amt ? amt.cents : Math.round(itemTotals(o).total * 100);
+  return squareWorker("/square/authorize", { orderId: id, sourceId: o.squareSourceId, amountCents: cents }).then(function(j){
+    if(j && j.held && j.paymentId){
+      o.squarePaymentId = j.paymentId; o.squareHoldState = "held"; o.squareHoldCents = cents;
+      return updateOrder(id, { squarePaymentId: j.paymentId, squareHoldState: "held", squareHoldCents: cents, squareHoldAt: Date.now() }).then(function(){ renderOrders(); return true; });
+    }
+    if(j && j.code === "not_configured"){
+      o.squareManual = true; o.squareHoldState = "manual";
+      return updateOrder(id, { squareManual: true, squareHoldState: "manual" }).then(function(){ renderOrders(); return false; });
+    }
+    o.squareHoldState = "failed";
+    updateOrder(id, { squareHoldState: "failed" }).catch(function(){});
+    alert("Card hold failed for " + id + ": " + ((j && j.message) || "Square error") + " The customer has NOT been charged.");
+    renderOrders(); return false;
+  }).catch(function(e){
+    o.squareHoldState = "failed"; renderOrders();
+    alert("Card hold could not reach Square for " + id + ". The customer has NOT been charged.");
+    return false;
+  });
+}
+var _sqCaptureInFlight = {};
+function squareCaptureAtCheckout(id){
+  var o = state.orders[id];
+  if(!o || !isSquareHoldOrder(o) || o.squareHoldState === "captured" || o.paymentConfirmed) return Promise.resolve(false);
+  if(_sqCaptureInFlight[id]) return _sqCaptureInFlight[id];
+  if(!o.squarePaymentId){
+    /* Hold never landed (e.g. reload) — place it now, still at checkout,
+       then capture. Capture never happens before this page. */
+    _sqCaptureInFlight[id] = squareAuthorizeHold(id).then(function(ok){ delete _sqCaptureInFlight[id]; return ok ? squareCaptureAtCheckout(id) : false; });
+    return _sqCaptureInFlight[id];
+  }
+  var fin = squareFinalCents(o);
+  if(!fin || fin.cents <= 0){
+    _sqCaptureInFlight[id] = squareWorker("/square/void", { orderId: id, paymentId: o.squarePaymentId }).then(function(j){
+      delete _sqCaptureInFlight[id];
+      if(j && j.voided){ o.squareHoldState = "voided"; o.paymentConfirmed = true;
+        return updateOrder(id, { squareHoldState: "voided", paymentConfirmed: true, paymentConfirmedAt: Date.now() }).then(function(){ renderOrders(); return true; }); }
+      alert("Final total is $0 but the card hold could not be released: " + ((j && j.message) || "Square error"));
+      return false;
+    });
+    return _sqCaptureInFlight[id];
+  }
+  _sqCaptureInFlight[id] = squareWorker("/square/capture", { orderId: id, paymentId: o.squarePaymentId, amountCents: fin.cents }).then(function(j){
+    delete _sqCaptureInFlight[id];
+    if(j && j.captured){
+      o.squareHoldState = "captured"; o.squareCapturedCents = j.amountCents || fin.cents; o.paymentConfirmed = true;
+      o.squareProcessingFee = fin.procFee; o.fee = Math.round((fin.baseDelivery + fin.procFee) * 100) / 100;
+      o.total = fin.cents / 100; o.subtotal = fin.subtotal;
+      return updateOrder(id, { squareHoldState: "captured", squareCapturedCents: o.squareCapturedCents, squareCapturedAt: Date.now(),
+        paymentConfirmed: true, paymentConfirmedAt: Date.now(), squareProcessingFee: fin.procFee,
+        fee: o.fee, total: o.total, subtotal: fin.subtotal }).then(function(){ renderOrders(); return true; });
+    }
+    alert("Square charge at checkout failed for " + id + ": " + ((j && j.message) || "Square error") + " Do not pay at the register until this goes through — reopen the checkout page to retry.");
+    renderOrders(); return false;
+  }).catch(function(){
+    delete _sqCaptureInFlight[id];
+    alert("Square charge at checkout could not reach Square for " + id + ". Do not pay at the register until this goes through — reopen the checkout page to retry.");
+    return false;
+  });
+  return _sqCaptureInFlight[id];
+}
+function squareVoidHold(id){
+  var o = state.orders[id];
+  if(!o || !isSquareHoldOrder(o) || !o.squarePaymentId || o.squareHoldState === "captured") return Promise.resolve(false);
+  return squareWorker("/square/void", { orderId: id, paymentId: o.squarePaymentId }).then(function(j){
+    if(j && j.voided){ o.squareHoldState = "voided"; updateOrder(id, { squareHoldState: "voided" }).catch(function(){}); return true; }
+    return false;
+  }).catch(function(){ return false; });
+}
 var TILE_BASE_URL = MAPBOX_PROXY_URL + "/tiles/";
 var PHOTO_BASE = "https://chuchee93.github.io/snackdash-customer-portal/photos/";
 /* v84: resolve a stored photo value to a usable src. Absolute URLs
@@ -1811,12 +1902,13 @@ function openFastFoodFlow(id){
 }
 function ffStartPickup(){
   var o = shopperOrder(); if(!o) return;
-  var due = ffAddedAccounting(o).balanceCents;
+  var due = isSquareHoldOrder(o) ? 0 : ffAddedAccounting(o).balanceCents;
   if(due > 0){
     alert("Added-item balance " + money(due/100) + " is still unpaid. Wait for the customer to pay it, confirm their Square/Venmo payment, or remove the added item before starting pickup.");
     return;
   }
   var id = o.orderId || o._id;
+  squareCaptureAtCheckout(id); /* FF checkout/payment screen — capture once at final total */
   updateOrder(id, { ffPickupStarted: true }).catch(function(){});
   openNavSheet("fastfood-steps");
 }
@@ -2022,7 +2114,7 @@ function ffSealBag(){
 }
 function ffGoToDelivery(){
   var o = shopperOrder(); if(!o) return;
-  if(ffAddedAccounting(o).balanceCents > 0){
+  if(!isSquareHoldOrder(o) && ffAddedAccounting(o).balanceCents > 0){
     alert("Added-item balance " + money(ffAddedAccounting(o).balanceCents/100) + " is still unpaid. Wait for the customer to pay it, confirm their Square/Venmo payment, or go Back and remove the added item.");
     return;
   }
@@ -24390,7 +24482,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.11 · Dec 8, 2026";
+var BUILD_VERSION = "browser v1.12 · Dec 8, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -25117,6 +25209,7 @@ function orderCard(o, isAccepted, compact){
   // channel (simulated Square/Venmo).
   if(o.isTest) h += '<span class="badge" style="background:#4c1d95;border-color:#a78bfa;color:#ede9fe">TEST</span>';
   if(o.paymentConfirmed) h += '<span class="badge green">Payment confirmed</span>';
+  else if(isSquareHoldOrder(o) && o.squareHoldState === "held") h += '<span class="badge amber">Card on hold — charged at checkout</span>';
   h += '<span class="muted small">' + esc(receiptText(o)) + '</span></div>';
   h += '<p class="small"><b>' + esc(o.custName||"") + '</b></p>';
   if(o.custAddr){
@@ -25160,7 +25253,9 @@ function orderCard(o, isAccepted, compact){
       // CONFIRM SQUARE/VENMO PAYMENT: no auto-confirm — Nick taps this
       // when he sees the exact total land in Square (or the Venmo
       // deposit). Sets paymentConfirmed; shopping/paid gate opens.
-      if(!o.paymentConfirmed){
+      if(!o.paymentConfirmed && isSquareHoldOrder(o)){
+        h += '<p class="small muted">' + (o.squareHoldState === "held" ? "Card is on hold. Substitutions and refunds adjust the bill — the card is charged once when you go to the checkout page, at the final total." : o.squareHoldState === "failed" ? "Card hold failed — the customer has not been charged. Ask them to pay another way." : "Placing the card hold…") + '</p>';
+      } else if(!o.paymentConfirmed){
         var _payLabel = payMethodLabel(o);
         if(o.isTest){
           h += '<div class="row" style="margin-top:8px"><button data-act="confirmpay" style="flex:1;background:#DE0202;color:#fff;font-weight:800;font-size:16px;padding:12px 0;border:0;border-radius:10px;cursor:pointer">Confirm TEST ' + _payLabel + ' Payment (simulated)</button></div>';
@@ -25218,6 +25313,8 @@ function acceptOrder(id){
   var acceptUpdate = { status: "accepted", acceptedAt: Date.now() };
   var finishAccept = function(){
     updateOrder(id, acceptUpdate).then(function(){
+      return squareAuthorizeHold(id); /* hold on accept — capture only at checkout page */
+    }).then(function(){
       return ref("snackdash-state").update({ status: "on_delivery", availability: false });
     }).then(function(){
       try{ if(state.orders[id]) startNavigator(id); }catch(e){}
@@ -25249,12 +25346,13 @@ function acceptOrder(id){
   else loadPinOverride(o.custAddr||"", applyOverride);
 }
 function manualRefundConfirm(o, verb){
-  if(!o || o.isTest || !o.paymentConfirmed) return true;
+  if(!o || o.isTest || !o.paymentConfirmed || isSquareHoldOrder(o)) return true;
   var t = itemTotals(o);
   return confirm("This order was paid through " + payMethodLabel(o) + ". Refund " + money(t.total) + " manually in " + payMethodLabel(o) + " first, then tap OK to " + verb + " and mark it refunded. Cancel leaves the order untouched.");
 }
 function declineOrderById(id, reason){
   var o = state.orders[id] || {};
+  squareVoidHold(id); /* release the hold — no charge was ever captured */
   if(!manualRefundConfirm(o, "decline")) return;
   o.status = "declined"; renderOrders();
   var patch = { status: "declined" };
@@ -33878,7 +33976,7 @@ function clearShopperItemUpc(orderId, idx){
 function openShopperQty(idx, qty){ shopperQtyIdx = idx; shopperQtyVal = Math.max(1, qty || 1); shopperQtyAdded = false; openNavSheet("shopper-qty"); }
 function openShopperOos(idx){ shopperOosIdx = idx; openNavSheet("shopper-oos"); }
 function openShopperSub(idx){ shopperOosIdx = idx; openNavSheet("shopper-sub"); }
-function openShopperCheckout(id){ shopperOrderId = id; shopperCoNote = ""; openNavSheet("shopper-checkout"); }
+function openShopperCheckout(id){ shopperOrderId = id; shopperCoNote = ""; squareCaptureAtCheckout(id); openNavSheet("shopper-checkout"); }
 function openShopperDelivery(id){ shopperOrderId = id; openNavSheet("shopper-delivery"); }
 function shopperSetStep(id, step){
   var o = state.orders[id] || {};
@@ -34133,7 +34231,7 @@ function sheetShopperSubHTML(){
   h += '<button type="button" class="sheetRow" id="shopSubPhotoBtn">📷 Take a photo of the substitute</button>';
   h += '<button type="button" class="sheetRow danger" id="shopSubScanBtn">📷 Scan the substitute\'s barcode</button>';
   /* v53 (revised): confirm a pending Square/Venmo top-up from here when it lands. */
-  if(pick && pick.kind !== "refund" && pick.topUp && pick.topUp.status === "pending" && typeof pick.topUp.amountCents === "number" && !topUpPaidFor(o, shopperOosIdx)){
+  if(!isSquareHoldOrder(o) && pick && pick.kind !== "refund" && pick.topUp && pick.topUp.status === "pending" && typeof pick.topUp.amountCents === "number" && !topUpPaidFor(o, shopperOosIdx)){
     h += '<button type="button" class="sheetRow danger" id="shopSubTopUpBtn">✓ Confirm top-up received (' + money(pick.topUp.amountCents/100) + ')</button>';
   }
   h += '<button type="button" class="sheetRow" id="shopSubRefundBtn">Refund</button>';
