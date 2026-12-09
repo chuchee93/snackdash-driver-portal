@@ -1206,7 +1206,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.25 · Dec 9, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.26 · Dec 9, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1271,7 +1271,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.25</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.26</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1334,7 +1334,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.25 · Dec 9, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.26 · Dec 9, 2026</p>
           </div>
         </div>
       </div>
@@ -1436,7 +1436,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.25 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.26 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -24569,7 +24569,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.25 · Dec 9, 2026";
+var BUILD_VERSION = "browser v1.26 · Dec 9, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -30574,7 +30574,8 @@ function namesMatch(a, b){
 function wrongItemHtml(o, actualName, code){
   scanFeedback("mismatch"); /* v96 red — known different product; override unchanged */
   var target = (scanTargetIdx != null) ? (o.items||[])[scanTargetIdx] : null;
-  var need = target ? esc(target.name) : "an item on this order";
+  var _accW = target ? acceptedSubEntry(o, scanTargetIdx) : null;
+  var need = target ? esc(_accW ? _accW.subName : target.name) : "an item on this order";
   var h = '<p class="err">This is not the correct item.</p>'
     + '<p>This barcode is <b>' + esc(actualName) + '</b> — the order needs <b>' + need + '</b>. It was not saved or counted.</p>';
   if(target){
@@ -30641,9 +30642,9 @@ function linkBarcodeAndCount(code, o, it, idx){
     }
     /* v57: durable record — the re-seed re-applies this link, so the
        barcode survives even when the live menu read misses it. */
-    recordLinkedUpc(id, code, it.name, linkStore);
+    recordLinkedUpc(id, code, it._label || it.name, linkStore);
     countScanForItem(o, it, function(got, need){
-      return "✓ " + esc(it.name) + " — barcode saved — " + Math.min(got,need) + "/" + need;
+      return "✓ " + esc(it._label || it.name) + " — barcode saved — " + Math.min(got,need) + "/" + need;
     });
     return true;
   });
@@ -30856,8 +30857,12 @@ function handleBarcode(code){
         if(ovBtn) ovBtn.onclick = function(){ linkBarcodeAndCount(code, o, tgt, scanTargetIdx); };
         return;
       }
-      /* Unknown barcode — auto-link it to the target and count it. */
-      linkBarcodeAndCount(code, o, tgt, scanTargetIdx);
+      /* Unknown barcode — auto-link it to the target and count it.
+         Accepted substitute: link to the SUBSTITUTE product, count
+         the original slot (scanCounts key). */
+      var _accT = acceptedSubEntry(o, scanTargetIdx);
+      if(_accT && _accT.menuId) linkBarcodeAndCount(code, o, { id: _accT.menuId, name: tgt.name, qty: tgt.qty, _label: _accT.subName }, scanTargetIdx);
+      else linkBarcodeAndCount(code, o, tgt, scanTargetIdx);
       return;
     }
     /* General scan (no target — the order card's Scan button): v55
@@ -30919,9 +30924,11 @@ function scanProgressHtml(o){
   (o.items||[]).forEach(function(it, i){
     var got = scanCounts[it.name]||0, need = +it.qty||1;
     var sub = ((o.substitutes||{})[i]) || {};
-    var subNote = (sub.subName) ? " · Substitute: " + esc(sub.subName) : "";
-    if(o.refundedItems && o.refundedItems[i]) h += "<li>" + esc(it.name) + " — Refunded ✓</li>";
-    else h += "<li>" + esc(it.name) + " — " + Math.min(got,need) + "/" + need + (got>=need ? " ✓" : "") + subNote + "</li>";
+    var _accP = acceptedSubEntry(o, i);
+    var subNote = (!_accP && sub.subName) ? " · Substitute: " + esc(sub.subName) : "";
+    var _pName = _accP ? _accP.subName : it.name;
+    if(o.refundedItems && o.refundedItems[i]) h += "<li>" + esc(_pName) + " — Refunded ✓</li>";
+    else h += "<li>" + esc(_pName) + " — " + Math.min(got,need) + "/" + need + (got>=need ? " ✓" : "") + subNote + "</li>";
   });
   return h + "</ul>";
 }
@@ -34152,6 +34159,11 @@ function driverSubAccepted(o, idx){
   if(e.menuId && pick.menuId) return pick.menuId === e.menuId;
   return !!pick.name && pick.name === e.subName;
 }
+function acceptedSubEntry(o, idx){
+  var e = ((o && o.substitutes) || {})[idx] || {};
+  if(e.subName && (e.status === "substituted" || driverSubAccepted(o, idx))) return e;
+  return null;
+}
 function driverSubStateText(o, idx){
   var e = ((o && o.substitutes) || {})[idx] || {};
   var pick = customerPickFor(o, idx);
@@ -34523,16 +34535,20 @@ function shopperPriceFixHTML(o, i){
   return h;
 }
 function shopperItemCard(o, it, i){
-  var p = productForItem(it);
+  var _accSub = acceptedSubEntry(o, i);
+  var p = _accSub && _accSub.menuId ? productForItem({ id: _accSub.menuId }) : productForItem(it);
   /* v84: product + shelf photos resolve from the central product OR
      the Firebase added record (gas), whichever carries the seeded
      photo nick added. */
-  var rec = (it.id && addedItems) ? addedItems[it.id] : null;
-  var img = productPhotoFor(p) || productPhotoFor(rec) || null;
+  var rec = ((_accSub && _accSub.menuId) || it.id) && addedItems ? addedItems[(_accSub && _accSub.menuId) || it.id] : null;
+  var img = (_accSub && _accSub.subImg) || productPhotoFor(p) || productPhotoFor(rec) || null;
   var shelfImg = shelfPhotoFor(p) || shelfPhotoFor(rec) || null;
-  var size = it.detail || (p && p.size) || "";
-  var _aisleForCard = aisleFor(it.name, it.id); // v65: aisle on the card itself (DoorDash: "Aisle 14 | Position 4 | Shelf 4") — the group header already carries it, the card now does too; section label when no aisle number exists
-  var _locForCard = (_aisleForCard != null) ? ("Aisle " + _aisleForCard) : sectionFor(it.name, it.id);
+  var size = (_accSub && _accSub.subSize) || it.detail || (p && p.size) || "";
+  var _dispName = _accSub ? _accSub.subName : it.name;
+  var _dispId = _accSub && _accSub.menuId ? _accSub.menuId : it.id;
+  var _dispPrice = _accSub && typeof _accSub.subPrice === "number" ? _accSub.subPrice : (+it.price || 0);
+  var _aisleForCard = aisleFor(_dispName, _dispId); // v65: aisle on the card itself (DoorDash: "Aisle 14 | Position 4 | Shelf 4") — the group header already carries it, the card now does too; section label when no aisle number exists
+  var _locForCard = (_aisleForCard != null) ? ("Aisle " + _aisleForCard) : sectionFor(_dispName, _dispId);
   var stt = shopperItemState(o, it, i);
   var counts = shopperScanCounts[shopperOrderKey(o)] || {};
   var got = counts[it.name] || 0, need = +it.qty || 1;
@@ -34549,12 +34565,12 @@ function shopperItemCard(o, it, i){
     + (shelfImg ? '<button type="button" class="shopPhotoBtn" data-shop-photo="shelf" data-shop-photo-idx="' + i + '" aria-label="Enlarge shelf photo"><img src="' + esc(shelfImg) + '" alt=""></button>'
            : '<button type="button" class="shopNoPhoto" data-shop-photo="shelf" data-shop-photo-idx="' + i + '">Shelf photo — not on file<br>Tap to add photo</button>')
     + '</div>';
-  h += '<div class="shopName">' + esc(it.name) + badge + oosNote + '</div>';
+  h += '<div class="shopName">' + esc(_dispName) + badge + oosNote + '</div>';
   /* v53: a confirmed substitute shows its price on the list card. */
   var _sub = ((o.substitutes||{})[i]) || {};
-  var _subNote = (_sub.status === "substituted" && typeof _sub.subPrice === "number") ? ' · Substitute: ' + esc(_sub.subName || "") + ' ' + money(_sub.subPrice) + ((_sub.topUp && _sub.topUp.status === "paid") || _sub.topUpPaid ? ' (top-up paid)' : '')
+  var _subNote = _accSub ? ' · Substitute for ' + esc(it.name) + ' — customer accepted'
     : (_sub.status === "driver-sub" && _sub.subName) ? ' · Substitute added: ' + esc(_sub.subName) + ' ' + money(+_sub.subPrice || 0) + ' — ' + driverSubStateText(o, i) : "";
-  h += '<div class="shopMeta">' + (_locForCard ? esc(_locForCard) + ' · ' : '') + need + '×' + (size ? ' | ' + esc(size) : '') + ' | ' + money((+it.price || 0) * (+it.qty || 1)) + _subNote + (stt === "toshop" && got > 0 ? ' · scanned ' + Math.min(got, need) + '/' + need : '') + '</div>';
+  h += '<div class="shopMeta">' + (_locForCard ? esc(_locForCard) + ' · ' : '') + need + '×' + (size ? ' | ' + esc(size) : '') + ' | ' + money(_dispPrice * (+it.qty || 1)) + _subNote + (stt === "toshop" && got > 0 ? ' · scanned ' + Math.min(got, need) + '/' + need : '') + '</div>';
   /* v54: the customer's per-item note, with a Chat button — same box on the To shop and Done tabs. */
   h += shopperNoteHTML(it, true, i);
   /* v55: a corrected shelf price, with what it means for the charge. */
@@ -34600,8 +34616,11 @@ function sheetShopperListHTML(){
   h += '<div class="shopTabs"><button type="button" class="shopTab' + (shopperTab === "toshop" ? " sel" : "") + '" data-shop-tab="toshop">To shop (' + c.todo + ')</button><button type="button" class="shopTab' + (shopperTab === "done" ? " sel" : "") + '" data-shop-tab="done">Done (' + c.done + ')</button></div>';
   var groups = [], byKey = {};
   (o.items || []).forEach(function(it, i){
-    var a = aisleFor(it.name, it.id);
-    var sec = sectionFor(it.name, it.id); // v65: section fallback — see sectionFor; groups read "Meat — 1 item" instead of "No aisle listed" when the section is known
+    var _accG = acceptedSubEntry(o, i);
+    var _gName = _accG ? _accG.subName : it.name;
+    var _gId = _accG && _accG.menuId ? _accG.menuId : it.id;
+    var a = aisleFor(_gName, _gId);
+    var sec = sectionFor(_gName, _gId); // v65: section fallback — see sectionFor; groups read "Meat — 1 item" instead of "No aisle listed" when the section is known
     var key = (a != null) ? ("Aisle " + a) : (sec || "No aisle listed");
     if(!byKey[key]){ byKey[key] = { key: key, aisle: a, items: [] }; groups.push(byKey[key]); }
     byKey[key].items.push({ it: it, i: i });
