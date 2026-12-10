@@ -563,6 +563,11 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 #scanCrosshair.accepted{border-color:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.45),inset 0 0 24px rgba(34,197,94,.25)}
 #scanCrosshair.mismatch{border-color:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.5),inset 0 0 24px rgba(239,68,68,.28)}
 #scanCrosshair.unknown{border-color:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.45)}
+/* v1.53 (nick, Dec 10 2026): torch/flash toggle on every camera surface.
+   Absolute overlay inside the camera box — adding it shifts nothing. */
+.torchBtn{position:absolute;top:8px;right:8px;z-index:30;width:48px;height:48px;min-width:48px;min-height:48px;padding:0;border-radius:50%;background:rgba(0,0,0,.65);border:2px solid rgba(255,255,255,.85);color:#fff;font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.torchBtn.on{background:#facc15;border-color:#fff;box-shadow:0 0 0 3px rgba(250,204,21,.45),0 2px 10px rgba(0,0,0,.5)}
+.torchBtn:disabled{opacity:.38}
 /* v97 ID age check */
 #idResult{text-align:center;padding:18px 0 6px}
 #idResultCircle{width:150px;height:150px;margin:10px auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:88px;font-weight:900;line-height:1}
@@ -1225,7 +1230,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.52 · Dec 10, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.53 · Dec 10, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1256,7 +1261,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="idAgeBtn secondary" id="idAge18Btn">18+</button>
           <button type="button" class="idAgeBtn secondary" id="idAge21Btn">21+</button>
         </div>
-        <div id="idScannerBox" style="position:relative;background:#000;border-radius:12px;overflow:hidden"><div id="idReader"></div><div id="idCrosshair" style="position:absolute;pointer-events:none;border:3px solid rgba(255,255,255,.85);border-radius:14px"></div><div id="idScanLine"></div><div id="idResult" class="hidden"><div id="idResultCircle"></div><div id="idResultText" style="font-size:22px;font-weight:900"></div><p class="muted small" id="idResultSub"></p></div></div>
+        <div id="idScannerBox" style="position:relative;background:#000;border-radius:12px;overflow:hidden"><div id="idReader"></div><div id="idCrosshair" style="position:absolute;pointer-events:none;border:3px solid rgba(255,255,255,.85);border-radius:14px"></div><div id="idScanLine"></div><button type="button" class="torchBtn" id="idTorchBtn" aria-pressed="false" aria-label="Torch not available on this camera" title="Torch not available on this camera" disabled>🔦</button><div id="idResult" class="hidden"><div id="idResultCircle"></div><div id="idResultText" style="font-size:22px;font-weight:900"></div><p class="muted small" id="idResultSub"></p></div></div>
         <div id="idScanStatus" aria-live="polite"></div>
         <p class="err" id="idScanErr" style="min-height:20px;margin:2px 0"></p>
         <div class="row" style="margin-top:6px;display:flex;gap:10px">
@@ -1290,7 +1295,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.52</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.53</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1354,7 +1359,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.52 · Dec 10, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.53 · Dec 10, 2026</p>
           </div>
         </div>
       </div>
@@ -1365,7 +1370,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
   <div id="scannerModal" class="hidden" style="position:fixed;top:var(--menu-vv-t,0px);right:0;bottom:var(--menu-vv-b,0px);left:0;background:rgba(0,0,0,.82)">
     <div id="scannerCard">
       <h2 id="scannerTitle">Scan barcode</h2>
-      <div id="scannerBox"><div id="qrReader"></div><div id="scanCrosshair" aria-hidden="true"></div></div>
+      <div id="scannerBox"><div id="qrReader"></div><div id="scanCrosshair" aria-hidden="true"></div><button type="button" class="torchBtn" id="scanTorchBtn" aria-pressed="false" aria-label="Torch not available on this camera" title="Torch not available on this camera" disabled>🔦</button></div>
       <p id="scanErr" class="err"></p>
       <p class="muted small" id="scanHint">Point the camera at the barcode. If the camera won't start, type the number below.</p>
       <label for="manualBarcode">Or type the barcode number</label>
@@ -1456,7 +1461,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.52 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.53 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -24589,7 +24594,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.52 · Dec 10, 2026";
+var BUILD_VERSION = "browser v1.53 · Dec 10, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -30567,7 +30572,7 @@ function initPhoto(){
 }
 
 /* ---------- barcode scanning ---------- */
-var scanMode = null, scanOrderId = null, scanCounts = {}, scanHtml5 = null, scanLastCode = "", scanLastAt = 0, scanTargetIdx = null;
+var scanMode = null, scanOrderId = null, scanCounts = {}, scanHtml5 = null, scanStream = null, scanLastCode = "", scanLastAt = 0, scanTargetIdx = null;
 function taughtUpcs(){
   var map = {}; // upc -> item id
   // 1) verified UPCs baked into the page (209/229, from the menu-sync audit)
@@ -30664,6 +30669,65 @@ function verifyIdPayload(payload, requiredAge, now){
     if(age < requiredAge) return fail("underage");
     return { pass: true, requiredAge: requiredAge, reason: "ok" };
   }catch(e){ return fail("unparseable"); }
+}
+
+/* v1.53 (nick, Dec 10 2026): torch/flash toggle for every camera surface
+   (barcode scanner + ID scanner — the portal's only getUserMedia views;
+   delivery/shopper photos use the native camera picker, which has its
+   own flash control). Uses track.applyConstraints({advanced:[{torch}]})
+   where the track exposes caps.torch (Android Chrome); iOS Safari /
+   in-app webviews do not expose torch to web pages, so there the button
+   stays disabled and scanning is untouched. Torch always resets off
+   when its scanner closes. */
+var _torch = {
+  scan: { track: null, html5: null, on: false, supported: false, gen: 0 },
+  id:   { track: null, html5: null, on: false, supported: false, gen: 0 }
+};
+function _torchBtn(kind){ return $(kind === "id" ? "idTorchBtn" : "scanTorchBtn"); }
+function _torchRender(kind){
+  var st = _torch[kind], b = _torchBtn(kind); if(!b) return;
+  b.disabled = !st.supported;
+  b.classList.toggle("on", !!st.on);
+  b.setAttribute("aria-pressed", st.on ? "true" : "false");
+  var label = !st.supported ? "Torch not available on this camera"
+    : st.on ? "Turn torch off" : "Turn torch on";
+  b.setAttribute("aria-label", label); b.title = label;
+}
+function _torchCapsSupport(caps){
+  if(!caps || caps.torch == null) return false;
+  if(Array.isArray(caps.torch)) return caps.torch.indexOf(true) !== -1;
+  return !!caps.torch;
+}
+function _torchSetTrack(kind, track, html5, capsOverride){
+  var st = _torch[kind]; st.gen++;
+  st.track = track || null; st.html5 = html5 || null; st.on = false;
+  var caps = capsOverride || null;
+  if(!caps && track && track.getCapabilities){ try{ caps = track.getCapabilities(); }catch(e){} }
+  st.supported = _torchCapsSupport(caps);
+  _torchRender(kind);
+}
+function _torchApply(kind, on){
+  var st = _torch[kind], gen = st.gen;
+  var p;
+  try{
+    if(st.track && st.track.applyConstraints) p = st.track.applyConstraints({ advanced: [{ torch: !!on }] });
+    else if(st.html5 && st.html5.applyVideoConstraints) p = st.html5.applyVideoConstraints({ advanced: [{ torch: !!on }] });
+    else return Promise.resolve(false);
+  }catch(e){ return Promise.resolve(false); }
+  return Promise.resolve(p).then(function(){ if(st.gen === gen){ st.on = !!on; _torchRender(kind); } return true; })
+    .catch(function(){ if(st.gen === gen){ st.on = false; st.supported = false; _torchRender(kind); } return false; });
+}
+function toggleTorch(kind){
+  var st = _torch[kind];
+  if(!st.supported) return Promise.resolve(false);
+  return _torchApply(kind, !st.on);
+}
+function _torchReset(kind){
+  var st = _torch[kind];
+  if(st.on){ try{ _torchApply(kind, false); }catch(e){} }
+  st.gen++;
+  st.track = null; st.html5 = null; st.on = false; st.supported = false;
+  _torchRender(kind);
 }
 var _idScan = { requiredAge: 21, category: "", orderId: null, html5: null, lastAt: 0, stream: null, timer: null, frames: 0, scanning: false, reader: null, det: null, lastErr: "", errCount: 0 };
 function _idSetAge(age, category){
@@ -30782,6 +30846,7 @@ function _idScanFrame(src){
   return _idDecodeRotated(src, deg);
 }
 function stopIdScanner(){
+  _torchReset("id");
   _idScan.scanning = false;
   if(_idScan.timer){ clearTimeout(_idScan.timer); _idScan.timer = null; }
   if(_idScan.html5){ try{ var p = _idScan.html5.stop(); if(p && p.catch) p.catch(function(){}); }catch(e){} _idScan.html5 = null; }
@@ -30845,6 +30910,7 @@ function startIdScanner(){
   navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }).then(function(stream){
     if(!_idScan.scanning){ stream.getTracks().forEach(function(t){ t.stop(); }); return; }
     _idScan.stream = stream; video.srcObject = stream;
+    _torchSetTrack("id", stream.getVideoTracks ? stream.getVideoTracks()[0] : null);
     var pr = video.play(); if(pr && pr.catch) pr.catch(function(e){ $("idScanErr").textContent = "Camera could not play: " + ((e && e.message) || e); });
     _idLoopTick(video);
   }).catch(function(e){
@@ -30922,6 +30988,7 @@ function openScanner(mode, orderId, targetIdx){
   startScanner();
 }
 function startScanner(){
+  _torchReset("scan");
   var el = $("qrReader");
   el.innerHTML = "";
   // camera view shown BEFORE start() (iOS fix)
@@ -30941,6 +31008,8 @@ function startScanner(){
       /* v96 range: highest-res capture the camera offers + zoom where
          supported, so a barcode reads from feet farther away. */
       navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } } }).then(function(stream){
+        scanStream = stream;
+        _torchSetTrack("scan", stream.getVideoTracks ? stream.getVideoTracks()[0] : null);
         video.srcObject = stream; video.play();
         try{
           var track = stream.getVideoTracks()[0];
@@ -30981,6 +31050,9 @@ function startScanner(){
     scanHtml5.start({ facingMode: "environment" }, cfg, onCode, function(){}).then(function(){
       try{
         var caps2 = scanHtml5.getRunningTrackCapabilities ? scanHtml5.getRunningTrackCapabilities() : null;
+        var _tv = $("qrReader") ? $("qrReader").querySelector("video") : null;
+        var _tt = (_tv && _tv.srcObject && _tv.srcObject.getVideoTracks) ? _tv.srcObject.getVideoTracks()[0] : null;
+        _torchSetTrack("scan", _tt || null, scanHtml5, caps2);
         if(caps2 && caps2.zoom && scanHtml5.applyVideoConstraints){
           scanHtml5.applyVideoConstraints({ advanced: [{ zoom: Math.min(caps2.zoom.max, Math.max(caps2.zoom.min, 2)) }] }).catch(function(){});
         }
@@ -30993,6 +31065,8 @@ function startScanner(){
   }
 }
 function stopScanner(){
+  _torchReset("scan");
+  if(scanStream){ try{ scanStream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){} scanStream = null; }
   if(scanHtml5){
     try{ var p = scanHtml5.stop(); if(p && p.catch) p.catch(function(){}); }catch(e){}
     scanHtml5 = null;
@@ -36933,7 +37007,7 @@ function init(){
              a geometry tap zone exactly on its visible button
              (vvShiftRect, same proven phone model as drawer rows) —
              native hit-testing lands a row low on nick's phone. */
-          var _idBtns = ["idAge18Btn", "idAge21Btn", "idScanAgainBtn", "idScanCloseBtn"];
+          var _idBtns = ["idAge18Btn", "idAge21Btn", "idScanAgainBtn", "idScanCloseBtn", "idTorchBtn"];
           for(var _ii = 0; _ii < _idBtns.length; _ii++){
             var _ib = $(_idBtns[_ii]); if(!_ib) continue;
             var _ibr = vvShiftRect(_ib.getBoundingClientRect());
@@ -37070,6 +37144,8 @@ function init(){
   var i18 = $("idAge18Btn"); if(i18) i18.onclick = function(){ _idSetAge(18, _idScan.category); };
   var i21 = $("idAge21Btn"); if(i21) i21.onclick = function(){ _idSetAge(21, _idScan.category); };
   var icb = $("idScanCloseBtn"); if(icb) icb.onclick = closeIdScanner;
+  var stb = $("scanTorchBtn"); if(stb) stb.onclick = function(){ toggleTorch("scan"); };
+  var itb = $("idTorchBtn"); if(itb) itb.onclick = function(){ toggleTorch("id"); };
   var iab = $("idScanAgainBtn"); if(iab) iab.onclick = function(){ _idScan.lastAt = 0; startIdScanner(); };
   var dhb = $("drawerHelpBtn"); if(dhb) dhb.onclick = function(){ openSettings("help"); };
   var drb = $("drawerReseedBtn"); if(drb) drb.onclick = function(){ reseedMenuToCloudflare($("reseedStatus")); }; // drawer stays open so the row shows progress / Done ✓
