@@ -1225,7 +1225,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.50 · Dec 10, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.51 · Dec 10, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1290,7 +1290,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.50</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.51</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1354,7 +1354,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.50 · Dec 10, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.51 · Dec 10, 2026</p>
           </div>
         </div>
       </div>
@@ -1456,7 +1456,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.50 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.51 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -24589,7 +24589,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.50 · Dec 10, 2026";
+var BUILD_VERSION = "browser v1.51 · Dec 10, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -24947,7 +24947,7 @@ function stopListeners(){
 }
 function startListeners(){
   if(listenersStarted) return; listenersStarted = true;
-  ref("snackdash-state").on("value", function(s){ var v = s.val()||{}; var _firstState = !stateLoaded; stateLoaded = true; var prevStatus = state.status; state.status = v.status||"offline"; state.availability = !!v.availability; state.orders = v.orders||{}; healStuckDeliveryStatus(); if((state.status === "available" || state.status === "on_delivery") && ((prevStatus === "offline" && !_firstState) || !onlineSinceMs)){ onlineSinceMs = Date.now(); try{ localStorage.setItem("snackdash-online-since", String(onlineSinceMs)); localStorage.removeItem("snackdash-dash-session"); }catch(e){} } /* v1.11: a dash session runs GO ONLINE -> offline; completing a dash (on_delivery -> available) must NOT restart it, and a reload mid-session keeps the persisted start */ if(state.status === "offline" && prevStatus !== "offline" && !_firstState){ recordSessionEnd(onlineSinceMs, Date.now()); onlineSinceMs = 0; try{ localStorage.removeItem("snackdash-online-since"); localStorage.removeItem("snackdash-dash-session"); }catch(e){} } renderStatus(); renderOrders(); Object.keys(state.orders||{}).forEach(function(oid){ if(state.orders[oid] && state.orders[oid].status === "accepted") processFfAddPayments(oid); }); announcePaidOrders(); updateNavigatorForOrders(); promoteNextQueued(); newOrderCheck(); });
+  ref("snackdash-state").on("value", function(s){ var v = s.val()||{}; var _firstState = !stateLoaded; stateLoaded = true; var prevStatus = state.status; state.status = v.status||"offline"; state.availability = !!v.availability; state.orders = v.orders||{}; healStuckDeliveryStatus(); if((state.status === "available" || state.status === "on_delivery") && ((prevStatus === "offline" && !_firstState) || !onlineSinceMs)){ onlineSinceMs = Date.now(); try{ localStorage.setItem("snackdash-online-since", String(onlineSinceMs)); }catch(e){} } /* v1.11: a dash session runs GO ONLINE -> offline; completing a dash (on_delivery -> available) must NOT restart it, and a reload mid-session keeps the persisted start */ if(state.status === "offline" && prevStatus !== "offline" && !_firstState){ recordSessionEnd(onlineSinceMs, Date.now()); onlineSinceMs = 0; try{ localStorage.removeItem("snackdash-online-since"); }catch(e){} } renderStatus(); renderOrders(); Object.keys(state.orders||{}).forEach(function(oid){ if(state.orders[oid] && state.orders[oid].status === "accepted") processFfAddPayments(oid); }); announcePaidOrders(); updateNavigatorForOrders(); promoteNextQueued(); newOrderCheck(); });
   ref("snackdash-history").on("value", function(s){ taxHistory = s.val()||{}; renderTax(); renderEarnings(); try{ syncChatSubs(); }catch(e){} });
   ref("snackdash-expenses").on("value", function(s){ expenses = s.val()||{}; renderExpenses(); renderTax(); });
   ref("snackdash-menu").on("value", function(s){ var v = s.val()||{}; testModeFlag = !!v.testMode; renderTestModeBtn(); var bg = (typeof v.chatBackground === "string" && v.chatBackground) ? v.chatBackground : null; if(bg !== chatBgDataUrl){ chatBgDataUrl = bg; applyChatBg(); } }); /* testMode flag + chat background (v51) — the per-item overrides that used to live under this node are gone (menu lives in Cloudflare now) */
@@ -36230,27 +36230,43 @@ function updateEarningsPill(){
   if(sub) sub.textContent = "Today \u00b7 " + pct + "%";
   if(!_pillMidnightTimer){
     var _nm = new Date(); _nm.setHours(24, 0, 0, 0); var nextMidnight = _nm.getTime();
-    _pillMidnightTimer = setTimeout(function(){ _pillMidnightTimer = 0; updateEarningsPill(); }, Math.max(1000, nextMidnight - Date.now() + 1000));
+    _pillMidnightTimer = setTimeout(function(){ _pillMidnightTimer = 0;
+      // v1.51: midnight rolls the dash day too — offer counts reset and
+      // an open summary sheet re-renders on the new day.
+      try{ dashSessionLoad(); }catch(e){}
+      updateEarningsPill();
+      try{ if(typeof navSheetKind !== "undefined" && navSheetKind === "dash-summary") openNavSheet("dash-summary"); }catch(e){}
+    }, Math.max(1000, nextMidnight - Date.now() + 1000));
   }
   pill.classList.toggle("online", online);
   show(pill, !nav.active); // the turn-by-turn banner takes the top while navigating
 }
 /* ---------- This dash so far (v1.11, nick Dec 8 2026) ----------
-   After each completed delivery: cumulative session earnings (same
-   sessionEarned() the navigator pill shows, so pill and sheet always
-   match), weekly-goal tracker (existing weeklyGoal() setting from the
-   Earnings tab), total online time this session, offers accepted
-   X out of Y seen this session, and this offer's earnings. A session
-   runs GO ONLINE -> offline and persists across reloads (onlineSinceMs
-   + the seen/accepted sets below). Test orders show the sheet marked
-   TEST and never count toward session/week earnings or offer counts. */
+   After each completed delivery. Reset rules (nick, Dec 10 2026):
+   the big amount is TODAY's cumulative earnings (offers accepted +
+   completed that day, same todayEarned() as the green pill), total
+   online time is that day's online hours only, and offers accepted
+   X out of Y is that day's count — all three reset every day at
+   midnight. The weekly-goal $/% resets weekly (Mon-Sun); the goal
+   amount and earnings history never reset. "This offer" is the single
+   dash just finished, replaced after every dash. Test orders show
+   the sheet marked TEST and never count toward day/week earnings or
+   offer counts. */
 var DASH_SESSION_KEY = "snackdash-dash-session";
 function dashSessionLoad(){
-  var since = onlineSinceMs || 0;
+  // v1.51: offer counts are keyed to the calendar day — a stored day
+  // other than today (app open across midnight, or reopened next day)
+  // resets seen/accepted. Pre-v1.51 session records migrate only if
+  // that session started today; older ones are discarded.
+  var today = dayStartMs(Date.now());
   var st = null;
   try{ st = JSON.parse(localStorage.getItem(DASH_SESSION_KEY) || "null"); }catch(e){}
-  if(!st || typeof st !== "object" || !st.since || (since && st.since !== since) || (!since && st.since < dayStartMs(Date.now()))){
-    st = { since: since || Date.now(), seen: {}, accepted: {} };
+  if(st && typeof st === "object" && st.day == null && st.since >= today){
+    st = { day: today, seen: st.seen || {}, accepted: st.accepted || {} };
+    dashSessionSave(st);
+  }
+  if(!st || typeof st !== "object" || st.day !== today){
+    st = { day: today, seen: {}, accepted: {} };
     dashSessionSave(st);
   }
   if(!st.seen) st.seen = {};
@@ -36281,16 +36297,18 @@ function fmtOnlineMins(m){
 var _dashSummaryRec = null;
 function dashSummaryData(rec){
   var st = dashSessionLoad();
-  var since = onlineSinceMs || st.since || dayStartMs(Date.now());
-  var session = sessionEarned();
-  var week = thisWeekTotal();
+  var today = dayStartMs(Date.now());
+  var session = todayEarned(); // big amount: today only, resets midnight
+  var week = thisWeekTotal();  // weekly goal: Mon-Sun, resets weekly
   var goal = weeklyGoal();
   var pct = goal > 0 ? Math.round(week / goal * 100) : 0;
-  var completedSession = 0;
-  historyList().forEach(function(h){ if((h.date || 0) >= since) completedSession++; });
-  var accepted = Math.max(Object.keys(st.accepted).length, completedSession);
+  var completedToday = 0;
+  historyList().forEach(function(h){ if((h.date || 0) >= today) completedToday++; });
+  var accepted = Math.max(Object.keys(st.accepted).length, completedToday);
   var seen = Math.max(Object.keys(st.seen).length, accepted);
-  var onlineMins = onlineSinceMs ? (Date.now() - onlineSinceMs) / 60000 : activeMinutesBetween(dayStartMs(Date.now()), Date.now());
+  // Online time today only: past sessions + live session, clipped to
+  // [midnight, now] — a session started yesterday counts from midnight.
+  var onlineMins = activeMinutesBetween(today, Date.now());
   return { session: session, week: week, goal: goal, pct: pct, accepted: accepted, seen: seen,
            onlineMins: onlineMins, offer: rec ? earnOf(rec) : 0, isTest: !!(rec && rec.isTest) };
 }
