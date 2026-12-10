@@ -210,7 +210,7 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
   --menu-vv-t:0px;        /* v80 permanent anchor: live pull for every menu/sheet, set by menuAnchorLock() — same single absolute assignment from the viewport offset as --offer-vv-t, but NEVER reset by stopNewOrderChirp (the sheets must stay anchored after the offer closes). 0px = the authored geometry, byte-identical. Never positive. */
   --menu-vv-b:0px;        /* v80 permanent anchor, bottom half: same as --menu-vv-t for the bottom edge. */
   --nav-bar-b:92px;     /* Arrived/paid bar bottom offset — v90 (nick, Dec 8 2026: "Red and yellow buttons can shift upward"): raised 24px from v64's 68px so the TEST Skip + Arrived stack clears the ETA pill even when the arrival time wraps and the pill grows taller than 48px on his phone. Only this stack moves; ETA pill, recenter, shield and every other button stay put. */
-  --nav-stop-b:500px;    /* "Stop sign here?" card bottom offset */
+  --nav-stop-b:70px;     /* v1.47: stop picker / Move bar bottom offset — above Looking pill (nick, Dec 10 2026) */
   --nav-eta-b:8px;       /* ETA pill bottom offset */
   --nav-offer-b:8px;     /* new-order offer card bottom offset */
   --nav-route-b:10px;    /* route options bottom offset */
@@ -549,10 +549,11 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
    clear of the turn card above and the Arrived bar below. The v55
    bottom-stack (recenter / shield / card / Arrived bar) is retired —
    the card and the bar have swapped ends of the screen. */
-#stopMarkPrompt{position:absolute;z-index:calc(var(--z-nav-buttons) + 2);background:#1f1f1f;border:1px solid #666;border-radius:10px;padding:10px 12px;box-shadow:0 4px 16px rgba(0,0,0,.6);text-align:center;width:184px;max-width:86%}
+/* v1.47 (nick, Dec 10 2026): picker + Move bar anchored DOWN AT THE BOTTOM, above the Looking for offers pill / bottom bar, fully visible — never at the press point near the top where it clipped under the money pill. */
+#stopMarkPrompt{position:absolute;left:50%;bottom:calc(var(--nav-clear-b) + 70px + var(--nav-vv-b,0px));transform:translateX(-50%);z-index:calc(var(--z-nav-buttons) + 2);background:#1f1f1f;border:1px solid #666;border-radius:10px;padding:10px 12px;box-shadow:0 4px 16px rgba(0,0,0,.6);text-align:center;width:min(340px,calc(100% - 20px));box-sizing:border-box}
 #stopMarkPrompt p{margin:0 0 8px;font-weight:700;font-size:15px}
 #stopMarkPrompt .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-#stopMarkPrompt button{padding:8px 12px;min-height:44px;min-width:76px;font-size:15px}
+#stopMarkPrompt button{padding:8px 12px;min-height:44px;min-width:76px;flex:1 1 76px;font-size:15px}
 #scannerBox{width:100%;min-height:260px;background:#000;border-radius:12px;overflow:hidden}
 #scannerBox{position:relative}
 #scanCrosshair{position:absolute;inset:12% 6%;z-index:5;pointer-events:none;border:3px solid rgba(255,255,255,.85);border-radius:14px;transition:border-color .12s,box-shadow .12s}
@@ -1224,7 +1225,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.46 · Dec 10, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.47 · Dec 10, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1289,7 +1290,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.46</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.47</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1353,7 +1354,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.46 · Dec 10, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.47 · Dec 10, 2026</p>
           </div>
         </div>
       </div>
@@ -1455,7 +1456,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.46 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.47 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -24588,7 +24589,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.46 · Dec 10, 2026";
+var BUILD_VERSION = "browser v1.47 · Dec 10, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -29985,11 +29986,11 @@ function startStopMove(m){
   nav._stopMove = { orig: { lat: m.lat, lng: m.lng, type: m.type === "light" ? "light" : "sign", key: m.key || null, createdAt: m.createdAt || null },
                     cur: { lat: m.lat, lng: m.lng } };
   var el = $("stopMarkPrompt"); if(!el) return;
-  var box = $("navBox");
-  var bw = box ? box.clientWidth : 390;
   el.innerHTML = "";
-  el.style.left = (bw / 2) + "px"; el.style.top = "auto"; el.style.bottom = "96px";
-  el.style.transform = "translate(-50%,0)";
+  /* v1.47: same bottom anchor as the picker, above the Looking pill. */
+  el.style.left = "50%"; el.style.top = "auto";
+  el.style.bottom = "calc(var(--nav-clear-b) + 70px + var(--nav-vv-b,0px))";
+  el.style.transform = "translateX(-50%)";
   var q = document.createElement("p");
   q.textContent = (nav._stopMove.orig.type === "light" ? "🚦" : "🛑") + " Drag to move";
   var row = document.createElement("div"); row.className = "row";
@@ -30153,10 +30154,10 @@ function checkSpeedWarnings(p){
     var key = stopAhead.s.lat.toFixed(5) + "," + stopAhead.s.lng.toFixed(5);
     if(!nav.stopWarnedKeys[key]){
       nav.stopWarnedKeys[key] = 1;
-      playUrgentChime(); speak(stopAhead.s.type === "light" ? "Stop light ahead" : "Stop sign ahead");
+      playUrgentChime(); /* v1.47 (nick, Dec 10 2026): chime + pill only — voice must NOT announce stop sign/light ahead (annoying). */
     }
     nav.stopWarned = true; nav.stopWarnedSign = stopAhead.s;
-    badge.classList.add("stop"); badge.classList.remove("amber"); badge.classList.remove("red"); num.textContent = stopAhead.s.type === "light" ? "🚦" : "🛑"; lbl.textContent = "ahead";
+    badge.classList.add("stop"); badge.classList.remove("amber"); badge.classList.remove("red"); num.textContent = stopAhead.s.type === "light" ? "🚦" : "🛑"; lbl.textContent = stopAhead.s.type === "light" ? "LIGHT AHEAD" : "SIGN AHEAD";
     return;
   }
   nav.stopWarned = false; nav.stopWarnedSign = null;
@@ -30215,19 +30216,19 @@ function hideStopMarkPrompt(){
 function showStopMarkPicker(lat, lng, px, py){
   /* v1.43 (nick, Dec 10 2026): long-press the map, pick stop sign or
      stop light — replaces the old auto "Stop sign here?" pop-up he
-     didn't like. Small picker anchored at the press point (clamped
-     inside the map, flips below near the top). Long-pressing an
+     didn't like. v1.47: picker anchored down at the bottom above the
+     Looking pill (press-point anchoring clipped at the top). Long-pressing an
      existing marker offers edit (pick the other kind) + Delete. */
   var el = $("stopMarkPrompt"); if(!el) return;
-  var box = $("navBox");
-  var bw = box ? box.clientWidth : 390, bh = box ? box.clientHeight : 700;
   var existing = null;
   getMarkedStops().forEach(function(m){ if(distM({ lat: lat, lng: lng }, m) < 50 && (!existing || distM({ lat: lat, lng: lng }, m) < distM({ lat: lat, lng: lng }, existing))) existing = m; });
   nav.stopMarkPrompt = { lat: lat, lng: lng, shownAt: Date.now(), existing: existing };
   el.innerHTML = "";
-  el.style.left = Math.max(96, Math.min(bw - 96, px)) + "px";
-  if(py > 150){ el.style.top = py + "px"; el.style.bottom = "auto"; el.style.transform = "translate(-50%,-110%)"; }
-  else { el.style.top = py + "px"; el.style.bottom = "auto"; el.style.transform = "translate(-50%,10%)"; }
+  /* v1.47: bottom-anchored above the Looking pill — press point (px,py)
+     no longer positions the menu, so it can never clip at the top. */
+  el.style.left = "50%"; el.style.top = "auto";
+  el.style.bottom = "calc(var(--nav-clear-b) + 70px + var(--nav-vv-b,0px))";
+  el.style.transform = "translateX(-50%)";
   var q = document.createElement("p");
   q.textContent = existing ? (existing.type === "light" ? "🚦 Stop light" : "🛑 Stop sign") : "Add here?";
   var row = document.createElement("div"); row.className = "row";
@@ -37373,7 +37374,7 @@ window.NAV_LAYOUT = {
     recenterBtn:    {slot:"bottom-left",    anchor:"bottom calc(var(--nav-clear-b) + 10px + var(--nav-vv-b,0px)); left 10px"},
     safetyQuickBtn: {slot:"bottom-right",   anchor:"bottom calc(var(--nav-clear-b) + 10px + var(--nav-vv-b,0px)); right 10px — glyph nudged 1px down inside its circle (v74), box never moves"},
     navButtons:     {slot:"bottom",         anchor:"bottom calc(var(--nav-clear-b) + 92px); centred (left 50% + translateX(-50%), width 100% - 78px; v64: was left 10px / right 68px, 29px off-centre, and 120px up, a 64px gap to the ETA pill)"},
-    stopMarkPrompt: {slot:"upper-middle",   anchor:"bottom calc(var(--nav-clear-b) + 500px); centred"},
+    stopMarkPrompt: {slot:"bottom-center",  anchor:"bottom calc(var(--nav-clear-b) + 70px + var(--nav-vv-b,0px)); centred — v1.47 above Looking pill, fully visible (nick, Dec 10 2026)"},
     etaPill:        {slot:"bottom-center",  anchor:"bottom calc(var(--nav-clear-b) + 8px); centred"},
     chatToast:      {slot:"bottom",         anchor:"bottom calc(var(--nav-clear-b) + 124px); left 10px; right 64px"},
     routeOptions:   {slot:"bottom-sheet",   anchor:"bottom calc(var(--nav-clear-b) + 10px); left 10px; right 64px; layer Z_MENU"},
