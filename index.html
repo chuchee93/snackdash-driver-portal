@@ -601,15 +601,17 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 #qrReader{position:absolute;inset:0}
 #qrReader video{height:100%!important;object-fit:cover}
 #qrReader__dashboard{display:none!important}
-/* v1.33 (nick, Dec 9 2026): scan frame anchored INSIDE camera box.
+/* v1.34 (nick, Dec 9 2026): scan frame anchored INSIDE camera box.
    html5-qrcode's shaded-region overlay was mis-sized against the new
    compact box (dark split across the video, corner brackets spilling
    outside), and the crosshair ticks protruded past the frame. Hide the
    library overlay, pin its scan region + video to fill the box exactly,
    and keep our frame + ticks fully inside. */
-#qrReader__scan_region{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;overflow:hidden}
-#qrReader__scan_region video,#qrReader video{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:cover;display:block}
-#qr-shaded-region,#qrReader__scan_region img{display:none!important}
+/* v1.34: do NOT pin scan_region/video absolute — that collapsed the
+   camera to black on iOS. Library layout stays; only its shaded
+   overlay (dark split + spilling brackets) is hidden. */
+#qr-shaded-region{display:none!important}
+#qrReader video{position:relative;z-index:1}
 #scanCrosshair{inset:10% 7%}
 #scanCrosshair:before{top:0;height:18px}
 #scanCrosshair:after{left:0;width:18px}
@@ -1234,7 +1236,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.33 · Dec 9, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.34 · Dec 9, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1299,7 +1301,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.33</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.34</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1362,7 +1364,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.33 · Dec 9, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.34 · Dec 9, 2026</p>
           </div>
         </div>
       </div>
@@ -1464,7 +1466,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.33 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.34 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -24597,7 +24599,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.33 · Dec 9, 2026";
+var BUILD_VERSION = "browser v1.34 · Dec 9, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
