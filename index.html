@@ -587,6 +587,20 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 #idResultCircle{width:104px;height:104px;font-size:62px;margin:0 auto 4px}
 .idAgeBtn.sel{background:#DE0202;color:#fff}
 #scannerBox video{width:100%!important}
+/* v1.32 (nick, Dec 9 2026): scan-to-add/edit pops OVER the current menu
+   (settings view z190 + drawer z200 were covering the old z100 scanner,
+   forcing sidebar swipes), as a compact anchored card — not full-screen.
+   Below the offer popup (z300) so a pending order still wins. */
+#scannerModal{z-index:250!important;display:flex;align-items:center;justify-content:center;padding:12px!important;overflow:hidden!important}
+#scannerCard{width:min(360px,100%);max-height:100%;overflow-y:auto;background:#141414;border:1px solid #3d3d3d;border-radius:16px;padding:12px;box-shadow:0 18px 50px rgba(0,0,0,.65)}
+#scannerCard h2{font-size:17px;margin:0 0 8px}
+#scannerCard h3{font-size:15px}
+#scannerCard label{margin:8px 0 3px;font-size:14px}
+#scannerCard input,#scannerCard select{padding:9px 10px}
+#scannerBox{height:min(32dvh,220px);min-height:180px}
+#qrReader{position:absolute;inset:0}
+#qrReader video{height:100%!important;object-fit:cover}
+#qrReader__dashboard{display:none!important}
 /* ---- Live chat (per order, after acceptance) ---- */
 .chatBox{border:1px solid #444;border-radius:12px;margin-top:10px;overflow:hidden;background:#1f1f1f}
 .chatHead{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:2px 8px;padding:10px 12px;border-bottom:1px solid #333;font-weight:800;font-size:14px}
@@ -1208,7 +1222,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.31 · Dec 9, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.32 · Dec 9, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1273,7 +1287,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.31</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.32</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1336,7 +1350,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.31 · Dec 9, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.32 · Dec 9, 2026</p>
           </div>
         </div>
       </div>
@@ -1344,8 +1358,8 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
   </div>
 
   <!-- Scanner modal -->
-  <div id="scannerModal" class="hidden" style="position:fixed;top:var(--menu-vv-t,0px);right:0;bottom:var(--menu-vv-b,0px);left:0;background:rgba(0,0,0,.9);z-index:100;padding:16px;overflow:auto">
-    <div style="max-width:560px;margin:0 auto">
+  <div id="scannerModal" class="hidden" style="position:fixed;top:var(--menu-vv-t,0px);right:0;bottom:var(--menu-vv-b,0px);left:0;background:rgba(0,0,0,.82)">
+    <div id="scannerCard">
       <h2 id="scannerTitle">Scan barcode</h2>
       <div id="scannerBox"><div id="qrReader"></div><div id="scanCrosshair" aria-hidden="true"></div></div>
       <p id="scanErr" class="err"></p>
@@ -1438,7 +1452,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.31 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.32 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -24571,7 +24585,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.31 · Dec 9, 2026";
+var BUILD_VERSION = "browser v1.32 · Dec 9, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -30389,7 +30403,11 @@ function openScanner(mode, orderId, targetIdx){
   } else if(mode === "edit"){ $("scannerTitle").textContent = "Scan to edit — scan a barcode to jump to its menu row"; }
   else { $("scannerTitle").textContent = "Scan to add — scan a new product's barcode"; }
   $("scanResult").innerHTML = ""; $("scanErr").textContent = "";
+  var _scb = $("scanConfirmedBtn"); if(_scb) _scb.textContent = "Barcode was scanned";
   show($("teachBox"), false); show($("addItemBox"), false);
+  /* v1.32: scanner pops over the menu he is on — close the sidebar so
+     closing the scanner lands straight back on that menu, no swipes. */
+  try{ closeDrawer(); }catch(e){}
   show($("scannerModal"), true);
   anchorSettle("scanner-open"); // v80: the scanner modal just rendered full-screen — re-anchor through the settle so it lands at 0..812
   startScanner();
@@ -31071,23 +31089,33 @@ function showAddItemBox(code, name, size){
       var sub = $("addSubcat").value.trim();
       if(sub) item.subcat = sub;
     }
+    var _saveBtn = $("addItemSaveBtn"); _saveBtn.disabled = true; _saveBtn.textContent = "Adding…";
     ref("snackdash-added-items/" + id).set(item).then(function(){
-      $("scanResult").innerHTML = '<p class="ok">Added "' + esc(item.name) + '" to the menu.</p>';
       show($("addItemBox"), false);
-      /* Central-store write-back: a new Walmart / Food Lion / fast-food item
-         is also added to the worker so the customer portal sees it without a
-         redeploy. Gas stays Firebase-only (nick handles gas manually). */
-      if(!isGas){
-        var apiStore = isWalmart ? "walmart" : (isFoodLion ? "foodlion" : "fastfood");
-        var apiItem = Object.assign({}, item);
-        apiItem.store = apiStore; /* the worker requires store to match the target store */
-        if(item.photo) apiItem.img = item.photo; /* v84: seeded record carries the photo */
-        delete apiItem.addedAt;
-        menuApiSyncAdd(apiStore, apiItem).then(function(r){
-          if(!r.ok) $("scanResult").innerHTML += '<p class="muted small">Customer portal sync did not run — ' + (r.reason === "no-auth" ? "you are not signed in." : "sync failed.") + ' The item is still saved in the driver portal.</p>';
-        });
+      /* v1.32: seed the customer portal automatically and SAY so — no
+         mystery next step. Non-gas items go to the central menu worker;
+         gas items are read by the customer portal straight from the
+         scan-added Firebase node. Either way no Re-seed tap is needed
+         when this succeeds; on sync failure the next step is named. */
+      var _done = function(msg){
+        $("scanResult").innerHTML = msg;
+        var b = $("scanConfirmedBtn"); if(b) b.textContent = "Done — back to menu";
+        _saveBtn.disabled = false; _saveBtn.textContent = "Add item to menu";
+      };
+      if(isGas){
+        _done('<p class="ok">Added "' + esc(item.name) + '" — it is live on the customer portal now. No re-seed needed. Tap Done to go back to your menu.</p>');
+        return;
       }
-    }).catch(function(e){ $("scanErr").textContent = "Add failed: " + e.message; });
+      var apiStore = isWalmart ? "walmart" : (isFoodLion ? "foodlion" : "fastfood");
+      var apiItem = Object.assign({}, item);
+      apiItem.store = apiStore; /* the worker requires store to match the target store */
+      if(item.photo) apiItem.img = item.photo; /* v84: seeded record carries the photo */
+      delete apiItem.addedAt;
+      menuApiSyncAdd(apiStore, apiItem).then(function(r){
+        if(r.ok) _done('<p class="ok">Added "' + esc(item.name) + '" and seeded it to the customer portal — it is live there now. No re-seed needed. Tap Done to go back to your menu.</p>');
+        else _done('<p class="ok">Added "' + esc(item.name) + '" in the driver portal.</p><p class="err">Customer portal seeding did not run — ' + (r.reason === "no-auth" ? "you are not signed in." : "sync failed.") + ' Next step: open the sidebar and tap Re-seed menu once, then it will show on the customer portal.</p>');
+      });
+    }).catch(function(e){ _saveBtn.disabled = false; _saveBtn.textContent = "Add item to menu"; $("scanErr").textContent = "Add failed: " + e.message; });
   };
 }
 function jumpToMenuItem(id){
@@ -36609,7 +36637,9 @@ function init(){
      stock / Edit), the substitute screen for a substitute scan, or the
      shopping list when there was no single target. */
   $("scanConfirmedBtn").onclick = function(){
-    if(!scanLastCode){ $("scanErr").textContent = "Nothing scanned yet — point the camera at a barcode first, then tap this."; return; }
+    /* v1.32: after a successful add this button reads Done — it always
+       closes back to the menu, even if the code was typed, not scanned. */
+    if(!scanLastCode && $("scanConfirmedBtn").textContent.indexOf("Done") !== 0){ $("scanErr").textContent = "Nothing scanned yet — point the camera at a barcode first, then tap this."; return; }
     stopScanner(); show($("scannerModal"), false);
     if((scanMode === "order" || scanMode === "substitute") && scanOrderId) openShopperList(scanOrderId);
   };
