@@ -1224,7 +1224,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.45 · Dec 10, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.46 · Dec 10, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1289,7 +1289,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.45</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.46</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1353,7 +1353,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.45 · Dec 10, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.46 · Dec 10, 2026</p>
           </div>
         </div>
       </div>
@@ -1455,7 +1455,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.45 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.46 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -24588,7 +24588,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.45 · Dec 10, 2026";
+var BUILD_VERSION = "browser v1.46 · Dec 10, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -26657,11 +26657,16 @@ function renderPins(){
   });
   /* v1.43: stop sign / stop light markers (OSM + driver-marked). */
   var _stopMarks = (nav.stopSigns && nav.stopSigns.length) ? nav.stopSigns : getMarkedStops();
+  if(nav._stopMove){
+    var _mv = nav._stopMove;
+    _stopMarks = _stopMarks.filter(function(sg){ return !((sg.type || "sign") === _mv.orig.type && distM(sg, _mv.orig) < 15); });
+    _stopMarks.push({ lat: _mv.cur.lat, lng: _mv.cur.lng, type: _mv.orig.type, moving: true });
+  }
   _stopMarks.forEach(function(sg){
     var sp = project(sg.lat, sg.lng, nav.zoom, w, h);
     if(sp.x < -40 || sp.x > w + 40 || sp.y < -40 || sp.y > h + 40) return;
     var ico2 = sg.type === "light" ? "🚦" : "🛑";
-    incHtml += '<div class="stopMarkIcon" data-type="' + (sg.type === "light" ? "light" : "sign") + '" style="position:absolute;left:' + sp.x + 'px;top:' + sp.y + 'px;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;background:rgba(20,20,20,.92);border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:15px">' + ico2 + '</div>';
+    incHtml += '<div class="stopMarkIcon" data-type="' + (sg.type === "light" ? "light" : "sign") + '" style="position:absolute;left:' + sp.x + 'px;top:' + sp.y + 'px;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;background:rgba(20,20,20,.92);border:' + (sg.moving ? '3px solid #ffd60a' : '2px solid #fff') + ';display:flex;align-items:center;justify-content:center;font-size:15px">' + ico2 + '</div>';
   });
   if(nav.waypoint){
     var wp = project(nav.waypoint.lat, nav.waypoint.lng, nav.zoom, w, h);
@@ -29938,6 +29943,77 @@ function setMarkedStopType(m, type){
   scheduleRender();
   if(nav.route && nav.route.length) loadStopSigns();
 }
+function moveMarkedStop(m, lat, lng){
+  /* v1.46 (nick, Dec 10 2026): moved marker keeps its new permanent
+     spot — same snackdash-marked-stops storage (local + Firebase),
+     survives logout/login/reload, never moves on its own. */
+  if(!m || !isFinite(lat) || !isFinite(lng)) return;
+  var t = m.type === "light" ? "light" : "sign";
+  var rec = { lat: lat, lng: lng, createdAt: m.createdAt || Date.now(), source: "tap", type: t };
+  /* Local: rewrite the matching record in place (same createdAt), or add
+     a local record if it only lived in Firebase — so the new spot works
+     on this phone even if the Firebase write is denied/offline. */
+  var local = loadLocalMarks(), found = false;
+  local = local.map(function(x){
+    if(!found && (x.type || "sign") === t && distM(x, m) < 15 && (!m.createdAt || !x.createdAt || x.createdAt === m.createdAt)){
+      found = true; return rec;
+    }
+    return x;
+  });
+  if(!found) local.push(rec);
+  saveLocalMarks(local);
+  /* In-memory copies move now; render + warnings use the new spot. */
+  (nav.markedStops || []).forEach(function(x){ if((x.type || "sign") === t && distM(x, m) < 15){ x.lat = lat; x.lng = lng; } });
+  (nav.stopSigns || []).forEach(function(x){ if((x.type || "sign") === t && distM(x, m) < 15){ x.lat = lat; x.lng = lng; x.cumDist = null; } });
+  try{
+    if(m.key){
+      ref("snackdash-marked-stops/" + m.key).update({ lat: lat, lng: lng })
+        .then(function(){ removeLocalMark(rec); })
+        .catch(function(){ /* stays local; syncPendingMarks retries */ });
+    } else {
+      var r = ref("snackdash-marked-stops").push();
+      r.set(rec).then(function(){ removeLocalMark(rec); }).catch(function(){});
+    }
+  }catch(e){}
+  scheduleRender();
+  if(nav.route && nav.route.length) loadStopSigns();
+}
+function startStopMove(m){
+  /* v1.46: Move mode — drag the marker to its precise spot. Done saves
+     permanently via moveMarkedStop; Cancel restores the original. */
+  if(!m) return;
+  nav._stopMove = { orig: { lat: m.lat, lng: m.lng, type: m.type === "light" ? "light" : "sign", key: m.key || null, createdAt: m.createdAt || null },
+                    cur: { lat: m.lat, lng: m.lng } };
+  var el = $("stopMarkPrompt"); if(!el) return;
+  var box = $("navBox");
+  var bw = box ? box.clientWidth : 390;
+  el.innerHTML = "";
+  el.style.left = (bw / 2) + "px"; el.style.top = "auto"; el.style.bottom = "96px";
+  el.style.transform = "translate(-50%,0)";
+  var q = document.createElement("p");
+  q.textContent = (nav._stopMove.orig.type === "light" ? "🚦" : "🛑") + " Drag to move";
+  var row = document.createElement("div"); row.className = "row";
+  var mkBtn = function(label, cls, fn){
+    var b = document.createElement("button"); b.type = "button"; b.textContent = label;
+    if(cls) b.className = cls;
+    b.onclick = function(ev){ if(ev) ev.stopPropagation(); fn(); };
+    b.addEventListener("pointerdown", function(ev){ ev.stopPropagation(); });
+    return b;
+  };
+  row.appendChild(mkBtn("Done", "", function(){
+    var mv = nav._stopMove; nav._stopMove = null;
+    if(mv) moveMarkedStop(mv.orig, mv.cur.lat, mv.cur.lng);
+    hideStopMarkPrompt(); scheduleRender();
+  }));
+  row.appendChild(mkBtn("Cancel", "secondary", function(){
+    nav._stopMove = null; hideStopMarkPrompt(); scheduleRender();
+  }));
+  el.appendChild(q); el.appendChild(row);
+  el.classList.remove("hidden");
+  scheduleRender();
+}
+window.__startStopMove = startStopMove;
+window.__moveMarkedStop = moveMarkedStop;
 function syncPendingMarks(){
   /* Push local-only marks to Firebase when we can (runs when the marked
      list loads and on portal start). Denied writes stay pending silently —
@@ -30170,6 +30246,7 @@ function showStopMarkPicker(lat, lng, px, py){
     if(existing) setMarkedStopType(existing, "light"); else { saveMarkedStop(lat, lng, "light"); scheduleRender(); if(nav.route && nav.route.length) loadStopSigns(); }
     hideStopMarkPrompt();
   }));
+  if(existing) row.appendChild(mkBtn("Move", "secondary", function(){ startStopMove(existing); }));
   if(existing) row.appendChild(mkBtn("Delete", "secondary", function(){ deleteMarkedStop(existing); hideStopMarkPrompt(); }));
   row.appendChild(mkBtn("Cancel", "secondary", function(){ hideStopMarkPrompt(); }));
   el.appendChild(q); el.appendChild(row);
@@ -30191,7 +30268,7 @@ function shareLocation(){
   var box = $("navBox"); if(!box) return;
   var pointers = {};
   var startDist = 0, startAngle = 0, startZoom = 0, startRot = 0, lastX = 0, lastY = 0;
-  var tapStart = null, pinDragging = false; // pin tap detection + pin drag state
+  var tapStart = null, pinDragging = false, stopDragging = false; // pin tap detection + pin/stop-marker drag state
   var _lpTimer = null, _lpStart = null; // v1.43 long-press -> stop sign/light picker
   function _lpCancel(){ if(_lpTimer){ clearTimeout(_lpTimer); _lpTimer = null; } _lpStart = null; }
   /* Portrait lock (nick, Dec 6 2026): map viewport touch coords back into
@@ -30210,9 +30287,14 @@ function shareLocation(){
     return { x: W / 2 - (cy - cy0), y: H / 2 + (cx - cx0) };
   }
   function onDown(e){ if(e.target && e.target.closest && e.target.closest("button")) return; /* buttons inside the map (overview, voice, report, ETA pill, route options) must keep their clicks — pointer capture would retarget the click to the map box instead */ try{ box.setPointerCapture(e.pointerId); }catch(_){} var p0 = boxPoint(e.clientX, e.clientY); pointers[e.pointerId] = { x: p0.x, y: p0.y }; if(Object.keys(pointers).length === 1){ lastX = p0.x; lastY = p0.y; tapStart = { x: p0.x, y: p0.y, t: Date.now(), pid: e.pointerId }; /* Moving state: a press near the pin starts a pin drag, not a pan. Any leg (nick, Dec 6 2026). */ if(nav.pinState === "moving" && nav.dest){ var pp = pinScreenPos(); if(pp && Math.hypot(p0.x - pp.x, p0.y - pp.y) < 45){ pinDragging = true; } }
+      /* v1.46: Move mode — press near the marker grabs it for dragging. */
+      if(nav._stopMove){
+        var _mp = project(nav._stopMove.cur.lat, nav._stopMove.cur.lng, nav.zoom, box.clientWidth, box.clientHeight);
+        if(Math.hypot(p0.x - _mp.x, p0.y - _mp.y) < 60) stopDragging = true;
+      }
       /* v1.43: long-press (550ms, still finger, not pin-dragging) opens
          the stop sign / stop light picker at the press point. */
-      if(!pinDragging){
+      if(!pinDragging && !stopDragging){
         _lpCancel();
         _lpStart = { x: p0.x, y: p0.y, pid: e.pointerId };
         _lpTimer = setTimeout(function(){
@@ -30225,7 +30307,7 @@ function shareLocation(){
           showStopMarkPicker(at.lat, at.lng, sx, sy);
         }, 550);
       }
-    } if(Object.keys(pointers).length === 2){ pinDragging = false; _lpCancel(); var ks = Object.keys(pointers); var a = pointers[ks[0]], b = pointers[ks[1]]; startDist = Math.hypot(b.x-a.x, b.y-a.y); startAngle = Math.atan2(b.y-a.y, b.x-a.x); startZoom = nav.zoom; startRot = nav.rot; } }
+    } if(Object.keys(pointers).length === 2){ pinDragging = false; stopDragging = false; _lpCancel(); var ks = Object.keys(pointers); var a = pointers[ks[0]], b = pointers[ks[1]]; startDist = Math.hypot(b.x-a.x, b.y-a.y); startAngle = Math.atan2(b.y-a.y, b.x-a.x); startZoom = nav.zoom; startRot = nav.rot; } }
   function onMove(e){
     if(!pointers[e.pointerId]) return;
     var pm = boxPoint(e.clientX, e.clientY);
@@ -30233,6 +30315,12 @@ function shareLocation(){
     pointers[e.pointerId] = { x: pm.x, y: pm.y };
     var ks = Object.keys(pointers);
     if(ks.length === 1){
+      /* v1.46: dragging a stop marker — marker follows finger, no pan. */
+      if(stopDragging && nav._stopMove){
+        nav._stopMove.cur = unproject(pm.x, pm.y, nav.zoom, box.clientWidth, box.clientHeight);
+        scheduleRender();
+        return;
+      }
       /* Moving state + pin drag: the pointer moves the PIN, not the map.
          Anywhere else, a normal pan (follow stays paused). */
       if(pinDragging && nav.pinState === "moving" && nav.dest){
@@ -30262,7 +30350,7 @@ function shareLocation(){
   }
   function onUp(e){
     _lpCancel();
-    var wasPinDrag = pinDragging; pinDragging = false;
+    var wasPinDrag = pinDragging; pinDragging = false; stopDragging = false;
     /* Tap detection: single pointer, barely moved, quick — a tap ON the pin
        opens its options; a tap anywhere else closes the pin menu. */
     if(tapStart && tapStart.pid === e.pointerId){
