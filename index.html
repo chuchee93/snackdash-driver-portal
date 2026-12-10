@@ -85,6 +85,7 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 .menuRow .menuCtl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .menuRow input{padding:7px 8px;flex:0 0 auto}
 .menuRow button{flex:0 0 auto;white-space:nowrap}
+.menuRow button.menuDeleteBtn{color:#ff7b72;border-color:#7a2e2e}
 #topbar .grow{min-width:0;overflow:hidden}
 #driverEmailLine{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .catHead{cursor:pointer;user-select:none;background:#2e2e2e;border:1px solid #444;border-radius:10px;padding:12px;margin:14px 0 4px;font-weight:800;display:flex;justify-content:space-between}
@@ -1236,7 +1237,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.35 · Dec 9, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.36 · Dec 9, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1301,7 +1302,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.35</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.36</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1364,7 +1365,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.35 · Dec 9, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.36 · Dec 9, 2026</p>
           </div>
         </div>
       </div>
@@ -1466,7 +1467,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.35 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.36 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -24599,7 +24600,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.35 · Dec 9, 2026";
+var BUILD_VERSION = "browser v1.36 · Dec 9, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -31420,7 +31421,7 @@ function menuApiStoreOf(p){
   if(p.cat === "gas") return "gas";
   return "walmart";
 }
-function menuApiReplaceStore(store, items){
+function menuApiReplaceStore(store, items, deletedIds){
   if(!menuApiBuiltinIds){
     menuApiBuiltinIds = {};
     PRODUCTS.forEach(function(p){ menuApiBuiltinIds[p.id] = true; });
@@ -31431,9 +31432,13 @@ function menuApiReplaceStore(store, items){
      silently delete a whole restaurant. */
   var apiCats = {};
   if(store === "fastfood") items.forEach(function(it){ if(it && it.cat) apiCats[it.cat] = true; });
+  var deletedSet = {};
+  (deletedIds || []).forEach(function(id){ deletedSet[id] = true; });
   var existingIds = {};
   for(var i = PRODUCTS.length - 1; i >= 0; i--){
     var p = PRODUCTS[i];
+    /* Driver-deleted tombstone: drop even a baked-in / chain-guarded copy. */
+    if(deletedSet[p.id]) { PRODUCTS.splice(i, 1); continue; }
     if(store === "fastfood" && FF_CHAINS.indexOf(p.cat) >= 0 && !apiCats[p.cat]) { existingIds[p.id] = true; continue; }
     if(menuApiBuiltinIds[p.id] && menuApiStoreOf(p) === store) PRODUCTS.splice(i, 1);
   }
@@ -31468,7 +31473,7 @@ function menuApiFetchStore(store){
       if(!j || !Array.isArray(j.items)) throw new Error("menu api bad data");
       if(menuApiVersions[store] === j.version) return false; /* same version — nothing changed */
       menuApiVersions[store] = j.version || "";
-      menuApiReplaceStore(store, j.items);
+      menuApiReplaceStore(store, j.items, j.deletedIds);
       return true;
     })
     .catch(function(){ menuApiLastFail[store] = Date.now(); return false; }) /* worker unreachable / not set up — keep the baked-in menu */
@@ -31528,6 +31533,9 @@ function menuApiSyncUpdates(store, updates){
 }
 function menuApiSyncAdd(store, item){
   return menuApiPost(store, { store: store, action: "add", items: [item] });
+}
+function menuApiSyncDelete(store, id){
+  return menuApiPost(store, { store: store, action: "delete", ids: [id] });
 }
 /* ---- driver-added photos (v84, nick Dec 8 2026) ----
    "Those added photos need to be seeding when added." Tapping a
@@ -31909,6 +31917,8 @@ function menuListClick(e){
     oosBtn.textContent = now ? "Out of stock" : "In stock";
     return;
   }
+  var delBtn = t.closest("[data-m-delete]");
+  if(delBtn){ deleteMenuItem(delBtn.getAttribute("data-m-delete")); return; }
   var saveBtn = t.closest("[data-m-save]");
   if(saveBtn){ saveMenuItem(saveBtn.getAttribute("data-m-save")); return; }
   var teachBtn = t.closest("[data-m-teach]");
@@ -32095,6 +32105,7 @@ function menuRowsHtml(rows){
           + '<button class="secondary small" data-m-oos="' + esc(it.id) + '">' + (oos ? "Out of stock" : "In stock") + '</button>'
           + '<button class="secondary small" data-m-save="' + esc(it.id) + '">Save</button>'
           + '<button class="secondary small" data-m-teach="' + esc(it.id) + '">Link barcode</button>'
+          + '<button class="secondary small menuDeleteBtn" data-m-delete="' + esc(it.id) + '">Delete</button>'
           + '</div>';
       } else if(it.chain === "gas"){
         // gas rows: NO aisle, KEEP In stock + Link barcode
@@ -32103,6 +32114,7 @@ function menuRowsHtml(rows){
           + '<button class="secondary small" data-m-oos="' + esc(it.id) + '">' + (oos ? "Out of stock" : "In stock") + '</button>'
           + '<button class="secondary small" data-m-save="' + esc(it.id) + '">Save</button>'
           + '<button class="secondary small" data-m-teach="' + esc(it.id) + '">Link barcode</button>'
+          + '<button class="secondary small menuDeleteBtn" data-m-delete="' + esc(it.id) + '">Delete</button>'
           + '</div>';
       } else {
         // fast-food rows: price + Save ONLY on the row (no aisle, no stock
@@ -32114,6 +32126,7 @@ function menuRowsHtml(rows){
           + '<input type="number" min="0" step="0.01" value="' + (price!=null?price:'') + '" placeholder="Price?" data-m-price="' + esc(it.id) + '" style="width:84px" aria-label="Price">'
           + '<button class="secondary small" data-m-save="' + esc(it.id) + '">Save</button>'
           + '<button class="secondary small" data-m-details="' + esc(it.id) + '">Details</button>'
+          + '<button class="secondary small menuDeleteBtn" data-m-delete="' + esc(it.id) + '">Delete</button>'
           + '</div>'
           + '<div class="hidden" data-m-panel="' + esc(it.id) + '" style="margin-top:8px;border-top:1px solid #333;padding-top:8px">'
           + '<label>Name</label><input data-m-name="' + esc(it.id) + '" value="' + esc(it.name) + '">'
@@ -32238,6 +32251,53 @@ function ffPatchFor(id){
     patch.sizeIds = { small: ss.trim(), medium: sm.trim(), large: sl.trim() };
   }
   return patch;
+}
+/* Delete one editor item from BOTH portals (nick, Dec 9 2026).
+   Confirm names the item first — a stray tap deletes nothing.
+   Sources cleared: the central menu store (worker delete +
+   tombstone, so baked-in copies and re-seeds cannot resurrect it)
+   and, for scan-added items, the Firebase /snackdash-added-items
+   record the customer portal merges in. Linked-barcode / added-photo
+   backup records are cleared best-effort so they cannot reapply. */
+function deleteMenuItem(id){
+  var it = null;
+  menuItems().forEach(function(x){ if(x.id === id) it = x; });
+  var name = (it && it.name) || id;
+  if(!confirm('Delete "' + name + '" from both portals?\n\nThis cannot be undone.')) return;
+  var store = "walmart";
+  if(it && it.chain === "gas") store = "gas";
+  else if(it && it.chain === "foodlion") store = "foodlion";
+  else if(it && isFastFoodCat(it.cat)) store = "fastfood";
+  var jobs = [];
+  jobs.push(menuApiSyncDelete(store, id).then(function(r){
+    return { source: "central menu", ok: !!(r && r.ok), reason: (r && r.reason) || "" };
+  }).catch(function(e){ return { source: "central menu", ok: false, reason: (e && e.message) || "failed" }; }));
+  if(addedItems && addedItems[id]){
+    jobs.push(ref("snackdash-added-items/" + id).remove().then(function(){
+      return { source: "scan-added record", ok: true, reason: "" };
+    }).catch(function(e){ return { source: "scan-added record", ok: false, reason: (e && e.message) || "failed" }; }));
+  }
+  Promise.all(jobs).then(function(results){
+    var failed = results.filter(function(r){ return !r.ok; });
+    if(failed.length){
+      alert('"' + name + '" was NOT fully deleted — ' +
+        failed.map(function(r){ return r.source + " failed" + (r.reason ? " (" + r.reason + ")" : ""); }).join("; ") +
+        ". It may still show on a portal. Try Delete again.");
+      return;
+    }
+    try{ ref("snackdash-driver-private/linkedUpcs/" + id).remove().catch(function(){}); }catch(e){}
+    try{ ref("snackdash-driver-private/addedPhotos/" + addedPhotoKey(store, id, "product")).remove().catch(function(){}); }catch(e){}
+    try{ ref("snackdash-driver-private/addedPhotos/" + addedPhotoKey(store, id, "shelf")).remove().catch(function(){}); }catch(e){}
+    for(var i = PRODUCTS.length - 1; i >= 0; i--) if(PRODUCTS[i].id === id) PRODUCTS.splice(i, 1);
+    if(addedItems) delete addedItems[id];
+    delete menuEdits[id];
+    menuBodyCache = {};
+    baseCache = null;
+    menuCache = { ov: null, ffOv: null, added: null, items: null, byId: null, buckets: null, ffSubcats: null };
+    renderMenu();
+    menuApiFetchStore(store);
+    alert('Deleted "' + name + '" from both portals.');
+  });
 }
 function saveMenuItem(id){
   var items = menuItems(); var it = null; items.forEach(function(x){ if(x.id===id) it=x; });
