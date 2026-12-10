@@ -1225,7 +1225,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.48 · Dec 10, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.49 · Dec 10, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1290,7 +1290,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.48</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.49</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1354,7 +1354,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.48 · Dec 10, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.49 · Dec 10, 2026</p>
           </div>
         </div>
       </div>
@@ -1456,7 +1456,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.48 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.49 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -24589,7 +24589,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.48 · Dec 10, 2026";
+var BUILD_VERSION = "browser v1.49 · Dec 10, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -28588,13 +28588,74 @@ function sheetTurnsHTML(){
   return '<div class="sheetTitle"><span>Turns</span><button type="button" id="sheetClose">Done</button></div>' + rows;
 }
 /* ---------- nearest gas stations (nick, Dec 10 2026) ----------
-   Navigator menu -> Find nearest gas station -> top 5 closest
-   (Overpass/OSM amenity=fuel, same free source as stop signs),
-   sorted closest first with distance; tap one and the navigator
+   Navigator menu -> Find nearest gas station -> top 5 closest.
+   v1.49 (nick): the stations are IN THE FILE — every OSM
+   amenity=fuel station within the 30-mile delivery range of
+   Walmart #2580 (34.9883263,-78.3520072), pulled Dec 10 2026 and
+   baked below, so the list renders instantly with no network.
+   Top 5 are computed from his red dot (displayed GPS position),
+   falling back to map center only with no GPS fix yet. A stale
+   (>30d) dataset refreshes in the background into localStorage
+   and never blocks or delays the list. Tap one and the navigator
    routes there (as a stop/waypoint during a delivery, direct
-   otherwise). NO gas prices: no licensed/free station-level source
-   exists (GasBuddy has no public API and forbids scraping) — prices
-   are never invented. */
+   otherwise). NO scraped gas prices: no licensed/free
+   station-level source exists — prices are nick's own edits. */
+var GAS_BAKED_AT = Date.UTC(2026, 11, 10);
+var GAS_STATIONS_BAKED = [["Murphy USA","",34.99109,-78.352474],["Go Gas","1424 Sunset Avenue, Clinton",34.99198,-78.352471],["Sunoco","",34.992967,-78.341817],["BP","",34.994838,-78.339009],["Exxon","738 US-421, Clinton",35.015002,-78.34402],["BP","103 North Boulevard, Clinton",35.015718,-78.344285],["Friendly Mart","",35.011941,-78.320178],["GOGAS #4","508 Southeast Boulevard, Clinton",34.997188,-78.309465],["BP","",35.008901,-78.31564],["701 Gas And Grill","2487 Hobbton Highway, Clinton",35.037653,-78.327867],["Gas station","",34.985177,-78.2235],["UNITED ENERGY","",35.106954,-78.318789],["Valero","",35.015202,-78.502986],["Gas station","301 East NC Highway 24, Roseboro",34.9559,-78.50871],["Sunoco","200 East Fayetteville Road, Roseboro",34.956132,-78.510118],["Exxon","201 East Fayetteville Street, Roseboro",34.956653,-78.510383],["Speedway","110 West Martin Luther King Junior Boulevard, Roseboro",34.957696,-78.512179],["Gas station","",34.992547,-78.139311],["Gas station","",34.993017,-78.138787],["Gas station","",34.993779,-78.136962],["Citgo","2675 NC-24, Warsaw",34.993029,-78.1367],["Gas station","",34.993967,-78.129654],["BP","19 North Ingold Avenue, Garland",34.786455,-78.394063],["Gas station","",34.999101,-78.091652],["Exxon","103 South East Center Street, Faison",35.116247,-78.13565],["Delway Trading Co.","104 Delway Highway, Rose Hill",34.799491,-78.213873],["Exxon","107 US-24, Warsaw",35.002279,-78.079391],["Exxon","",35.194501,-78.486084],["Pure","",34.998062,-78.642908],["Marathon","437 Fayetteville Street, Newton Grove",35.242435,-78.36024],["55 Fast stop","209 Mt Olive Drive, Newton Grove",35.2447,-78.353226],["Exxon","202 Raleigh Street, Newton Grove",35.245378,-78.35516],["Gas station","",34.89636,-78.054378],["Shell","1420 Harnett-Dunn Highway, Newton Grove",35.249193,-78.379853],["Gas station","",34.921066,-78.021021],["Gas station","",34.922175,-78.019819],["Gas station","",34.727381,-78.201067],["Gas station","",35.062286,-78.696954],["Clear Run Fuels","",34.723958,-78.190973],["CAROLINA PETRO","105 Mallard Street, Kenansville",34.957425,-77.970978],["Speedway","206 North Sycamore Street, Rose Hill",34.827647,-78.022533],["Gas station","",35.205384,-78.064825],["Murphy USA","",35.21239,-78.070685],["Speedway","204 North Main Street, Kenansville",34.962689,-77.960825],["Speedway","124 Nc Highway 55 West, Mount Olive",35.211846,-78.063939],["Handy Mart","1094 North Breazeale Avenue, Mount Olive",35.211261,-78.062239],["Exxon","5310 Cedar Creek Road, Fayetteville",34.950905,-78.753256],["Gas station","",35.320513,-78.455481],["GRANTHAM SUPPLY","3388 US-13 South, Goldsboro",35.297402,-78.16418],["Exxon","6568 Wade-Stedman Road, Wade",35.160186,-78.718121],["Gas station","",35.12164,-78.749677],["Shell","3916 Goldsboro Road",35.122284,-78.749941],["BP","White Lake",34.654873,-78.494402],["BP","4001 Pembroke Lane, Wade",35.122037,-78.751647],["Gas station","",35.166624,-78.725483],["Circle K","",35.270009,-78.61486],["Circle K","",35.270005,-78.615549],["Sunoco","",34.649086,-78.522679],["Pure","427 Spring Branch Road, Dunn",35.294876,-78.605436],["Exxon","",35.300403,-78.600356],["Shell","",35.301016,-78.599998],["Speedway","",35.302512,-78.602935],["Speedway","810 East Cumberland Street, Dunn",35.302997,-78.603369],["Gas station","",35.318273,-78.575051],["Pilot Dealer--Sadler Travel Plaza","65 Sadler Road, Dunn",35.318409,-78.575774],["Exxon","427 Jonesboro Road, Dunn",35.317917,-78.577804],["Gas station","",35.26864,-78.041459],["Gas station","",34.747904,-78.707944],["BP","2101 Cedar Creek Road, Fayetteville",35.006852,-78.816431],["Exxon","",35.005993,-78.816919],["Citgo","",35.308021,-78.611767],["Valero","",35.308117,-78.612605],["Exxon","",35.007285,-78.823674],["BP","",35.008409,-78.826541],["Gas station","",35.339646,-78.557174],["Gas station","",35.311886,-78.61816],["Gas station","",35.340576,-78.557242],["Liberty","",35.319336,-78.608258],["Speedway","1304 West Cumberland Street, Dunn",35.314991,-78.622912],["Speedway","5706 Highway 41, Wallace",34.740443,-77.975848],["Kangaroo Express","400 Erwin Road, Dunn",35.315531,-78.626129],["Murphy USA","5621 NC-41, Wallace",34.740818,-77.970335],["BP","1923 West Cumberland Street, Dunn",35.317991,-78.630152],["Exxon","5194 NC 41, Wallace",34.757567,-77.949244],["Murphy USA","",35.323409,-78.647401],["GOGAS #13","202 East Queen Street, Elizabethtown",34.630152,-78.604331],["Short Stop","",34.930722,-78.8535],["Gas station","",34.930105,-78.854301],["Short Stop","Benson",35.375386,-78.538847],["Exxon","605 East Main Street, Benson",35.378118,-78.541795],["BP","340 South Poplar Street, Elizabethtown",34.624964,-78.607682],["Sunoco","404 South Poplar Street, Elizabethtown",34.623988,-78.60827],["Short Stop","900 Denim Drive, Erwin",35.32522,-78.66296],["Speedway","101 South Eastern Boulevard, Fayetteville",35.047261,-78.864955],["Gas station","",35.025801,-78.868104],["Valero","",35.382046,-78.549319],["Speedway","2775 US Highway 117 South, Dudley",35.327769,-78.035304],["Marathon","2746 US Highway 117 South, Goldsboro",35.328636,-78.03608],["Speedway","470 Grove Street, Fayetteville",35.053731,-78.867667],["BP","1108 NC-242, Benson",35.38917,-78.542981]];
+window.__gasDatasetCount = GAS_STATIONS_BAKED.length;
+var _gasOriginNote = "", _gasRefreshing = false;
+function gasDataset(){
+  try{
+    var c = JSON.parse(localStorage.getItem("snackdash-gas-stations") || "null");
+    if(c && c.at > GAS_BAKED_AT && c.stations && c.stations.length >= 20)
+      return c.stations.map(function(a){ return { name: a[0], addr: a[1], lat: a[2], lng: a[3] }; });
+  }catch(e){}
+  return GAS_STATIONS_BAKED.map(function(a){ return { name: a[0], addr: a[1], lat: a[2], lng: a[3] }; });
+}
+function gasOrigin(){
+  var dot = nav.dotSmooth || nav.gps; /* the red dot on the map */
+  if(dot) return { lat: dot.lat, lng: dot.lng, note: "" };
+  if(nav.center) return { lat: nav.center.lat, lng: nav.center.lng, note: "From map center — no GPS fix yet." };
+  return null;
+}
+function nearestGasStations(origin){
+  return gasDataset().map(function(g){
+    return { name: g.name, addr: g.addr, lat: g.lat, lng: g.lng, distM: distM(origin, g) };
+  }).sort(function(a, b){ return a.distM - b.distM; }).slice(0, 5);
+}
+function maybeRefreshGasDataset(){
+  if(_gasRefreshing) return;
+  var freshAt = GAS_BAKED_AT;
+  try{ var c = JSON.parse(localStorage.getItem("snackdash-gas-stations") || "null"); if(c && c.at > freshAt) freshAt = c.at; }catch(e){}
+  if(Date.now() - freshAt < 30 * 24 * 3600 * 1000) return; /* baked/cached data is current */
+  _gasRefreshing = true;
+  var q = '[out:json][timeout:25];(node["amenity"="fuel"](around:48280,34.9883263,-78.3520072);way["amenity"="fuel"](around:48280,34.9883263,-78.3520072););out center;';
+  fetch("https://overpass-api.de/api/interpreter?data=" + encodeURIComponent(q))
+    .then(function(r){ if(!r.ok) throw new Error("overpass " + r.status); return r.json(); })
+    .then(function(j){
+      var list = (j.elements || []).map(function(e){
+        var lat = e.lat != null ? e.lat : (e.center && e.center.lat);
+        var lng = e.lon != null ? e.lon : (e.center && e.center.lon);
+        if(lat == null || lng == null) return null;
+        var t = e.tags || {};
+        var addr = [t["addr:housenumber"], t["addr:street"]].filter(Boolean).join(" ");
+        if(t["addr:city"]) addr = addr ? addr + ", " + t["addr:city"] : t["addr:city"];
+        return [t.name || t.brand || t.operator || "Gas station", addr, Math.round(lat * 1e6) / 1e6, Math.round(lng * 1e6) / 1e6];
+      }).filter(Boolean);
+      var dedup = [];
+      list.forEach(function(a){
+        var dup = false;
+        for(var i = 0; i < dedup.length; i++){ if(distM({ lat: a[2], lng: a[3] }, { lat: dedup[i][2], lng: dedup[i][3] }) < 60){ dup = true; break; } }
+        if(!dup) dedup.push(a);
+      });
+      if(dedup.length >= 20){
+        try{ localStorage.setItem("snackdash-gas-stations", JSON.stringify({ at: Date.now(), stations: dedup })); }catch(e){}
+        window.__gasDatasetCount = dedup.length;
+      }
+    })
+    .catch(function(){})
+    .then(function(){ _gasRefreshing = false; });
+}
 var _gasStations = [], _gasState = "idle"; // idle|loading|done|nogps|error|empty
 var _gasEditIdx = -1;
 function gasPriceKey(g){ return g.lat.toFixed(5) + "," + g.lng.toFixed(5); }
@@ -28637,48 +28698,21 @@ function sheetGasHTML(){
       return row;
     }).join("");
   }
-  return '<div class="sheetTitle"><span>Nearest gas stations</span><button type="button" id="sheetClose">Done</button></div>' + rows;
+  return '<div class="sheetTitle"><span>Nearest gas stations</span><button type="button" id="sheetClose">Done</button></div>'
+    + (_gasOriginNote ? '<p class="muted small">' + esc(_gasOriginNote) + '</p>' : '') + rows;
 }
 function openGasFinder(){
   _gasEditIdx = -1;
-  if(!nav.gps){ _gasState = "nogps"; _gasStations = []; openNavSheet("gas"); return; }
-  _gasState = "loading"; _gasStations = [];
+  var origin = gasOrigin();
+  if(!origin){ _gasState = "nogps"; _gasStations = []; _gasOriginNote = ""; openNavSheet("gas"); return; }
+  /* Instant: computed from the baked-in dataset, no network. */
+  _gasOriginNote = origin.note;
+  _gasStations = nearestGasStations(origin);
+  _gasState = _gasStations.length ? "done" : "empty";
+  window.__gasStations = _gasStations;
+  window.__gasDatasetCount = gasDataset().length;
   openNavSheet("gas");
-  var origin = { lat: nav.gps.lat, lng: nav.gps.lng };
-  var radii = [8000, 20000, 40000];
-  var attempt = function(idx){
-    var q = '[out:json][timeout:15];(node["amenity"="fuel"](around:' + radii[idx] + ',' + origin.lat + ',' + origin.lng + ');way["amenity"="fuel"](around:' + radii[idx] + ',' + origin.lat + ',' + origin.lng + '););out center;';
-    fetch("https://overpass-api.de/api/interpreter?data=" + encodeURIComponent(q))
-      .then(function(r){ if(!r.ok) throw new Error("overpass " + r.status); return r.json(); })
-      .then(function(j){
-        var list = (j.elements || []).map(function(e){
-          var lat = e.lat != null ? e.lat : (e.center && e.center.lat);
-          var lng = e.lon != null ? e.lon : (e.center && e.center.lon);
-          if(lat == null || lng == null) return null;
-          var t = e.tags || {};
-          var addr = [t["addr:housenumber"], t["addr:street"]].filter(Boolean).join(" ");
-          return { name: t.name || t.brand || t.operator || "Gas station", addr: addr, lat: lat, lng: lng, distM: distM(origin, { lat: lat, lng: lng }) };
-        }).filter(Boolean);
-        list.sort(function(a, b){ return a.distM - b.distM; });
-        var dedup = [];
-        list.forEach(function(g){
-          var dup = false;
-          for(var i = 0; i < dedup.length; i++){ if(distM(g, dedup[i]) < 60){ dup = true; break; } }
-          if(!dup) dedup.push(g);
-        });
-        if(dedup.length < 5 && idx < radii.length - 1){ attempt(idx + 1); return; }
-        _gasStations = dedup.slice(0, 5);
-        _gasState = _gasStations.length ? "done" : "empty";
-        window.__gasStations = _gasStations;
-        if(navSheetKind === "gas") openNavSheet("gas");
-      })
-      .catch(function(){
-        if(idx < radii.length - 1){ attempt(idx + 1); return; }
-        _gasState = "error"; _gasStations = [];
-        if(navSheetKind === "gas") openNavSheet("gas");
-      });
-  };
-  attempt(0);
+  maybeRefreshGasDataset(); /* background only, never delays the list */
 }
 function startGasNav(g){
   if(!g) return;
