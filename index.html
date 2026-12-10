@@ -1218,7 +1218,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.41 · Dec 10, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.42 · Dec 10, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1283,7 +1283,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.41</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.42</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1328,7 +1328,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
         <div class="settingsCat" id="cat-money" hidden></div>
         <div class="settingsCat" id="cat-history" hidden></div>
         <div class="settingsCat" id="cat-safety" hidden>
-          <button type="button" class="setRow" id="setEnableSoundsBtn"><span class="setIcon">🔔</span><span>Tap to enable sounds<span class="rowSub">Wakes the audio up and plays the new-order chirp once</span></span></button>
+          <button type="button" class="setRow" id="setEnableSoundsBtn"><span class="setIcon">🔔</span><span>Tap to enable sounds<span class="rowSub">One tap reactivates all sounds — chime and navigator voice</span></span></button>
         </div>
         <div class="settingsCat" id="cat-account" hidden></div>
         <div class="settingsCat" id="cat-messages" hidden>
@@ -1346,7 +1346,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.41 · Dec 10, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.42 · Dec 10, 2026</p>
           </div>
         </div>
       </div>
@@ -1448,7 +1448,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.41 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.42 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -24581,7 +24581,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.41 · Dec 10, 2026";
+var BUILD_VERSION = "browser v1.42 · Dec 10, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -29222,6 +29222,46 @@ function addSwipeUp(el, fn){
 /* ---------- chimes + voice ---------- */
 var audioCtx = null;
 var _audioWarmed = false;
+var _audioDead = false; /* v1.42: context proved unrevivable by resume() — next gesture/button rebuilds it */
+var _audioRebuildAt = 0, _audioCheckTimer = null;
+window.__audioRebuilds = 0; window.__audioReactivations = 0;
+function audioCreateContext(){
+  try{ return new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return null; }
+}
+function audioSilentUnlock(ctx){
+  /* iOS unlock ritual: a 1-sample silent buffer started inside the
+     gesture flips a fresh context to running. */
+  try{
+    if(!ctx || !ctx.createBuffer) return;
+    var buf = ctx.createBuffer(1, 1, ctx.sampleRate || 44100);
+    var src = ctx.createBufferSource(); src.buffer = buf;
+    src.connect(ctx.destination); src.start(0);
+  }catch(e){}
+}
+function audioRebuildContext(reason){
+  /* v1.42 (nick, Dec 10 2026): after swipe-to-background the context
+     comes back 'interrupted'/frozen and resume() alone NEVER revives
+     it — only force-close worked. Full teardown: close the dead
+     context, create a fresh one, resume + silent-unlock it. Called
+     from the Safety sound button (a gesture, so the fresh context can
+     start) and from foreground-return recovery when resume() failed. */
+  var old = audioCtx; audioCtx = null;
+  _audioWarmed = false; window.__audioWarmed = false; _audioDead = false;
+  try{ if(old && old.state !== "closed" && old.close){ var cp = old.close(); if(cp && cp.catch) cp.catch(function(){}); } }catch(e){}
+  audioCtx = audioCreateContext();
+  _audioRebuildAt = Date.now();
+  window.__audioRebuilds = (window.__audioRebuilds || 0) + 1;
+  window.__lastAudioRebuild = reason || "";
+  if(audioCtx){
+    audioSilentUnlock(audioCtx);
+    if(audioCtx.state === "suspended" || audioCtx.state === "interrupted"){
+      var p = audioResumeIfSuspended();
+      if(p && p.then) p.then(function(){ if(audioCtx && audioCtx.state === "running"){ _audioWarmed = true; window.__audioWarmed = true; } }).catch(function(){});
+    }
+    if(audioCtx.state === "running"){ _audioWarmed = true; window.__audioWarmed = true; }
+  }
+  return audioCtx;
+}
 window.__audioResumeCalls = 0; // harness counter: every AudioContext.resume() the beep path attempts
 function audioResumeIfSuspended(){
   /* v59 ROOT CAUSE 2: iOS starts a new AudioContext "suspended" and only
@@ -29271,8 +29311,8 @@ function audioWarmUp(){
      pageshow / visibilitychange handlers clear the flag too, so a return
      from background re-arms the unlock. */
   try{
-    if(audioCtx && audioCtx.state === "closed"){ audioCtx = null; _audioWarmed = false; }
-    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    if(_audioDead || (audioCtx && audioCtx.state === "closed")){ audioRebuildContext("warmup-dead"); }
+    audioCtx = audioCtx || audioCreateContext();
     if(!audioCtx) return;
     if(audioCtx.state === "suspended" || audioCtx.state === "interrupted"){
       _audioWarmed = false; window.__audioWarmed = false;
@@ -29297,8 +29337,8 @@ function beep(freq, dur, type, gain, when){
      resume attempts over ~300ms, then give up silently — a chirp must
      never spin forever. */
   try{
-    if(audioCtx && audioCtx.state === "closed") audioCtx = null;
-    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    if(_audioDead || (audioCtx && audioCtx.state === "closed")) audioRebuildContext("beep-dead");
+    audioCtx = audioCtx || audioCreateContext();
     if(!audioCtx) return;
     if(audioCtx.state === "suspended" || audioCtx.state === "interrupted"){
       var p = audioResumeIfSuspended();
@@ -29308,7 +29348,7 @@ function beep(freq, dur, type, gain, when){
           try{
             if(!audioCtx) return;
             if(audioCtx.state === "running"){ _playBeep(freq, dur, type, gain, when); return; }
-            if(++_tries >= 3) return;
+            if(++_tries >= 3){ _audioDead = true; return; } /* v1.42: resume() cannot revive it — next tap/button rebuilds */
             var p2 = audioResumeIfSuspended();
             if(p2 && p2.then) p2.then(function(){ setTimeout(_retry, 100); }).catch(function(){});
             else setTimeout(_retry, 100);
@@ -29442,15 +29482,103 @@ function ttsWarmUp(){
     window.speechSynthesis.speak(u);
   }catch(e){}
 }
+function ttsReactivate(confirm){
+  /* v1.42: navigator voice after backgrounding — the queue wedges
+     (speaking/pending stuck true, utterance never ends) and every new
+     instruction queues behind a corpse. Clear the queue, unpause,
+     re-pick the voice, and re-prime from the gesture. Confirmation
+     speech goes on the NEXT task after cancel (cancel+speak same-task
+     is the iOS drop pattern). */
+  try{
+    if(!("speechSynthesis" in window)) return;
+    var ss = window.speechSynthesis;
+    try{ ss.cancel(); }catch(e){}
+    try{ if(ss.paused) ss.resume(); }catch(e){}
+    _ttsWarmed = false; _ttsVoice = ttsPickVoice(); _ttsLastSpeakAt = 0;
+    window.__ttsReactivations = (window.__ttsReactivations || 0) + 1;
+    setTimeout(function(){
+      try{
+        if(confirm) speakNow("Sounds on", true);
+        else ttsWarmUp();
+      }catch(e){}
+    }, 80);
+  }catch(e){}
+}
+function audioReactivateAll(confirm){
+  /* v1.42 (nick, Dec 10 2026): THE Safety-menu sound button — one tap
+     reactivates EVERY sound. Full AudioContext teardown/rebuild (not
+     resume-on-a-corpse), TTS queue cleared + re-primed, then audible
+     confirmation of both paths: the new-order chirp notes + spoken
+     "Sounds on". Confirmation bypasses voice-mode/mute gating (it is
+     an explicit test tap; settings themselves are untouched) so a
+     muted setting can never make the button look dead. */
+  window.__audioReactivations = (window.__audioReactivations || 0) + 1;
+  audioRebuildContext("safety-button");
+  ttsReactivate(!!confirm);
+  if(confirm){
+    var g = Math.max(voiceLevelGain(), 0.25);
+    beep(1318, .12, "triangle", g, 0);
+    beep(1568, .12, "triangle", g, .13);
+    beep(1975, .16, "triangle", g, .26);
+  }
+  try{ chimeLog("reactivate all sounds (ctx=" + (audioCtx ? audioCtx.state : "none") + ")"); }catch(e){}
+  return audioCtx ? audioCtx.state : "none";
+}
+window.__audioReactivateAll = audioReactivateAll;
 function audioRecover(reason){
   /* v1.21: long background/swipe-away kills iOS audio (context
      interrupted/closed, speech paused/stale) and it never came back
      without force-close. On every return path: drop a closed context,
      resume interrupted/suspended, unpause speech, and re-arm TTS warm-up
-     so the next tap re-unlocks speech. */
-  try{ if(audioCtx && audioCtx.state === "closed"){ audioCtx = null; _audioWarmed = false; window.__audioWarmed = false; } }catch(e){}
-  try{ audioWarmUp(); }catch(e){}
-  try{ if("speechSynthesis" in window){ if(window.speechSynthesis.paused) window.speechSynthesis.resume(); _ttsWarmed = false; } }catch(e){}
+     so the next tap re-unlocks speech.
+     v1.42 (nick, Dec 10 2026): resume() alone does NOT revive the
+     post-background context — return still left every sound dead.
+     Now: try resume, then CHECK ~350ms later; still not running (or
+     running with a frozen currentTime) = dead context, tear it down
+     and rebuild fresh. Stuck TTS queue is cancelled on return (the
+     interrupted instruction is stale anyway). No surprise sound on
+     return — confirmation only from the Safety button tap. */
+  try{
+    if(audioCtx && audioCtx.state === "closed"){ _audioDead = true; }
+    if(_audioDead){
+      if(reason !== "keepalive" || Date.now() - _audioRebuildAt > 10000) audioRebuildContext("recover-" + (reason || ""));
+    } else if(audioCtx && audioCtx.state !== "running"){
+      audioWarmUp();
+      if(_audioCheckTimer) clearTimeout(_audioCheckTimer);
+      _audioCheckTimer = setTimeout(function(){
+        _audioCheckTimer = null;
+        try{
+          if(document.hidden) return;
+          if(audioCtx && audioCtx.state !== "running"){
+            if(Date.now() - _audioRebuildAt > 3000) audioRebuildContext("recover-resume-failed");
+            else _audioDead = true;
+          }
+        }catch(e){}
+      }, 350);
+    } else if(audioCtx && audioCtx.state === "running" && reason !== "keepalive"){
+      /* Frozen-clock check: state says running but time never advances
+         after backgrounding — equally dead. */
+      var t0 = audioCtx.currentTime, ctx0 = audioCtx;
+      setTimeout(function(){
+        try{
+          if(!document.hidden && audioCtx === ctx0 && ctx0.state === "running" && ctx0.currentTime === t0){
+            audioRebuildContext("recover-frozen");
+          }
+        }catch(e){}
+      }, 350);
+    }
+  }catch(e){}
+  try{
+    if("speechSynthesis" in window){
+      var ss = window.speechSynthesis;
+      if(reason === "visibility" || reason === "pageshow"){
+        try{ ss.cancel(); }catch(e){} /* stuck/stale queue from before backgrounding */
+        _ttsLastSpeakAt = 0;
+      }
+      if(ss.paused) ss.resume();
+      _ttsWarmed = false;
+    }
+  }catch(e){}
   window.__audioRecoveries = (window.__audioRecoveries || 0) + 1;
   window.__lastAudioRecover = reason || "";
 }
@@ -29470,7 +29598,7 @@ function speak(text){
   try{
     var ss = window.speechSynthesis;
     if(ss.paused) ss.resume();
-    if(ss.speaking && Date.now() - _ttsLastSpeakAt > 250){
+    if((ss.speaking || ss.pending) && Date.now() - _ttsLastSpeakAt > 250){
       /* A stale utterance is still going — stop it, then speak on the NEXT
          task so iOS doesn't drop the new one (cancel + speak in the same
          task is the drop pattern). */
@@ -29483,22 +29611,27 @@ function speak(text){
     speakNow(text);
   }catch(e){}
 }
-function speakNow(text){
+function speakNow(text, force){
   /* v73: the choke point for ALL spoken voice — Unmuted only. Alerts
      Only is chimes-only and Muted is silence, so speakNow refuses
      outright outside Unmuted. This seals the two direct callers that
      used to bypass speak()'s gate (announceNewOrder + the 10-second
      repeat, which only checked "not muted" and spoke in Alerts Only).
      Volume is the v73 level gain (25/50/75%). */
-  if(!settings.voice || voiceMode() !== "unmuted" || !("speechSynthesis" in window)) return;
+  if(!force && (!settings.voice || voiceMode() !== "unmuted")) return;
+  if(!("speechSynthesis" in window)) return;
   try{
     var ss = window.speechSynthesis;
     if(ss.paused) ss.resume();
     var u = new SpeechSynthesisUtterance(text);
     if(_ttsVoice === null) _ttsVoice = ttsPickVoice();
     if(_ttsVoice) u.voice = _ttsVoice;
-    u.rate = 1; u.volume = voiceLevelGain();
+    u.rate = 1; u.volume = force ? Math.max(voiceLevelGain(), 0.5) : voiceLevelGain();
+    u.onend = function(){ window.__ttsEnded = (window.__ttsEnded || 0) + 1; };
+    u.onerror = function(ev){ window.__ttsErrors = (window.__ttsErrors || 0) + 1; window.__ttsLastError = (ev && ev.error) || "error"; _ttsWarmed = false; };
     _ttsLastSpeakAt = Date.now();
+    window.__ttsSpoken = (window.__ttsSpoken || 0) + 1;
+    window.__ttsLastText = text;
     ss.speak(u);
   }catch(e){}
 }
@@ -36607,7 +36740,7 @@ function init(){
   var gav2 = $("setGoAvailableBtn"); if(gav2) gav2.onclick = function(){ closeSettingsView(); setStatus(state.status === "available" ? "offline" : "available"); }; // v69 availability toggle (nick, Dec 7 2026): one button under Navigator, flips both ways — replaces the sidebar Recenter row (the map crosshair recenter is untouched). Manual override, never gated on order state, one tap, no confirm.
   var rto2 = $("setReturnToOrderBtn"); if(rto2) rto2.onclick = function(){ backToOrderView(); }; // v70 "Return to order" (nick, Dec 7 2026): persistent Navigator button — same routing as the v68 Order Details "Back to order", no second copy. One tap, no confirm, never changes order state.
   var ub = $("drawerUpdateBtn"); if(ub) ub.onclick = function(){ manualUpdateApp(); };
-  var esb = $("setEnableSoundsBtn"); if(esb) esb.onclick = function(){ try{ audioWarmUp(); }catch(e){} playNewOrderChirp(); chimeLog("enable sounds tapped (ctx=" + (audioCtx ? audioCtx.state : "none") + ")"); }; // v70 "Tap to enable sounds" (nick, Dec 7 2026): Safety section — one tap wakes the AudioContext and plays the chirp once, so he hears it work. A tap IS a gesture, so it both unlocks audio and proves the chirp. Stays there to tap anytime sounds feel asleep. Settings stay open — the chime is audio-only, nothing to navigate to.
+  var esb = $("setEnableSoundsBtn"); if(esb) esb.onclick = function(){ audioReactivateAll(true); }; // v1.42 (nick, Dec 10 2026): THE reactivation control — one tap rebuilds the whole audio engine (chime, beeps, navigator voice) with audible confirmation. No extra steps; settings stay open.
   var gob = $("goOnlineBtn"); if(gob) gob.onclick = function(){ setStatus("available"); };
   var qcb = $("quickChatBtn"); if(qcb) qcb.onclick = function(){ var ao = activeOrder(); var id = ao && (ao.orderId || ao._id); if(!id) return; openChatSheet(id); }; // v51: quick-access chat — opens the current order's chat (openChatSheet marks it seen)
   initShopperPhoto(); // v51: shelf / substitute / receipt photo modal
