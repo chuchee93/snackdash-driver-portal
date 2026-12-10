@@ -1225,7 +1225,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.51 · Dec 10, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.52 · Dec 10, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1290,7 +1290,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.51</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.52</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1354,7 +1354,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.51 · Dec 10, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.52 · Dec 10, 2026</p>
           </div>
         </div>
       </div>
@@ -1456,7 +1456,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.51 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.52 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -24589,7 +24589,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.51 · Dec 10, 2026";
+var BUILD_VERSION = "browser v1.52 · Dec 10, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -26920,7 +26920,7 @@ function endHomeMode(note){
   }
   $("navEta").textContent = note || "";
   renderHomeBtn();
-  updateWakeLock(); // home navigation ended — release the screen if nothing else is navigating
+  updateWakeLock(); // app still open — screen stays awake
   scheduleRender();
 }
 function geocodeAddress(addr, cb){
@@ -27490,22 +27490,23 @@ function startIdleMap(){
     resetMilesCountdown(); // idle map shows no miles readout either
     renderHomeBtn(); // the Home button lives in idle — Set home / Navigate home
   }
-  updateWakeLock(); // idle state (re)confirmed — no lock while nothing is navigating
+  updateWakeLock(); // idle, but app open — screen stays awake
   scheduleRender(); // paint tiles around the default center (Walmart) until the first GPS fix centers on the dot
 }
-/* ---- Screen wake lock (nick, Dec 4 2026): his phone dims and tries to
-   sleep while the driver portal is on screen during a delivery, so the
-   navigator holds a wake lock while ANY navigation is live (delivery or
-   Navigate home) and releases it the moment navigation ends — never held
-   while idle, for battery. Primary: Screen Wake Lock API
-   (navigator.wakeLock.request('screen')). The OS can drop the lock at any
-   time (it fires a 'release' event, and hiding the page releases it), so
-   while navigation is wanted the release handler and the visibilitychange
-   handler both re-acquire. Fallback (older iOS / webview without the API):
-   a hidden looping silent video (the NoSleep approach) plays while
-   navigating. Only one mechanism is active at a time. */
+/* ---- Screen wake lock (nick, Dec 4 2026; widened Dec 10 2026): the
+   screen must not lock or turn off while the driver portal app is open
+   AT ALL — not just during navigation. So a wake lock is held whenever
+   the page is in the foreground, signed in or not, idle or navigating,
+   and re-acquired on every return to the foreground. Primary: Screen
+   Wake Lock API (navigator.wakeLock.request('screen')). The OS can drop
+   the lock at any time (it fires a 'release' event, and hiding the page
+   releases it), so the release handler, visibilitychange, pageshow,
+   focus, and the next tap all re-acquire. Fallback (older iOS / webview
+   without the API): a hidden looping silent video (the NoSleep approach)
+   plays while the app is open. Only one mechanism is active at a time.
+   No settings toggle exists for this — nick's directive is unconditional. */
 var _wakeLock = null;        // WakeLockSentinel while the API lock is held
-var _wakeLockWanted = false; // navigation is live — a lock should be held
+var _wakeLockWanted = true;  // app is open — a lock should be held whenever foreground
 var _wakeFallbackVideo = null;
 var _WAKE_VIDEO_B64 = "AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAMVbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAA+gAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAj90cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAA+gAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAABAAAAAQAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAPoAAAAAAABAAAAAAG3bWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAABAAAAAQABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABYm1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAASJzdGJsAAAAvnN0c2QAAAAAAAAAAQAAAK5hdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAABAAEABIAAAASAAAAAAAAAABFUxhdmM2Mi4yOC4xMDIgbGlieDI2NAAAAAAAAAAAAAAAGP//AAAANGF2Y0MBZAAK/+EAF2dkAAqs2V7ARAAAAwAEAAADAAg8SJZYAQAGaOvjyyLA/fj4AAAAABBwYXNwAAAAAQAAAAEAAAAUYnRydAAAAAAAABYoAAAAAAAAABhzdHRzAAAAAAAAAAEAAAABAABAAAAAABxzdHNjAAAAAAAAAAEAAAABAAAAAQAAAAEAAAAUc3RzegAAAAAAAALFAAAAAQAAABRzdGNvAAAAAAAAAAEAAANFAAAAYnVkdGEAAABabWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAbWRpcmFwcGwAAAAAAAAAAAAAAAAtaWxzdAAAACWpdG9vAAAAHWRhdGEAAAABAAAAAExhdmY2Mi4xMi4xMDIAAAAIZnJlZQAAAs1tZGF0AAACrQYF//+p3EXpvebZSLeWLNgg2SPu73gyNjQgLSBjb3JlIDE2NCByMzEwOCAzMWUxOWY5IC0gSC4yNjQvTVBFRy00IEFWQyBjb2RlYyAtIENvcHlsZWZ0IDIwMDMtMjAyMyAtIGh0dHA6Ly93d3cudmlkZW9sYW4ub3JnL3gyNjQuaHRtbCAtIG9wdGlvbnM6IGNhYmFjPTEgcmVmPTMgZGVibG9jaz0xOjA6MCBhbmFseXNlPTB4MzoweDExMyBtZT1oZXggc3VibWU9NyBwc3k9MSBwc3lfcmQ9MS4wMDowLjAwIG1peGVkX3JlZj0xIG1lX3JhbmdlPTE2IGNocm9tYV9tZT0xIHRyZWxsaXM9MSA4eDhkY3Q9MSBjcW09MCBkZWFkem9uZT0yMSwxMSBmYXN0X3Bza2lwPTEgY2hyb21hX3FwX29mZnNldD0tMiB0aHJlYWRzPTEgbG9va2FoZWFkX3RocmVhZHM9MSBzbGljZWRfdGhyZWFkcz0wIG5yPTAgZGVjaW1hdGU9MSBpbnRlcmxhY2VkPTAgYmx1cmF5X2NvbXBhdD0wIGNvbnN0cmFpbmVkX2ludHJhPTAgYmZyYW1lcz0zIGJfcHlyYW1pZD0yIGJfYWRhcHQ9MSBiX2JpYXM9MCBkaXJlY3Q9MSB3ZWlnaHRiPTEgb3Blbl9nb3A9MCB3ZWlnaHRwPTIga2V5aW50PTI1MCBrZXlpbnRfbWluPTEgc2NlbmVjdXQ9NDAgaW50cmFfcmVmcmVzaD0wIHJjX2xvb2thaGVhZD00MCByYz1jcmYgbWJ0cmVlPTEgY3JmPTIzLjAgcWNvbXA9MC42MCBxcG1pbj0wIHFwbWF4PTY5IHFwc3RlcD00IGlwX3JhdGlvPTEuNDAgYXE9MToxLjAwAIAAAAAQZYiEABX//vfJ78Cm69vfgQ=="; // 1s silent black 16x16 H.264, generated with ffmpeg
 function _wakeLockApiAvailable(){
@@ -27514,6 +27515,7 @@ function _wakeLockApiAvailable(){
 }
 function _startWakeFallback(){
   if(_wakeFallbackVideo) return;
+  if(document.visibilityState && document.visibilityState !== "visible") return;
   var v = document.createElement("video");
   v.muted = true; // property, not just the attribute — must be true for autoplay
   v.setAttribute("muted", ""); v.setAttribute("loop", "");
@@ -27541,7 +27543,7 @@ function _acquireWakeLock(){
         _wakeLock = s;
         s.addEventListener("release", function(){
           _wakeLock = null;
-          if(_wakeLockWanted) _acquireWakeLock(); // OS dropped it — take it back while still navigating
+          if(_wakeLockWanted) _acquireWakeLock(); // OS dropped it — take it back while app is open
         });
       }).catch(function(){ /* denied / not visible — visibilitychange retries */ });
     }
@@ -27555,14 +27557,20 @@ function _releaseWakeLock(){
   _stopWakeFallback();
 }
 function updateWakeLock(){
-  /* Single choke point: want a lock while any navigation is live. */
-  var want = !!(nav.active || nav.homeActive);
-  _wakeLockWanted = want;
-  if(want) _acquireWakeLock(); else _releaseWakeLock();
+  /* Single choke point: want a lock whenever the app is open/foreground. */
+  _wakeLockWanted = true;
+  if(document.visibilityState && document.visibilityState !== "visible"){ _releaseWakeLock(); return; }
+  _acquireWakeLock();
 }
 document.addEventListener("visibilitychange", function(){
-  if(document.visibilityState === "visible") updateWakeLock(); // a hidden page loses the lock — take it back on return
+  updateWakeLock(); // hidden: release; visible again: take it back
 });
+window.addEventListener("pageshow", updateWakeLock);
+window.addEventListener("focus", updateWakeLock);
+document.addEventListener("pointerdown", function(){
+  if(!_wakeLock && !_wakeFallbackVideo) updateWakeLock(); // retry after a denied/blocked first request
+}, true);
+updateWakeLock(); // app just opened — hold the screen awake from the start
 function startNavigator(orderId){
   var o = state.orders[orderId]; if(!o) return;
   nav.active = true; nav.orderId = orderId; nav.leg = 1;
@@ -27711,7 +27719,7 @@ function updateNavigatorForOrders(){
     $("navStatus").textContent = "No active delivery — map follows your location.";
     clearNavigatorUI(); // banner, speed badge, ETA line — nothing navigation may linger
     renderHomeBtn(); // the Home button is usable again once the delivery ends
-    updateWakeLock(); // no active order any more — release the screen
+    updateWakeLock(); // app still open — screen stays awake
     scheduleRender();
   }
 }
@@ -29222,7 +29230,7 @@ function endNavigation(){
   hideEtaPill();
   updateEarningsPill();
   $("navStatus").textContent = "Route ended — map follows your location. The order is still open on its card.";
-  updateWakeLock(); // navigation ended — release the screen
+  updateWakeLock(); // app still open — screen stays awake
   scheduleRender();
 }
 /* Route overview: fit the whole route in the map box, north-up. With
