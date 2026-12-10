@@ -1013,8 +1013,9 @@ button{touch-action:manipulation}
 .earnWeekOrders{padding:0 2px 10px}
 .earnOrderRow{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:6px 0;border-top:1px solid #2a2a2a}
 .earnBigTotal{font-size:34px;font-weight:800;line-height:1.1}
-.earnPayoutBtn{display:block;width:100%;background:#2c2c2e;color:#fff;border:1px solid #555;border-radius:999px;padding:12px;font-size:16px;font-weight:700;margin-top:12px}
-.earnDestRow{display:flex;align-items:center;gap:10px;width:100%;background:none;border:none;color:#fff;font-size:15px;padding:12px 2px;text-align:left}
+.earnNetBtn{display:block;width:100%;background:#2c2c2e;color:#fff;border:1px solid #555;border-radius:999px;padding:12px;font-size:16px;font-weight:700;margin-top:12px}
+.earnNetInfo{margin-top:10px;text-align:center}
+.earnNetAmt{font-size:28px;font-weight:900;color:#4ade80}
 .earnDetailTotal{display:flex;align-items:center;gap:10px;margin:6px 0 4px}
 .earnDetailTotal button{background:none;border:none;color:#fff;font-size:32px;font-weight:800;padding:0}
 .earnChev{font-size:22px;color:#bbb}
@@ -1230,7 +1231,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.54 · Dec 10, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.55 · Dec 10, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1295,7 +1296,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.54</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.55</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1359,7 +1360,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last 4 weeks of completed orders (fee + tip), rolling — each new week goes on top and the oldest drops off. The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.54 · Dec 10, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.55 · Dec 10, 2026</p>
           </div>
         </div>
       </div>
@@ -1461,7 +1462,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.54 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.55 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -24594,7 +24595,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.54 · Dec 10, 2026";
+var BUILD_VERSION = "browser v1.55 · Dec 10, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -36250,6 +36251,15 @@ function thisWeekTotal(){
   historyList().forEach(function(h){ if(weekStartMs(h.date || 0) === ws) t += earnOf(h); });
   return t;
 }
+function lifetimeNetEarnings(){
+  // v1.55 (nick, Dec 10 2026): overall lifetime net earnings — every
+  // completed order on record (fee + tips via earnOf, processing
+  // gross-up excluded). historyList() already excludes test orders.
+  // Not limited to the rolling 4-week Earnings history window.
+  var t = 0;
+  historyList().forEach(function(h){ t += earnOf(h); });
+  return t;
+}
 function sessionEarned(){
   // "This dash": fee + tips for orders completed since this session started.
   var since = onlineSinceMs || dayStartMs(Date.now());
@@ -36588,13 +36598,10 @@ function renderEarnList(){
     twEl.innerHTML = '<div class="muted">This week</div><div class="earnBigTotal">' + money(tw) + '</div>'
       + '<div class="muted small">Today · ' + money(today) + '</div>'
       + '<div class="muted small" style="margin-top:6px">Paid to your Square / Venmo account</div>'
-      + '<button type="button" class="earnPayoutBtn" id="earnPayoutBtn">Payout details</button>'
-      + '<div id="earnPayoutInfo" class="hidden muted small" style="margin-top:6px">Customers pay through the Square payment link (exact total entered in Square) or Venmo after you accept. Confirm the exact amount landed before shopping. Refunds are sent manually in Square or Venmo.</div>'
-      + '<button type="button" class="earnDestRow" id="earnDestRow"><span>Square / Venmo</span><span class="drawerChev">›</span></button>';
-    var pb = $("earnPayoutBtn");
-    if(pb) pb.onclick = function(){ var i = $("earnPayoutInfo"); if(i) show(i, i.classList.contains("hidden")); };
-    var dr = $("earnDestRow");
-    if(dr) dr.onclick = function(){ var i = $("earnPayoutInfo"); if(i) show(i, i.classList.contains("hidden")); };
+      + '<button type="button" class="earnNetBtn" id="earnNetBtn">Net earnings</button>'
+      + '<div id="earnNetInfo" class="hidden earnNetInfo"><div class="muted small">Overall lifetime net earnings</div><div class="earnNetAmt">' + money(lifetimeNetEarnings()) + '</div></div>';
+    var nb = $("earnNetBtn");
+    if(nb) nb.onclick = function(){ var i = $("earnNetInfo"); if(i) show(i, i.classList.contains("hidden")); };
   }
   var gb = $("earnGoalBlock");
   if(gb){
