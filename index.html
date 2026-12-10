@@ -543,10 +543,10 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
    clear of the turn card above and the Arrived bar below. The v55
    bottom-stack (recenter / shield / card / Arrived bar) is retired —
    the card and the bar have swapped ends of the screen. */
-#stopMarkPrompt{position:absolute;left:50%;bottom:calc(var(--nav-clear-b) + var(--nav-stop-b));transform:translateX(-50%);z-index:calc(var(--z-nav-buttons) + 2);background:#1f1f1f;border:1px solid #666;border-radius:10px;padding:10px 12px;box-shadow:0 4px 16px rgba(0,0,0,.6);text-align:center;max-width:86%}
+#stopMarkPrompt{position:absolute;z-index:calc(var(--z-nav-buttons) + 2);background:#1f1f1f;border:1px solid #666;border-radius:10px;padding:10px 12px;box-shadow:0 4px 16px rgba(0,0,0,.6);text-align:center;width:184px;max-width:86%}
 #stopMarkPrompt p{margin:0 0 8px;font-weight:700;font-size:15px}
-#stopMarkPrompt .row{display:flex;gap:8px;justify-content:center}
-#stopMarkPrompt button{padding:8px 18px;min-height:40px;font-size:15px}
+#stopMarkPrompt .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+#stopMarkPrompt button{padding:8px 12px;min-height:44px;min-width:76px;font-size:15px}
 #scannerBox{width:100%;min-height:260px;background:#000;border-radius:12px;overflow:hidden}
 #scannerBox{position:relative}
 #scanCrosshair{position:absolute;inset:12% 6%;z-index:5;pointer-events:none;border:3px solid rgba(255,255,255,.85);border-radius:14px;transition:border-color .12s,box-shadow .12s}
@@ -1218,7 +1218,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.42 · Dec 10, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.43 · Dec 10, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1283,7 +1283,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.42</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.43</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1346,7 +1346,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.42 · Dec 10, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.43 · Dec 10, 2026</p>
           </div>
         </div>
       </div>
@@ -1448,7 +1448,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.42 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.43 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -24581,7 +24581,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.42 · Dec 10, 2026";
+var BUILD_VERSION = "browser v1.43 · Dec 10, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -24951,7 +24951,7 @@ function startListeners(){
     var arr = [];
     Object.keys(v).forEach(function(k){
       var m = v[k];
-      if(m && isFinite(+m.lat) && isFinite(+m.lng)) arr.push({ lat: +m.lat, lng: +m.lng, key: k, source: "marked" });
+      if(m && isFinite(+m.lat) && isFinite(+m.lng)) arr.push({ lat: +m.lat, lng: +m.lng, key: k, source: "marked", type: m.type === "light" ? "light" : "sign", createdAt: m.createdAt || null });
     });
     nav.markedStops = arr;
     syncPendingMarks(); // push any local-only marks now that we can read
@@ -26647,6 +26647,14 @@ function renderPins(){
     var ip = project(inc.lat, inc.lng, nav.zoom, w, h);
     var ico = { "Crash": "💥", "Speed Check": "📷", "Traffic": "🚗", "Roadwork": "🚧", "Hazard": "⚠️", "Road Closure": "⛔" }[inc.type] || "!";
     incHtml += '<div style="position:absolute;left:' + ip.x + 'px;top:' + ip.y + 'px;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;background:rgba(20,20,20,.92);border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:15px">' + ico + '</div>';
+  });
+  /* v1.43: stop sign / stop light markers (OSM + driver-marked). */
+  var _stopMarks = (nav.stopSigns && nav.stopSigns.length) ? nav.stopSigns : getMarkedStops();
+  _stopMarks.forEach(function(sg){
+    var sp = project(sg.lat, sg.lng, nav.zoom, w, h);
+    if(sp.x < -40 || sp.x > w + 40 || sp.y < -40 || sp.y > h + 40) return;
+    var ico2 = sg.type === "light" ? "🚦" : "🛑";
+    incHtml += '<div class="stopMarkIcon" data-type="' + (sg.type === "light" ? "light" : "sign") + '" style="position:absolute;left:' + sp.x + 'px;top:' + sp.y + 'px;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;background:rgba(20,20,20,.92);border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:15px">' + ico2 + '</div>';
   });
   if(nav.waypoint){
     var wp = project(nav.waypoint.lat, nav.waypoint.lng, nav.zoom, w, h);
@@ -29539,8 +29547,13 @@ function audioRecover(reason){
      interrupted instruction is stale anyway). No surprise sound on
      return — confirmation only from the Safety button tap. */
   try{
-    if(audioCtx && audioCtx.state === "closed"){ _audioDead = true; }
-    if(_audioDead){
+    if(audioCtx && (audioCtx.state === "closed" || audioCtx.state === "interrupted")){ _audioDead = true; }
+    if(_audioDead || (!audioCtx && reason === "open")){
+      /* v1.43 (nick, Dec 10 2026): auto-reactivate on open/return, quick —
+         an interrupted/closed context is already proved dead, so rebuild
+         IMMEDIATELY instead of resume-and-wait. On first open there is no
+         context yet: create it now so the first tap only has to resume.
+         The Safety button remains the guaranteed manual fallback. */
       if(reason !== "keepalive" || Date.now() - _audioRebuildAt > 10000) audioRebuildContext("recover-" + (reason || ""));
     } else if(audioCtx && audioCtx.state !== "running"){
       audioWarmUp();
@@ -29571,7 +29584,7 @@ function audioRecover(reason){
   try{
     if("speechSynthesis" in window){
       var ss = window.speechSynthesis;
-      if(reason === "visibility" || reason === "pageshow"){
+      if(reason === "visibility" || reason === "pageshow" || reason === "open"){
         try{ ss.cancel(); }catch(e){} /* stuck/stale queue from before backgrounding */
         _ttsLastSpeakAt = 0;
       }
@@ -29585,6 +29598,7 @@ function audioRecover(reason){
 window.__audioRecover = audioRecover;
 if(typeof document !== "undefined"){
   document.addEventListener("visibilitychange", function(){ if(!document.hidden) audioRecover("visibility"); else { _ttsWarmed = false; _audioWarmed = false; } });
+  audioRecover("open"); /* v1.43: auto-reactivate all sounds when the app opens */
   window.addEventListener("pageshow", function(){ audioRecover("pageshow"); });
   window.addEventListener("focus", function(){ audioRecover("focus"); });
   setInterval(function(){ try{ if(!document.hidden && audioCtx && audioCtx.state !== "running") audioRecover("keepalive"); }catch(e){} }, 15000);
@@ -29731,9 +29745,10 @@ function getMarkedStops(){
   /* Firebase marks + local-only marks, deduped within 15 m. */
   var out = (nav.markedStops || []).slice();
   loadLocalMarks().forEach(function(m){
+    var t = m.type === "light" ? "light" : "sign";
     var dup = false;
-    for(var i=0;i<out.length;i++){ if(distM(m, out[i]) < 15){ dup = true; break; } }
-    if(!dup) out.push({ lat: m.lat, lng: m.lng, source: "marked" });
+    for(var i=0;i<out.length;i++){ if((out[i].type || "sign") === t && distM(m, out[i]) < 15){ dup = true; break; } }
+    if(!dup) out.push({ lat: m.lat, lng: m.lng, source: "marked", type: t, createdAt: m.createdAt || null });
   });
   return out;
 }
@@ -29745,18 +29760,37 @@ function removeLocalMark(m){
   });
   saveLocalMarks(kept);
 }
-function saveMarkedStop(lat, lng){
-  var rec = { lat: lat, lng: lng, createdAt: Date.now(), source: "tap" };
+function saveMarkedStop(lat, lng, type){
+  var rec = { lat: lat, lng: lng, createdAt: Date.now(), source: "tap", type: type === "light" ? "light" : "sign" };
   /* Local first — the mark works on this phone even if the Firebase write
      is denied (rules v8 not yet published). */
   var local = loadLocalMarks();
   var dup = false;
-  for(var i=0;i<local.length;i++){ if(distM(local[i], rec) < 15){ dup = true; break; } }
+  for(var i=0;i<local.length;i++){ if((local[i].type || "sign") === rec.type && distM(local[i], rec) < 15){ dup = true; break; } }
   if(!dup){ local.push(rec); saveLocalMarks(local); }
   try{
     var r = ref("snackdash-marked-stops").push();
     r.set(rec).then(function(){ removeLocalMark(rec); }).catch(function(){ /* denied/offline — stays local-only; syncPendingMarks retries later */ });
   }catch(e){}
+}
+function deleteMarkedStop(m){
+  /* v1.43: long-press an existing marker -> Delete. Local + Firebase. */
+  if(!m) return;
+  removeLocalMark(m);
+  nav.markedStops = (nav.markedStops || []).filter(function(x){ return !(distM(x, m) < 15 && (x.type || "sign") === (m.type || "sign")); });
+  nav.stopSigns = (nav.stopSigns || []).filter(function(x){ return !(distM(x, m) < 15 && (x.type || "sign") === (m.type || "sign")); });
+  try{ if(m.key) ref("snackdash-marked-stops/" + m.key).remove().catch(function(){}); }catch(e){}
+  scheduleRender();
+}
+function setMarkedStopType(m, type){
+  /* Edit: long-press existing marker, pick the other kind. */
+  if(!m) return;
+  var t = type === "light" ? "light" : "sign";
+  if((m.type || "sign") === t) return;
+  deleteMarkedStop(m);
+  saveMarkedStop(m.lat, m.lng, t);
+  scheduleRender();
+  if(nav.route && nav.route.length) loadStopSigns();
 }
 function syncPendingMarks(){
   /* Push local-only marks to Firebase when we can (runs when the marked
@@ -29768,11 +29802,11 @@ function syncPendingMarks(){
   local.forEach(function(m){
     var key = m.lat.toFixed(5) + "," + m.lng.toFixed(5);
     if(nav._markSyncing[key]) return;
-    for(var i=0;i<fb.length;i++){ if(distM(m, fb[i]) < 15) return; } // already in Firebase
+    for(var i=0;i<fb.length;i++){ if((fb[i].type || "sign") === (m.type || "sign") && distM(m, fb[i]) < 15) return; } // already in Firebase
     nav._markSyncing[key] = 1;
     try{
       var r = ref("snackdash-marked-stops").push();
-      r.set({ lat: m.lat, lng: m.lng, createdAt: m.createdAt || Date.now(), source: "tap" })
+      r.set({ lat: m.lat, lng: m.lng, createdAt: m.createdAt || Date.now(), source: "tap", type: m.type === "light" ? "light" : "sign" })
         .then(function(){ delete nav._markSyncing[key]; removeLocalMark(m); })
         .catch(function(){ delete nav._markSyncing[key]; });
     }catch(e){ delete nav._markSyncing[key]; }
@@ -29790,7 +29824,7 @@ function loadStopSigns(){
   var bboxArr = [Math.min.apply(null,lngs), Math.min.apply(null,lats), Math.max.apply(null,lngs), Math.max.apply(null,lats)];
   var bbox = bboxArr[0].toFixed(4) + "," + bboxArr[1].toFixed(4) + "," + bboxArr[2].toFixed(4) + "," + bboxArr[3].toFixed(4);
   // approved endpoint ONLY: overpass-api.de — never the unapproved mirror, never send route coords elsewhere
-  var q = '[out:json][timeout:15];node["highway"="stop"](' + bbox + ');out;';
+  var q = '[out:json][timeout:15];(node["highway"="stop"](' + bbox + ');node["highway"="traffic_signals"](' + bbox + '););out;';
   var apply = function(signs){
     /* Merge OSM signs + driver-marked signs, dedupe within 15 m, then pin
        each to its along-route position so the warning measures the road. A
@@ -29800,8 +29834,8 @@ function loadStopSigns(){
     var dedup = [];
     all.forEach(function(s){
       var dup = false;
-      for(var i=0;i<dedup.length;i++){ if(distM(s, dedup[i]) < 15){ dup = true; break; } }
-      if(!dup) dedup.push({ lat: s.lat, lng: s.lng, source: s.source || "osm" });
+      for(var i=0;i<dedup.length;i++){ if((dedup[i].type || "sign") === (s.type || "sign") && distM(s, dedup[i]) < 15){ dup = true; break; } }
+      if(!dup) dedup.push({ lat: s.lat, lng: s.lng, source: s.source || "osm", type: s.type === "light" ? "light" : "sign", key: s.key || null });
     });
     dedup.forEach(function(s){
       var rp = routeProject(s, 0);
@@ -29809,13 +29843,14 @@ function loadStopSigns(){
       else s.cumDist = null;
     });
     nav.stopSigns = dedup;
+    scheduleRender();
   };
   var origin = { lat: nav.route[0][1], lng: nav.route[0][0] };
   var dest = { lat: nav.route[nav.route.length-1][1], lng: nav.route[nav.route.length-1][0] };
   var cached = loadStopCache(origin, dest);
   fetch("https://overpass-api.de/api/interpreter?data=" + encodeURIComponent(q))
     .then(function(r){ if(!r.ok) throw new Error("overpass " + r.status); return r.json(); }).then(function(j){
-      var signs = (j.elements||[]).map(function(e){ return { lat: e.lat, lng: e.lon }; });
+      var signs = (j.elements||[]).map(function(e){ return { lat: e.lat, lng: e.lon, type: (e.tags && e.tags.highway === "traffic_signals") ? "light" : "sign" }; });
       saveStopCache(bboxArr, signs);
       apply(signs);
     }).catch(function(){
@@ -29829,7 +29864,7 @@ function loadStopSigns(){
         fetch("https://overpass-api.de/api/interpreter?data=" + encodeURIComponent(q))
           .then(function(r){ if(!r.ok) throw new Error("overpass " + r.status); return r.json(); })
           .then(function(j){
-            var signs = (j.elements||[]).map(function(e){ return { lat: e.lat, lng: e.lon }; });
+            var signs = (j.elements||[]).map(function(e){ return { lat: e.lat, lng: e.lon, type: (e.tags && e.tags.highway === "traffic_signals") ? "light" : "sign" }; });
             saveStopCache(bboxArr, signs);
             apply(signs);
           }).catch(function(){ /* stay on cache / marked signs */ });
@@ -29896,10 +29931,10 @@ function checkSpeedWarnings(p){
     var key = stopAhead.s.lat.toFixed(5) + "," + stopAhead.s.lng.toFixed(5);
     if(!nav.stopWarnedKeys[key]){
       nav.stopWarnedKeys[key] = 1;
-      playUrgentChime(); speak("Stop sign ahead");
+      playUrgentChime(); speak(stopAhead.s.type === "light" ? "Stop light ahead" : "Stop sign ahead");
     }
     nav.stopWarned = true; nav.stopWarnedSign = stopAhead.s;
-    badge.classList.add("stop"); badge.classList.remove("amber"); badge.classList.remove("red"); num.textContent = "🛑"; lbl.textContent = "ahead";
+    badge.classList.add("stop"); badge.classList.remove("amber"); badge.classList.remove("red"); num.textContent = stopAhead.s.type === "light" ? "🚦" : "🛑"; lbl.textContent = "ahead";
     return;
   }
   nav.stopWarned = false; nav.stopWarnedSign = null;
@@ -29955,60 +29990,50 @@ function hideStopMarkPrompt(){
   var el = $("stopMarkPrompt"); if(el){ el.classList.add("hidden"); el.innerHTML = ""; }
   nav.stopMarkPrompt = null;
 }
-function showStopMarkPrompt(lat, lng){
+function showStopMarkPicker(lat, lng, px, py){
+  /* v1.43 (nick, Dec 10 2026): long-press the map, pick stop sign or
+     stop light — replaces the old auto "Stop sign here?" pop-up he
+     didn't like. Small picker anchored at the press point (clamped
+     inside the map, flips below near the top). Long-pressing an
+     existing marker offers edit (pick the other kind) + Delete. */
   var el = $("stopMarkPrompt"); if(!el) return;
-  nav.stopMarkPrompt = { lat: lat, lng: lng, shownAt: Date.now() };
+  var box = $("navBox");
+  var bw = box ? box.clientWidth : 390, bh = box ? box.clientHeight : 700;
+  var existing = null;
+  getMarkedStops().forEach(function(m){ if(distM({ lat: lat, lng: lng }, m) < 50 && (!existing || distM({ lat: lat, lng: lng }, m) < distM({ lat: lat, lng: lng }, existing))) existing = m; });
+  nav.stopMarkPrompt = { lat: lat, lng: lng, shownAt: Date.now(), existing: existing };
   el.innerHTML = "";
-  var q = document.createElement("p"); q.textContent = "Stop sign here?";
+  el.style.left = Math.max(96, Math.min(bw - 96, px)) + "px";
+  if(py > 150){ el.style.top = py + "px"; el.style.bottom = "auto"; el.style.transform = "translate(-50%,-110%)"; }
+  else { el.style.top = py + "px"; el.style.bottom = "auto"; el.style.transform = "translate(-50%,10%)"; }
+  var q = document.createElement("p");
+  q.textContent = existing ? (existing.type === "light" ? "🚦 Stop light" : "🛑 Stop sign") : "Add here?";
   var row = document.createElement("div"); row.className = "row";
-  var yes = document.createElement("button"); yes.type = "button"; yes.textContent = "Yes";
-  var no = document.createElement("button"); no.type = "button"; no.textContent = "No"; no.className = "secondary";
-  yes.onclick = function(){
-    saveMarkedStop(lat, lng);
-    nav.stopMarkLastPromptAt = Date.now();
-    hideStopMarkPrompt();
+  var mkBtn = function(label, cls, fn){
+    var b = document.createElement("button"); b.type = "button"; b.textContent = label;
+    if(cls) b.className = cls;
+    b.onclick = function(ev){ if(ev) ev.stopPropagation(); fn(); };
+    b.addEventListener("pointerdown", function(ev){ ev.stopPropagation(); });
+    return b;
   };
-  no.onclick = function(){
-    var nos = loadNoStops();
-    nos.push({ lat: lat, lng: lng, at: Date.now() });
-    saveNoStops(nos);
-    nav.stopMarkLastPromptAt = Date.now();
+  row.appendChild(mkBtn("🛑 Sign", "", function(){
+    if(existing) setMarkedStopType(existing, "sign"); else { saveMarkedStop(lat, lng, "sign"); scheduleRender(); if(nav.route && nav.route.length) loadStopSigns(); }
     hideStopMarkPrompt();
-  };
-  row.appendChild(yes); row.appendChild(no);
+  }));
+  row.appendChild(mkBtn("🚦 Light", "", function(){
+    if(existing) setMarkedStopType(existing, "light"); else { saveMarkedStop(lat, lng, "light"); scheduleRender(); if(nav.route && nav.route.length) loadStopSigns(); }
+    hideStopMarkPrompt();
+  }));
+  if(existing) row.appendChild(mkBtn("Delete", "secondary", function(){ deleteMarkedStop(existing); hideStopMarkPrompt(); }));
+  row.appendChild(mkBtn("Cancel", "secondary", function(){ hideStopMarkPrompt(); }));
   el.appendChild(q); el.appendChild(row);
   el.classList.remove("hidden");
 }
+window.__showStopMarkPicker = showStopMarkPicker;
 function checkStopMarkPrompt(p){
-  if(!nav.active && !nav.homeActive) return;
-  if(!nav.route || nav.route.length < 2) return;
-  var speed = p.speed != null ? p.speed*2.23694 : 0; // m/s → mph
-  if(speed >= 0.5){
-    nav._markStopSince = null; nav._markPromptedForStop = false;
-    if(nav.stopMarkPrompt) hideStopMarkPrompt(); // drives off — prompt vanishes
-    return;
-  }
-  /* Complete stop: needs >1.5 s stopped before asking. */
-  if(nav._markStopSince == null) nav._markStopSince = Date.now();
-  if(Date.now() - nav._markStopSince < 1500) return;
-  if(nav._markPromptedForStop) return;
-  if(nav.stopMarkPrompt) return;
-  if(Date.now() - (nav.stopMarkLastPromptAt || 0) < 120000) return; // ~2 min cooldown
-  /* On/near the road? */
-  var proj = routeProject(p, Math.max(0, nav.trailCut - 5));
-  if(!proj || proj.offDist > 40) return;
-  /* Not at the destination (stopping at Walmart / the customer / home is
-     not a stop sign). */
-  if(nav.dest && distM(p, nav.dest) < 60) return;
-  /* Not at an already-known stop sign (OSM or marked) — 50 m. */
-  var known = nav.stopSigns.concat(getMarkedStops());
-  for(var i=0;i<known.length;i++){ if(distM(p, known[i]) < 50) return; }
-  /* Not at a spot already answered No — 30 m. */
-  var nos = loadNoStops();
-  for(var j=0;j<nos.length;j++){ if(distM(p, nos[j]) < 30) return; }
-  nav._markPromptedForStop = true;
-  var at = (proj && proj.point) ? proj.point : p; // snap the mark to the route
-  showStopMarkPrompt(at.lat, at.lng);
+  /* v1.43: auto pop-up retired (nick) — long-press is the way in now.
+     Kept as a no-op so GPS callers stay untouched. */
+  return;
 }
 function shareLocation(){
   if(settings.sharing === false) return; // emergency stop: no location writes at all (the last shared spot stays in Firebase, so the customer's dot freezes there)
@@ -30021,6 +30046,8 @@ function shareLocation(){
   var pointers = {};
   var startDist = 0, startAngle = 0, startZoom = 0, startRot = 0, lastX = 0, lastY = 0;
   var tapStart = null, pinDragging = false; // pin tap detection + pin drag state
+  var _lpTimer = null, _lpStart = null; // v1.43 long-press -> stop sign/light picker
+  function _lpCancel(){ if(_lpTimer){ clearTimeout(_lpTimer); _lpTimer = null; } _lpStart = null; }
   /* Portrait lock (nick, Dec 6 2026): map viewport touch coords back into
      the box's own frame before ANY map math runs. The rotation is always
      ±90° about the box's transformed center, so the inverse is a fixed
@@ -30036,10 +30063,27 @@ function shareLocation(){
     if(_lockDir === 90) return { x: W / 2 + (cy - cy0), y: H / 2 - (cx - cx0) };
     return { x: W / 2 - (cy - cy0), y: H / 2 + (cx - cx0) };
   }
-  function onDown(e){ if(e.target && e.target.closest && e.target.closest("button")) return; /* buttons inside the map (overview, voice, report, ETA pill, route options) must keep their clicks — pointer capture would retarget the click to the map box instead */ box.setPointerCapture(e.pointerId); var p0 = boxPoint(e.clientX, e.clientY); pointers[e.pointerId] = { x: p0.x, y: p0.y }; if(Object.keys(pointers).length === 1){ lastX = p0.x; lastY = p0.y; tapStart = { x: p0.x, y: p0.y, t: Date.now(), pid: e.pointerId }; /* Moving state: a press near the pin starts a pin drag, not a pan. Any leg (nick, Dec 6 2026). */ if(nav.pinState === "moving" && nav.dest){ var pp = pinScreenPos(); if(pp && Math.hypot(p0.x - pp.x, p0.y - pp.y) < 45){ pinDragging = true; } } } if(Object.keys(pointers).length === 2){ pinDragging = false; var ks = Object.keys(pointers); var a = pointers[ks[0]], b = pointers[ks[1]]; startDist = Math.hypot(b.x-a.x, b.y-a.y); startAngle = Math.atan2(b.y-a.y, b.x-a.x); startZoom = nav.zoom; startRot = nav.rot; } }
+  function onDown(e){ if(e.target && e.target.closest && e.target.closest("button")) return; /* buttons inside the map (overview, voice, report, ETA pill, route options) must keep their clicks — pointer capture would retarget the click to the map box instead */ try{ box.setPointerCapture(e.pointerId); }catch(_){} var p0 = boxPoint(e.clientX, e.clientY); pointers[e.pointerId] = { x: p0.x, y: p0.y }; if(Object.keys(pointers).length === 1){ lastX = p0.x; lastY = p0.y; tapStart = { x: p0.x, y: p0.y, t: Date.now(), pid: e.pointerId }; /* Moving state: a press near the pin starts a pin drag, not a pan. Any leg (nick, Dec 6 2026). */ if(nav.pinState === "moving" && nav.dest){ var pp = pinScreenPos(); if(pp && Math.hypot(p0.x - pp.x, p0.y - pp.y) < 45){ pinDragging = true; } }
+      /* v1.43: long-press (550ms, still finger, not pin-dragging) opens
+         the stop sign / stop light picker at the press point. */
+      if(!pinDragging){
+        _lpCancel();
+        _lpStart = { x: p0.x, y: p0.y, pid: e.pointerId };
+        _lpTimer = setTimeout(function(){
+          _lpTimer = null;
+          if(!_lpStart) return;
+          var at = unproject(_lpStart.x, _lpStart.y, nav.zoom, box.clientWidth, box.clientHeight);
+          var sx = _lpStart.x, sy = _lpStart.y;
+          _lpStart = null; tapStart = null;
+          try{ if(navigator.vibrate) navigator.vibrate(30); }catch(_){}
+          showStopMarkPicker(at.lat, at.lng, sx, sy);
+        }, 550);
+      }
+    } if(Object.keys(pointers).length === 2){ pinDragging = false; _lpCancel(); var ks = Object.keys(pointers); var a = pointers[ks[0]], b = pointers[ks[1]]; startDist = Math.hypot(b.x-a.x, b.y-a.y); startAngle = Math.atan2(b.y-a.y, b.x-a.x); startZoom = nav.zoom; startRot = nav.rot; } }
   function onMove(e){
     if(!pointers[e.pointerId]) return;
     var pm = boxPoint(e.clientX, e.clientY);
+    if(_lpStart && Math.hypot(pm.x - _lpStart.x, pm.y - _lpStart.y) > 12) _lpCancel();
     pointers[e.pointerId] = { x: pm.x, y: pm.y };
     var ks = Object.keys(pointers);
     if(ks.length === 1){
@@ -30071,6 +30115,7 @@ function shareLocation(){
     }
   }
   function onUp(e){
+    _lpCancel();
     var wasPinDrag = pinDragging; pinDragging = false;
     /* Tap detection: single pointer, barely moved, quick — a tap ON the pin
        opens its options; a tap anywhere else closes the pin menu. */
