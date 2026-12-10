@@ -1225,7 +1225,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.47 · Dec 10, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.48 · Dec 10, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1290,7 +1290,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.47</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.48</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1354,7 +1354,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.47 · Dec 10, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.48 · Dec 10, 2026</p>
           </div>
         </div>
       </div>
@@ -1456,7 +1456,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.47 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.48 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -24589,7 +24589,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.47 · Dec 10, 2026";
+var BUILD_VERSION = "browser v1.48 · Dec 10, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -24718,7 +24718,7 @@ var _authRestoreTimer = null, _enteredUid = null;
 var AUTH_RESTORE_GRACE_MS = 6000;
 function signedInMarker(){ try{ return localStorage.getItem("snackdash-driver-signedin") === "1" || !!getAuthBackup(); }catch(e){ return false; } }
 function setSignedInMarker(email){ try{ localStorage.setItem("snackdash-driver-signedin", "1"); }catch(e){} if(email) saveAuthBackup(email); }
-function clearSignedInMarker(){ try{ localStorage.removeItem("snackdash-driver-signedin"); }catch(e){} clearAuthBackup(); }
+function clearSignedInMarker(){ try{ localStorage.removeItem("snackdash-driver-signedin"); localStorage.removeItem("snackdash-compass-granted"); }catch(e){} clearAuthBackup(); } /* v1.48: compass-granted memory lives only while signed in */
 function requestDurableStorage(){
   try{
     if(navigator.storage && typeof navigator.storage.persist === "function"){
@@ -25759,6 +25759,7 @@ var nav = {
   zoom: DEFAULT_ZOOM, center: { lat: WALMART.lat, lng: WALMART.lng }, rot: 0,
   follow: true, gps: null, gpsHeading: null, compassHeading: null,
   compassListening: false, compassLive: false, compassBlocked: false, compassStale: false,
+  compassGranted: false, compassPermPending: false, compassPermState: null, /* v1.48: motion/orientation grant is session-only on iOS — cache it so recenter never re-asks within a session (nick, Dec 10 2026) */
   route: null, routeSteps: [], routeFetchedAt: 0, routeFetching: false,
   /* Route options (nick, Dec 3 2026): Mapbox alternatives in overview.
      routeOptions = all routes from the last fetch (up to 3, fastest first);
@@ -37997,22 +37998,60 @@ function attachCompassListener(){
 function compassDenied(){
   settings.compass = false; saveSettings();
   nav.compassBlocked = true; nav.compassListening = false;
+  nav.compassGranted = false; nav.compassPermPending = false;
+  try{ localStorage.removeItem("snackdash-compass-granted"); }catch(e){}
   applyNavToggles();
   var note = $("navStatus"); if(note) note.textContent = "Compass permission denied - tap the arrow to retry heading-up.";
 }
+function compassMarkGranted(){
+  nav.compassGranted = true; nav.compassPermPending = false; nav.compassPermState = "granted";
+  try{ localStorage.setItem("snackdash-compass-granted", "1"); }catch(e){}
+  attachCompassListener();
+}
 function enableCompass(){
   /* Gesture-only entry point: iOS grants DeviceOrientation permission only
-     from a user tap. Never called at init. */
+     from a user tap. Never called at init.
+     v1.48 (nick, Dec 10 2026): the iOS Motion & Orientation grant lasts
+     only for the page session — Apple gives web pages no way to persist
+     it across a reload/app relaunch, signed in or not. So ask at most
+     once per session: if already granted this session (or heading events
+     are already flowing, or Permissions API says granted), attach the
+     listener and NEVER re-prompt on recenter/foreground return. The
+     pending guard stops double-taps stacking duplicate prompts. A
+     persisted "granted before" flag (kept only while signed in) lets us
+     silently re-attach on load in case the OS retained the grant; if it
+     did not, the one prompt happens on the explicit heading-up tap. */
   nav.compassBlocked = false; nav.compassStale = false;
+  if(nav.compassGranted || nav.compassLive || nav.compassPermState === "granted"){ compassMarkGranted(); return; }
+  if(nav.compassPermPending) return; // prompt already up — never stack a second one
   if(typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function"){
+    nav.compassPermPending = true;
     DeviceOrientationEvent.requestPermission().then(function(r){
-      if(r === "granted") attachCompassListener();
+      nav.compassPermPending = false;
+      if(r === "granted") compassMarkGranted();
       else compassDenied();
-    }).catch(function(){ compassDenied(); });
+    }).catch(function(){ nav.compassPermPending = false; compassDenied(); });
   } else {
-    attachCompassListener();
+    compassMarkGranted();
   }
 }
+/* v1.48: silent re-attach on load when he granted before (while signed
+   in) and heading-up was left on — no prompt at init, ever. If iOS kept
+   the grant, heading events flow and onHeading marks it granted; if iOS
+   reset it (the usual case after a relaunch), nothing asks until he
+   explicitly taps into heading-up, and then only once that session. */
+try{
+  if(settings.compass && localStorage.getItem("snackdash-compass-granted") === "1") attachCompassListener();
+}catch(e){}
+try{
+  if(navigator.permissions && navigator.permissions.query){
+    navigator.permissions.query({ name: "accelerometer" }).then(function(st){
+      nav.compassPermState = st.state;
+      if(st.state === "granted") nav.compassGranted = true;
+      st.onchange = function(){ nav.compassPermState = st.state; if(st.state === "granted") nav.compassGranted = true; };
+    }).catch(function(){});
+  }
+}catch(e){}
 var MAGNETIC_DECLINATION = -9.6; // deg, Clinton NC: magnetic north sits 9.6 deg WEST of true north here
 function headingFromOrientation(e){
   /* webkitCompassHeading is MAGNETIC (Apple's WebKit reference), and the
@@ -38047,6 +38086,7 @@ function onHeading(e){
   if(h == null) return;
   nav.compassHeading = h;
   nav.compassLive = true;
+  if(!nav.compassGranted) compassMarkGranted(); /* v1.48: events flowing = grant held this session — recenter must not re-ask */
   if(!settings.compass) return;
   scheduleRender(); // cone repaints live on every heading event, even when the map does not rotate
   if(!nav.follow) return; // map rotates only when follow/Recenter is on AND the compass is on
