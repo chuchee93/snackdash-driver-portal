@@ -1077,6 +1077,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <label for="loginPass">Password</label>
       <input id="loginPass" type="password" autocomplete="current-password" placeholder="Password">
       <div class="row" style="margin-top:8px"><button class="secondary small" id="showPassBtn" type="button">Show password</button></div>
+      <div style="margin-top:8px"><button class="secondary" id="loginFaceIdBtn" type="button" style="width:100%">Face ID</button></div>
       <div style="margin-top:14px"><button id="loginBtn" style="width:100%">Log in</button></div>
       <p class="center"><button class="ghost small" id="forgotBtn">Forgot password</button></p>
       <p id="loginErr" class="err center"></p>
@@ -1087,27 +1088,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
   <!-- ================= PORTAL ================= -->
   <div id="portal" class="hidden">
     <div id="accountPanel" class="card hidden">
-      <h3>Account</h3>
-      <p class="small">Signed in as <b id="acctEmail"></b></p>
-      <label for="newPass">Change password (new password)</label>
-      <input id="newPass" type="password" autocomplete="new-password" placeholder="New password">
-      <div style="margin-top:8px"><button class="secondary" id="changePassBtn">Change password</button></div>
-      <hr>
-      <h3>PIN quick unlock</h3>
-      <p class="small muted">A 4–6 digit PIN unlocks the portal quickly on this phone. The PIN never leaves this phone.</p>
-      <label for="pinSetup">Set / change PIN</label>
-      <input id="pinSetup" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="4–6 digits">
-      <div class="row" style="margin-top:8px">
-        <button class="secondary" id="savePinBtn">Save PIN</button>
-        <button class="secondary danger" id="clearPinBtn">Remove PIN</button>
-      </div>
-      <hr>
-      <h3>Face ID / passkey</h3>
-      <p class="small muted" id="faceIdStatus">Checking passkey support…</p>
-      <div class="row"><button class="secondary" id="setupFaceIdBtn">Set up Face ID</button></div>
-      <p class="small muted">Face ID uses a passkey stored on this phone. If Safari here doesn't support passkeys, use the PIN instead.</p>
-      <div style="margin-top:10px"><button class="danger" id="signOutBtn">Sign out</button></div>
-      <p id="acctMsg" class="ok"></p>
+      <div><button class="danger" id="signOutBtn">Sign out</button></div>
     </div>
 
     <h2>Orders</h2>
@@ -1237,7 +1218,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.40 · Dec 10, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.41 · Dec 10, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1302,7 +1283,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.40</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.41</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1365,7 +1346,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.40 · Dec 10, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.41 · Dec 10, 2026</p>
           </div>
         </div>
       </div>
@@ -1467,7 +1448,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.40 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.41 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -24600,7 +24581,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.40 · Dec 10, 2026";
+var BUILD_VERSION = "browser v1.41 · Dec 10, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -24866,7 +24847,6 @@ function enterPortal(){
   if(authUser){
     var em = authUser.email || "";
     $("driverEmailLine").textContent = em;
-    $("acctEmail").textContent = em;
     var dn = $("drawerDriverName"); if(dn) dn.textContent = authUser.displayName || em;
     if(!authUser.displayName) show($("driverEmailLine"), false); // the name line already shows the email
   }
@@ -24876,7 +24856,6 @@ function enterPortal(){
   startIdleMap();
   renderAll();
   refreshLiveStateFromServer(); // v63: one-time server fetch + live-order restore on every login (re-login included)
-  updateFaceIdStatus();
   /* v80: re-anchor after re-login (state restore + first state sync can
      shift layout) and keep holding through the settle period. */
   relayoutNav("login");
@@ -24904,44 +24883,36 @@ function doForgot(){
   auth.sendPasswordResetEmail(email).then(function(){ $("loginOk").textContent = "Password-reset email sent to " + email + "."; })
     .catch(function(e){ $("loginErr").textContent = (e && e.message) ? e.message : "Could not send reset email."; });
 }
-/* Face ID = WebAuthn passkey. Button shows ONLY once a passkey is actually set up. */
-function passkeySupported(){ return !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create); }
-function updateFaceIdStatus(){
-  var el = $("faceIdStatus"); if(!el) return;
-  var has = !!localStorage.getItem("snackdash-driver-passkey");
-  if(!passkeySupported()){ el.textContent = "Passkeys are not supported in this browser — use the PIN instead."; }
-  else if(has){ el.textContent = "Face ID is set up on this phone."; }
-  else { el.textContent = "No Face ID set up yet. Tap below to enroll (Safari on iPhone supports it)."; }
-  show($("faceIdRow"), has);
-}
-function setupFaceId(){
-  if(!passkeySupported()){ $("acctMsg").textContent = "Passkeys are not supported in this browser."; return; }
-  var challenge = new Uint8Array(32); crypto.getRandomValues(challenge);
-  var userId = new TextEncoder().encode((authUser && authUser.uid) || "driver");
-  navigator.credentials.create({ publicKey: {
-    challenge: challenge, rp: { name: "Carolina Dasher Driver", id: location.hostname },
-    user: { id: userId, name: (authUser && authUser.email) || "driver", displayName: "Carolina Dasher Driver" },
-    pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
-    authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required" },
-    timeout: 60000, attestation: "none"
-  }}).then(function(cred){
-    try{ localStorage.setItem("snackdash-driver-passkey", JSON.stringify({ id: btoa(String.fromCharCode.apply(null, new Uint8Array(cred.rawId))) })); }catch(e){}
-    $("acctMsg").textContent = "Face ID set up. It will unlock this portal on this phone.";
-    updateFaceIdStatus();
-  }).catch(function(e){ $("acctMsg").textContent = "Face ID setup was not completed: " + (e && e.message ? e.message : e); });
-}
+function passkeySupported(){ return !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.get); }
+/* v1.41 (nick, Dec 10 2026): Face ID quick login on the login screen,
+   between Show password and Log in. Uses the enrolled passkey when this
+   browser view supports it; otherwise falls back to the email/password
+   already typed or autofilled in the fields — never a dead button, and
+   the password is never stored by the portal. A successful login keeps
+   him signed in until explicit sign out (v1.40 persistence). */
 function loginFaceId(){
+  if(authUser){ enterPortal(); return; }
+  var email = $("loginEmail").value.trim(), pass = $("loginPass").value;
+  var filled = !!(email && pass);
   var stored = null; try{ stored = JSON.parse(localStorage.getItem("snackdash-driver-passkey")||"null"); }catch(e){}
-  if(!stored){ $("loginErr").textContent = "No Face ID set up yet."; return; }
+  if(!stored || !passkeySupported()){
+    if(filled){ doLogin(); return; }
+    $("loginErr").textContent = "Let autofill fill your email and password, then tap Face ID again.";
+    try{ (email ? $("loginPass") : $("loginEmail")).focus(); }catch(e){}
+    return;
+  }
   var challenge = new Uint8Array(32); crypto.getRandomValues(challenge);
-  var rawId = Uint8Array.from(atob(stored.id), function(c){ return c.charCodeAt(0); });
+  var rawId;
+  try{ rawId = Uint8Array.from(atob(stored.id), function(c){ return c.charCodeAt(0); }); }
+  catch(e){ if(filled){ doLogin(); } else { $("loginErr").textContent = "Let autofill fill your email and password, then tap Face ID again."; } return; }
   navigator.credentials.get({ publicKey: {
     challenge: challenge, rpId: location.hostname,
     allowCredentials: [{ type: "public-key", id: rawId }],
     userVerification: "required", timeout: 60000
   }}).then(function(){
     if(authUser){ enterPortal(); }
-    else { showFullLoginWithEmail(); $("loginErr").textContent = "Session expired — please sign in with your password."; }
+    else if($("loginEmail").value.trim() && $("loginPass").value){ doLogin(); }
+    else { $("loginErr").textContent = "Face ID confirmed — let autofill fill your email and password, then tap Face ID again."; }
   }).catch(function(e){ $("loginErr").textContent = "Face ID did not unlock: " + (e && e.message ? e.message : e); });
 }
 </script>
@@ -36298,6 +36269,7 @@ function init(){
   anchorSettle("coldstart");
   anchorWatchdogStart();
   $("loginBtn").onclick = doLogin;
+  $("loginFaceIdBtn").onclick = loginFaceId;
   $("forgotBtn").onclick = doForgot;
   $("loginPass").addEventListener("keydown", function(e){ if(e.key === "Enter") doLogin(); });
   $("showPassBtn").onclick = function(){
@@ -36669,23 +36641,6 @@ function init(){
     if(auth) auth.signOut().catch(function(){});
     showLogin();
   };
-  $("changePassBtn").onclick = function(){
-    var np = $("newPass").value;
-    if(!np || np.length < 6){ $("acctMsg").textContent = "New password must be at least 6 characters."; return; }
-    if(authUser) authUser.updatePassword(np).then(function(){ $("acctMsg").textContent = "Password changed."; $("newPass").value = ""; })
-      .catch(function(e){ $("acctMsg").textContent = "Change failed (you may need to sign in again first): " + e.message; });
-  };
-  $("savePinBtn").onclick = function(){
-    var pin = $("pinSetup").value.trim();
-    if(!/^\d{4,6}$/.test(pin)){ $("acctMsg").textContent = "PIN must be 4–6 digits."; return; }
-    sha256hex("snackdash-pin:" + pin).then(function(h){
-      try{ localStorage.setItem("snackdash-driver-pin", h); }catch(e){}
-      $("acctMsg").textContent = "PIN saved on this phone."; $("pinSetup").value = "";
-      updateFaceIdStatus();
-    });
-  };
-  $("clearPinBtn").onclick = function(){ try{ localStorage.removeItem("snackdash-driver-pin"); }catch(e){} $("acctMsg").textContent = "PIN removed."; };
-  $("setupFaceIdBtn").onclick = setupFaceId;
   $("arrivedBtn").onclick = function(){
     if(nav.orderId){
       if(!arriveGateOpenFor(state.orders[nav.orderId])) return; // gated until within 500 ft (or a test order)
