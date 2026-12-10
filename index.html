@@ -1231,7 +1231,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.55 · Dec 10, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.56 · Dec 10, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1296,7 +1296,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.55</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.56</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1360,7 +1360,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last 4 weeks of completed orders (fee + tip), rolling — each new week goes on top and the oldest drops off. The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.55 · Dec 10, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.56 · Dec 10, 2026</p>
           </div>
         </div>
       </div>
@@ -1409,7 +1409,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
         <select id="addCat"><option value="snacks">Walmart — Snacks</option><option value="candies">Walmart — Candy</option><option value="drinks">Walmart — Drinks</option><option value="produce">Walmart — Produce</option><option value="dairy">Walmart — Dairy &amp; Eggs</option><option value="pantry">Walmart — Pantry</option><option value="frozen">Walmart — Frozen</option><option value="bakery">Walmart — Bakery &amp; Deli</option><option value="foodlion">Food Lion — Groceries</option><option value="mcdonalds">McDonald's</option><option value="wendys">Wendy's</option><option value="tacobell">Taco Bell</option><option value="wafflehouse">Waffle House</option><option value="dunkin">Dunkin'</option><option value="gas">Han-Dee Hugo's (gas station)</option></select>
         <div id="addAisleRow"><label for="addAisle">Aisle</label><input id="addAisle" type="number" min="1" placeholder="Aisle number"></div>
         <div id="addBreakfastRow" class="hidden"><label for="addBreakfast">Breakfast item</label><input id="addBreakfast" type="checkbox" style="width:auto"> <span class="muted small">Tick for breakfast items (McDonald's / Taco Bell gate on this).</span></div>
-        <div id="addPhotoRow" class="hidden"><label for="addPhoto">Photo URL (official photo)</label><input id="addPhoto" type="url" placeholder="https://…"></div>
+        <div id="addPhotoRow" class="hidden"><label for="addPhoto">Photo URL (fetched by barcode, or paste your own)</label><input id="addPhoto" type="url" placeholder="https://…"><img id="addPhotoPreview" alt="Item photo preview" class="hidden" style="width:96px;height:96px;object-fit:cover;border-radius:10px;margin-top:8px;display:block"><p id="addPhotoMsg" class="muted small" style="margin:6px 0 0"></p></div>
         <div id="addSubcatRow" class="hidden"><label for="addSubcat">Subcategory</label><input id="addSubcat" placeholder="e.g. Burgers, Tacos, Waffles"></div>
         <div id="addFlSubRow" class="hidden"><label for="addFlSub">Food Lion category</label><select id="addFlSub"><option value="snacks">Snacks</option><option value="candies">Candy</option><option value="drinks">Drinks</option><option value="produce">Produce</option><option value="dairy">Dairy &amp; Eggs</option><option value="pantry">Pantry</option><option value="frozen">Frozen</option><option value="bakery">Bakery &amp; Deli</option></select></div>
         <p id="addFfNote" class="muted small hidden">Made to order — no aisle, no barcode. The price you type is what the customer pays.</p>
@@ -1462,7 +1462,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.55 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.56 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -24595,7 +24595,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.55 · Dec 10, 2026";
+var BUILD_VERSION = "browser v1.56 · Dec 10, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -31510,8 +31510,20 @@ function handleBarcode(code){
   if(scanMode === "edit"){
     var hit2 = findItemByUpc(code);
     if(hit2){
-      stopScanner(); show($("scannerModal"), false);
-      jumpToMenuItem(hit2.id);
+      if(itemHasPhoto(hit2.id)){
+        stopScanner(); show($("scannerModal"), false);
+        jumpToMenuItem(hit2.id);
+      } else {
+        res.innerHTML = '<p class="muted">Fetching a photo for this barcode…</p>';
+        fetchBarcodePhotoForItem(code, hit2.id, hit2.name).then(function(r){
+          res.innerHTML = r.ok ? '<p class="ok">Photo fetched and saved for this item.</p>'
+                               : '<p class="err">No image found for that barcode — photo unchanged.</p>';
+          setTimeout(function(){
+            stopScanner(); show($("scannerModal"), false);
+            jumpToMenuItem(hit2.id);
+          }, r.ok ? 600 : 1100);
+        });
+      }
     } else {
       res.innerHTML = '<p class="err">No menu item has this barcode yet.</p>';
       showTeachBox(code);
@@ -31548,25 +31560,69 @@ function allResolved(o){
     return (scanCounts[it.name]||0) >= (+it.qty||1) || !!(o.refundedItems && o.refundedItems[i]);
   });
 }
+/* v1.56 (nick, Dec 10 2026): barcode -> product image online.
+   Open Food Facts (free, no key) first, Open Products Facts fallback
+   for non-food. Returns {name,size,photo} or null. No price ever. */
+function fetchBarcodeProduct(code){
+  var hosts = ["world.openfoodfacts.org", "world.openproductsfacts.org"];
+  var tryHost = function(i){
+    if(i >= hosts.length) return Promise.resolve(null);
+    return fetch("https://" + hosts[i] + "/api/v2/product/" + encodeURIComponent(code) + ".json?fields=product_name,generic_name,quantity,image_front_url,image_url")
+      .then(function(r){ return r.json(); }).then(function(j){
+        var p = j && j.product;
+        if(!p || j.status !== 1) return tryHost(i + 1);
+        return { name: p.product_name || p.generic_name || "", size: p.quantity || "",
+                 photo: p.image_front_url || p.image_url || "" };
+      }).catch(function(){ return tryHost(i + 1); });
+  };
+  return tryHost(0);
+}
 function lookupProduct(code){
   var res = $("scanResult");
   res.innerHTML = '<p class="muted">Looking up barcode ' + esc(code) + '…</p>';
-  fetch("https://world.openfoodfacts.org/api/v0/product/" + encodeURIComponent(code) + ".json")
-    .then(function(r){ return r.json(); }).then(function(j){
-      var p = j && j.product;
-      if(!p || j.status !== 1){
-        res.innerHTML = '<p class="err">No product found for this barcode.</p>';
-        showAddItemBox(code, "", "");
-        return;
-      }
-      var name = p.product_name || p.generic_name || "";
-      var size = p.quantity || "";
-      res.innerHTML = '<p class="ok">Found: ' + esc(name) + (size ? " (" + esc(size) + ")" : "") + '</p>';
-      showAddItemBox(code, name, size);
-    }).catch(function(){
-      res.innerHTML = '<p class="err">Lookup failed (offline?). You can still add it manually.</p>';
-      showAddItemBox(code, "", "");
+  fetchBarcodeProduct(code).then(function(found){
+    if(!found){
+      res.innerHTML = '<p class="err">No image found for that barcode. You can still add it manually.</p>';
+      showAddItemBox(code, "", "", "");
+      return;
+    }
+    res.innerHTML = '<p class="ok">Found: ' + esc(found.name || code) + (found.size ? " (" + esc(found.size) + ")" : "") + '</p>'
+      + (found.photo ? '<p class="ok">Photo fetched from the barcode — check it below.</p>'
+                     : '<p class="err">No image found for that barcode. Add a photo manually below.</p>');
+    showAddItemBox(code, found.name, found.size, found.photo);
+  }).catch(function(){
+    res.innerHTML = '<p class="err">No image found for that barcode (lookup failed — offline?). You can still add it manually.</p>';
+    showAddItemBox(code, "", "", "");
+  });
+}
+/* v1.56: scan-to-edit / teach-link — fill a MISSING item photo from
+   the barcode image, through the existing saveItemPhoto path (upload
+   + seed + durable record). An existing photo is never overwritten. */
+function itemHasPhoto(id){
+  var p = productForItem({ id: id });
+  if(p && (p.img || p.photo) && !p.needsPhoto) return true;
+  var rec = (addedItems || {})[id];
+  if(rec && rec.photo && !rec.needsPhoto) return true;
+  return false;
+}
+function fetchBarcodePhotoForItem(code, id, name){
+  if(itemHasPhoto(id)) return Promise.resolve({ ok: false, skipped: true, reason: "already has a photo" });
+  return fetchBarcodeProduct(code).then(function(found){
+    if(!found || !found.photo) return { ok: false, reason: "No image found for that barcode" };
+    return fetch(found.photo).then(function(r){
+      if(!r.ok) throw new Error("image " + r.status);
+      return r.blob();
+    }).then(function(blob){
+      return new Promise(function(resolve, reject){
+        var fr = new FileReader();
+        fr.onload = function(){ resolve(fr.result); };
+        fr.onerror = reject;
+        fr.readAsDataURL(blob);
+      });
+    }).then(function(dataUrl){
+      return saveItemPhoto({ id: id, kind: "product", name: name || id }, dataUrl);
     });
+  }).catch(function(e){ return { ok: false, reason: (e && e.message) || "lookup failed" }; });
 }
 function showTeachBox(code, onlyIds){
   // Teach/link is a Walmart + gas (packaged goods) concept — fast-food
@@ -31604,6 +31660,10 @@ function showTeachBox(code, onlyIds){
         recordLinkedUpc(id, code, tName, (addedItems[id].store || addedItems[id].cat) || "");
         $("scanResult").innerHTML = '<p class="ok">Barcode linked to ' + esc(id) + '. It will scan normally now.</p>';
         show($("teachBox"), false);
+        fetchBarcodePhotoForItem(code, id, tName).then(function(r){
+          if(r.ok) $("scanResult").innerHTML += '<p class="ok">Photo fetched from the barcode and saved.</p>';
+          else if(!r.skipped) $("scanResult").innerHTML += '<p class="err">No image found for that barcode — photo unchanged.</p>';
+        });
       }).catch(function(e){ $("scanErr").textContent = "Teach failed: " + e.message; });
       return;
     }
@@ -31620,6 +31680,10 @@ function showTeachBox(code, onlyIds){
         recordLinkedUpc(id, code, tName, store);
         $("scanResult").innerHTML = '<p class="ok">Barcode linked to ' + esc(id) + '. It will scan normally now.</p>';
         show($("teachBox"), false);
+        fetchBarcodePhotoForItem(code, id, tName).then(function(r){
+          if(r.ok) $("scanResult").innerHTML += '<p class="ok">Photo fetched from the barcode and saved.</p>';
+          else if(!r.skipped) $("scanResult").innerHTML += '<p class="err">No image found for that barcode — photo unchanged.</p>';
+        });
       } else {
         $("scanErr").textContent = "Teach failed — the central menu could not be reached (" + (r.reason || "sync failed") + "). Try again.";
       }
@@ -31636,16 +31700,23 @@ function syncAddItemForm(){
   var isFoodLion = (v === "foodlion");
   show($("addAisleRow"), isWalmart || isFoodLion);
   show($("addBreakfastRow"), !isWalmart && !isGas && !isFoodLion);
-  show($("addPhotoRow"), !isWalmart);
+  show($("addPhotoRow"), true); /* v1.56: barcode-fetched photo + manual URL for every store */
   show($("addSubcatRow"), !isWalmart && !isGas && !isFoodLion);
   show($("addFlSubRow"), isFoodLion);
   show($("addGasNote"), isGas);
   show($("addFfNote"), !isWalmart && !isGas && !isFoodLion);
 }
-function showAddItemBox(code, name, size){
+function showAddItemBox(code, name, size, photo){
   $("addName").value = name||""; $("addSize").value = size||"";
   $("addPrice").value = "";
-  $("addPhoto").value = ""; $("addSubcat").value = ""; $("addBreakfast").checked = false;
+  $("addPhoto").value = photo || ""; $("addSubcat").value = ""; $("addBreakfast").checked = false;
+  var _prev = $("addPhotoPreview"), _pmsg = $("addPhotoMsg");
+  if(_prev){ if(photo){ _prev.src = photo; _prev.classList.remove("hidden"); } else { _prev.removeAttribute("src"); _prev.classList.add("hidden"); } }
+  if(_pmsg) _pmsg.textContent = photo ? "Photo fetched from the barcode. Paste a different URL to use your own instead." : "No image found for that barcode — paste a photo URL if you have one.";
+  $("addPhoto").oninput = function(){
+    var v = $("addPhoto").value.trim();
+    if(_prev){ if(v){ _prev.src = v; _prev.classList.remove("hidden"); } else { _prev.removeAttribute("src"); _prev.classList.add("hidden"); } }
+  };
   $("addItemHint").textContent = "Barcode: " + code + ". Type the price yourself — lookups carry no price.";
   syncAddItemForm();
   show($("addItemBox"), true);
@@ -31660,7 +31731,7 @@ function showAddItemBox(code, name, size){
     var isFoodLion = (cat === "foodlion");
     var item;
     if(isWalmart){
-      item = { id: id, cat: cat, name: $("addName").value.trim(), size: $("addSize").value.trim(), price: price, aisle: parseInt($("addAisle").value)||null, upc: code, photo: "", needsPhoto: true, addedAt: Date.now() };
+      item = { id: id, cat: cat, name: $("addName").value.trim(), size: $("addSize").value.trim(), price: price, aisle: parseInt($("addAisle").value)||null, upc: code, photo: $("addPhoto").value.trim(), needsPhoto: !$("addPhoto").value.trim(), addedAt: Date.now() };
     } else if(isGas){
       // packaged goods: barcode stays with the item, no aisle
       item = { id: id, cat: "gas", store: "gas", name: $("addName").value.trim(), size: $("addSize").value.trim(), price: price, upc: code||null, photo: $("addPhoto").value.trim(), needsPhoto: !$("addPhoto").value.trim(), addedAt: Date.now() };
