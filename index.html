@@ -519,6 +519,12 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 #navSheet .sheetRow .rowSub{display:block;font-size:13px;color:#bbb;margin-top:2px}
 #navSheet .sheetRow.sel{border-color:#DE0202;background:#1d2f4d}
 #navSheet .sheetRow.danger{background:#DE0202;border-color:#DE0202;font-weight:800;justify-content:center}
+#navSheet .gasRow{display:flex;align-items:stretch;gap:8px;margin:8px 0}
+#navSheet .gasMain{flex:1 1 auto;display:flex;align-items:center;gap:12px;text-align:left;background:#2c2c2e;border:1px solid #444;border-radius:12px;padding:13px 14px;font-size:16px;color:#fff;min-height:56px}
+#navSheet .gasEdit{flex:0 0 auto;background:#2c2c2e;border:1px solid #555;border-radius:12px;padding:0 14px;font-size:14px;color:#fff;min-height:56px;min-width:76px}
+#navSheet .gasPriceRow{display:flex;gap:8px;margin:8px 0}
+#navSheet .gasPriceRow input{flex:1 1 auto}
+#navSheet .gasPriceRow button{flex:0 0 auto;min-height:48px;padding:0 18px}
 #navSheet .etaTop{display:flex;justify-content:space-around;text-align:center;padding:10px 0;border-bottom:1px solid #333;margin-bottom:6px}
 #navSheet .etaTop .etaNum{font-size:22px;font-weight:800}
 #navSheet .etaTop .etaLbl{font-size:11px;color:#bbb}
@@ -1218,7 +1224,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.43 · Dec 10, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.45 · Dec 10, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1283,7 +1289,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.43</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.45</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1310,6 +1316,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="setRow" id="setReportBtn"><span class="setIcon">!</span><span>Report<span class="rowSub">Hazards and road incidents</span></span></button>
           <button type="button" class="setRow" id="setGoAvailableBtn"><span class="setIcon">⏻</span><span><span id="setGoAvailableLabel">Go available</span><span class="rowSub" id="setGoAvailableSub">Back online — pill returns, ready for orders</span></span></button>
           <button type="button" class="setRow hidden" id="setReturnToOrderBtn"><span class="setIcon">↩️</span><span>Return to order<span class="rowSub">Back to the active delivery — navigation, shopping list, or drop-off</span></span></button>
+          <button type="button" class="setRow" id="setGasBtn"><span class="setIcon">⛽</span><span>Find nearest gas station<span class="rowSub">Closest 5 — tap one to navigate there</span></span></button>
           <div id="cat-navigator-extra"></div>
         </div>
         <div class="settingsCat" id="cat-menu" hidden></div>
@@ -1346,7 +1353,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.43 · Dec 10, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.45 · Dec 10, 2026</p>
           </div>
         </div>
       </div>
@@ -1448,7 +1455,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.43 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.45 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -24581,7 +24588,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.43 · Dec 10, 2026";
+var BUILD_VERSION = "browser v1.45 · Dec 10, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -28437,6 +28444,7 @@ function openNavSheet(kind){
   if(kind === "route") body.innerHTML = sheetRouteHTML();
   else if(kind === "turns") body.innerHTML = sheetTurnsHTML();
   else if(kind === "voice") body.innerHTML = sheetVoiceHTML();
+  else if(kind === "gas") body.innerHTML = sheetGasHTML();
   else if(kind === "report") body.innerHTML = sheetReportHTML();
   else if(kind === "dest") body.innerHTML = sheetDestHTML();
   else if(kind === "chat") body.innerHTML = sheetChatHTML();
@@ -28572,6 +28580,124 @@ function sheetTurnsHTML(){
   rows += '<div class="turnRow"><span class="tArrow">◎</span><span class="tDist"></span><span class="tStreet">' + side + ' ' + esc(dest) + '</span></div>';
   return '<div class="sheetTitle"><span>Turns</span><button type="button" id="sheetClose">Done</button></div>' + rows;
 }
+/* ---------- nearest gas stations (nick, Dec 10 2026) ----------
+   Navigator menu -> Find nearest gas station -> top 5 closest
+   (Overpass/OSM amenity=fuel, same free source as stop signs),
+   sorted closest first with distance; tap one and the navigator
+   routes there (as a stop/waypoint during a delivery, direct
+   otherwise). NO gas prices: no licensed/free station-level source
+   exists (GasBuddy has no public API and forbids scraping) — prices
+   are never invented. */
+var _gasStations = [], _gasState = "idle"; // idle|loading|done|nogps|error|empty
+var _gasEditIdx = -1;
+function gasPriceKey(g){ return g.lat.toFixed(5) + "," + g.lng.toFixed(5); }
+function loadGasPrices(){
+  var out = {};
+  try{ var a = JSON.parse(localStorage.getItem("snackdash-gas-prices") || "{}"); if(a && typeof a === "object") out = a; }catch(e){}
+  try{
+    var fb = (typeof driverPrivate !== "undefined" && driverPrivate && driverPrivate.gasPrices) || {};
+    Object.keys(fb).forEach(function(k){ var kk = k.replace(/_/g, "."); if(fb[k] && fb[k].price && (!out[kk] || (fb[k].at || 0) > (out[kk].at || 0))) out[kk] = fb[k]; });
+  }catch(e){}
+  return out;
+}
+function saveGasPrice(g, price){
+  var rec = { price: price, at: Date.now(), name: g.name };
+  var all = loadGasPrices(); all[gasPriceKey(g)] = rec;
+  try{ localStorage.setItem("snackdash-gas-prices", JSON.stringify(all)); }catch(e){}
+  try{ ref("snackdash-driver-private/gasPrices/" + gasPriceKey(g).replace(/\./g, "_")).set(rec).catch(function(){}); }catch(e){}
+  return rec;
+}
+function sheetGasHTML(){
+  var rows = "";
+  if(_gasState === "loading") rows = '<p class="muted small">Finding gas stations near you…</p>';
+  else if(_gasState === "nogps") rows = '<p class="muted small">No GPS fix yet — try again once your location locks in.</p>';
+  else if(_gasState === "error") rows = '<p class="muted small">Could not load gas stations — check signal and try again.</p>';
+  else if(_gasState === "empty" || !_gasStations.length) rows = '<p class="muted small">No gas stations found nearby.</p>';
+  else {
+    var prices = loadGasPrices();
+    rows = _gasStations.map(function(g, i){
+      var mi = g.distM / 1609.344;
+      var dist = mi < 0.1 ? Math.round(g.distM * 3.28084) + " ft" : mi.toFixed(1) + " mi";
+      var pr = prices[gasPriceKey(g)];
+      var priceTxt = pr && pr.price ? " · $" + (+pr.price).toFixed(2) + (pr.at ? " · set " + new Date(pr.at).toLocaleDateString([], { month: "short", day: "numeric" }) : "") : "";
+      var row = '<div class="gasRow"><button type="button" class="gasMain" data-gas="' + i + '"><span class="rowIco">⛽</span><span>' + esc(g.name)
+        + '<span class="rowSub">' + dist + ' away' + (g.addr ? ' · ' + esc(g.addr) : '') + priceTxt + '</span></span></button>'
+        + '<button type="button" class="gasEdit" data-gas-edit="' + i + '">' + (pr && pr.price ? "Edit price" : "Add price") + '</button></div>';
+      if(_gasEditIdx === i){
+        row += '<div class="gasPriceRow"><input type="text" inputmode="decimal" id="gasPriceInput" placeholder="Price, e.g. 3.19" value="' + (pr && pr.price ? (+pr.price).toFixed(2) : "") + '">'
+          + '<button type="button" id="gasPriceSave">Save</button></div><p class="muted small" id="gasPriceMsg"></p>';
+      }
+      return row;
+    }).join("");
+  }
+  return '<div class="sheetTitle"><span>Nearest gas stations</span><button type="button" id="sheetClose">Done</button></div>' + rows;
+}
+function openGasFinder(){
+  _gasEditIdx = -1;
+  if(!nav.gps){ _gasState = "nogps"; _gasStations = []; openNavSheet("gas"); return; }
+  _gasState = "loading"; _gasStations = [];
+  openNavSheet("gas");
+  var origin = { lat: nav.gps.lat, lng: nav.gps.lng };
+  var radii = [8000, 20000, 40000];
+  var attempt = function(idx){
+    var q = '[out:json][timeout:15];(node["amenity"="fuel"](around:' + radii[idx] + ',' + origin.lat + ',' + origin.lng + ');way["amenity"="fuel"](around:' + radii[idx] + ',' + origin.lat + ',' + origin.lng + '););out center;';
+    fetch("https://overpass-api.de/api/interpreter?data=" + encodeURIComponent(q))
+      .then(function(r){ if(!r.ok) throw new Error("overpass " + r.status); return r.json(); })
+      .then(function(j){
+        var list = (j.elements || []).map(function(e){
+          var lat = e.lat != null ? e.lat : (e.center && e.center.lat);
+          var lng = e.lon != null ? e.lon : (e.center && e.center.lon);
+          if(lat == null || lng == null) return null;
+          var t = e.tags || {};
+          var addr = [t["addr:housenumber"], t["addr:street"]].filter(Boolean).join(" ");
+          return { name: t.name || t.brand || t.operator || "Gas station", addr: addr, lat: lat, lng: lng, distM: distM(origin, { lat: lat, lng: lng }) };
+        }).filter(Boolean);
+        list.sort(function(a, b){ return a.distM - b.distM; });
+        var dedup = [];
+        list.forEach(function(g){
+          var dup = false;
+          for(var i = 0; i < dedup.length; i++){ if(distM(g, dedup[i]) < 60){ dup = true; break; } }
+          if(!dup) dedup.push(g);
+        });
+        if(dedup.length < 5 && idx < radii.length - 1){ attempt(idx + 1); return; }
+        _gasStations = dedup.slice(0, 5);
+        _gasState = _gasStations.length ? "done" : "empty";
+        window.__gasStations = _gasStations;
+        if(navSheetKind === "gas") openNavSheet("gas");
+      })
+      .catch(function(){
+        if(idx < radii.length - 1){ attempt(idx + 1); return; }
+        _gasState = "error"; _gasStations = [];
+        if(navSheetKind === "gas") openNavSheet("gas");
+      });
+  };
+  attempt(0);
+}
+function startGasNav(g){
+  if(!g) return;
+  closeNavSheet();
+  if(nav.active && nav.dest){
+    /* During a delivery the station rides as the route stop — the
+       delivery destination is never hijacked. */
+    nav.waypoint = { lat: g.lat, lng: g.lng, addr: g.name };
+    $("navStatus").textContent = "Stop added: " + g.name + " — routing there first.";
+    if(nav.gps) fetchRoute(nav.gps, nav.dest);
+  } else {
+    nav.homeActive = true; // same non-delivery guidance mode as Navigate home
+    nav.dest = { lat: g.lat, lng: g.lng }; nav.destKey = "gas:" + g.name;
+    nav.waypoint = null;
+    nav.trailCut = 0; nav.follow = true;
+    nav.lastChimeFor = {}; nav.lastVoiceFor = {};
+    nav.stopWarnedKeys = {}; nav.stopWarned = false; nav.stopWarnedSign = null;
+    show($("speedBadge"), true);
+    $("navStatus").textContent = "Navigating to " + g.name + ".";
+    renderHomeBtn();
+    if(nav.gps) fetchRoute(nav.gps, nav.dest);
+    updateWakeLock();
+  }
+  scheduleRender();
+}
+window.__openGasFinder = openGasFinder;
 function sheetVoiceHTML(){
   function modeBtn(mode, ico, label){
     return '<button type="button" class="sheetRow' + (voiceMode() === mode ? " sel" : "") + '" data-vmode="' + mode + '"><span class="rowIco">' + ico + '</span><span>' + label + '</span></button>';
@@ -28718,6 +28844,26 @@ function wireSheet(kind, body){
     bindChat(body);
     var bto = body.querySelector("#sheetBackToOrderBtn");
     if(bto) bto.onclick = function(){ backToOrderView(); }; // v68: backup reopen — Order Details -> active order view
+  }
+  if(kind === "gas"){
+    var grows = body.querySelectorAll("[data-gas]");
+    for(var gi = 0; gi < grows.length; gi++){
+      grows[gi].onclick = function(){ startGasNav(_gasStations[+this.getAttribute("data-gas")]); };
+    }
+    var gedits = body.querySelectorAll("[data-gas-edit]");
+    for(var ge = 0; ge < gedits.length; ge++){
+      gedits[ge].onclick = function(ev){ if(ev) ev.stopPropagation(); _gasEditIdx = +this.getAttribute("data-gas-edit"); openNavSheet("gas");
+        var inp = $("gasPriceInput"); if(inp){ inp.focus(); inp.select(); } };
+    }
+    var gsave = body.querySelector("#gasPriceSave");
+    if(gsave) gsave.onclick = function(){
+      var inp = $("gasPriceInput"), msg = $("gasPriceMsg");
+      var v = parseFloat(inp ? String(inp.value).replace(/[^0-9.]/g, "") : "");
+      if(!isFinite(v) || v <= 0 || v >= 20){ if(msg) msg.textContent = "Type a price like 3.19 first."; return; }
+      saveGasPrice(_gasStations[_gasEditIdx], Math.round(v * 100) / 100);
+      _gasEditIdx = -1;
+      openNavSheet("gas");
+    };
   }
   if(kind === "voice"){
     var modes = body.querySelectorAll("[data-vmode]");
@@ -36781,6 +36927,7 @@ function init(){
   var sbb = $("settingsBackBtn"); if(sbb) sbb.onclick = function(){ settingsBack(); };
   var srr = $("setRerouteBtn"); if(srr) srr.onclick = function(){ closeSettingsView(); if(nav.overview) exitRouteOverview(); else enterRouteOverview(); };
   var ssn = $("setSoundsBtn"); if(ssn) ssn.onclick = function(){ closeSettingsView(); openNavSheet("voice"); };
+  var sgb = $("setGasBtn"); if(sgb) sgb.onclick = function(){ closeSettingsView(); openGasFinder(); };
   var srp = $("setReportBtn"); if(srp) srp.onclick = function(){ closeSettingsView(); openNavSheet("report"); };
   var gav2 = $("setGoAvailableBtn"); if(gav2) gav2.onclick = function(){ closeSettingsView(); setStatus(state.status === "available" ? "offline" : "available"); }; // v69 availability toggle (nick, Dec 7 2026): one button under Navigator, flips both ways — replaces the sidebar Recenter row (the map crosshair recenter is untouched). Manual override, never gated on order state, one tap, no confirm.
   var rto2 = $("setReturnToOrderBtn"); if(rto2) rto2.onclick = function(){ backToOrderView(); }; // v70 "Return to order" (nick, Dec 7 2026): persistent Navigator button — same routing as the v68 Order Details "Back to order", no second copy. One tap, no confirm, never changes order state.
