@@ -1237,7 +1237,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.38 · Dec 9, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.39 · Dec 10, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1302,7 +1302,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.38</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.39</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1365,7 +1365,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.38 · Dec 9, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.39 · Dec 10, 2026</p>
           </div>
         </div>
       </div>
@@ -1467,7 +1467,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.38 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.39 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -2257,7 +2257,7 @@ var PRODUCTS = [
   {"id":"wen-baconator-fries","cat":"wendys","name":"Baconator Fries","size":"Loaded fries","price":3.79,"img":"https://app.wendys.com/unified/assets/menu/pg-cropped/217_small_US_en.png","store":"wendys","daypart":"lunch","wenCat":"Fries & Sides"},
   {"id":"wen-chili","cat":"wendys","name":"Chili","size":"chili","price":null,"img":"https://dynl.mktgcdn.com/p/KKkzLHr4sELthypoIx-iih5a0HP-EBwJqq8zhzz-mU0/619x619.png","store":"wendys","daypart":"lunch","wenCat":"Fries & Sides"},
   {"id":"wen-coke","cat":"wendys","name":"Coca-Cola Freestyle","size":"Medium","price":null,"img":"https://app.wendys.com/unified/assets/menu/pg-cropped/425_small_US_en.png","store":"wendys","daypart":"lunch","wenCat":"Beverages","kind":"drink","sizeIds":{"small":"wen-coke-small","medium":"wen-coke","large":"wen-coke-large"}},
-  {"id":"wen-strawberry-lemonade","cat":"wendys","name":"Strawberry Lemonade","size":"Medium","price":null,"img":"https://app.wendys.com/unified/assets/menu/pg-cropped/200_small_US_en.png","store":"wendys","daypart":"lunch","wenCat":"Beverages","kind":"drink","sizeIds":{"small":"wen-strawberry-lemonade-small","medium":"wen-strawberry-lemonade","large":"wen-strawberry-lemonade-large"}},
+  {"id":"wen-strawberry-lemonade","cat":"wendys","name":"Strawberry Lemonade","size":"Medium","price":3.29,"img":"https://app.wendys.com/unified/assets/menu/pg-cropped/200_small_US_en.png","store":"wendys","daypart":"lunch","wenCat":"Beverages","kind":"drink","sizeIds":{"small":"wen-strawberry-lemonade-small","medium":"wen-strawberry-lemonade","large":"wen-strawberry-lemonade-large"}},
   {"id":"wen-frosty-chocolate","cat":"wendys","name":"Classic Chocolate Frosty®","size":"Medium","price":null,"img":"https://dynl.mktgcdn.com/p/DDi0lqxu8VOuuAaRwJwV5YiBfm_TM2TClncE-iyh74k/555x555.png","store":"wendys","daypart":"lunch","wenCat":"Frosty"},
   {"id":"wen-breakfast-baconator","cat":"wendys","name":"Breakfast Baconator®","size":"Breakfast sandwich","price":4.79,"img":"https://app.wendys.com/unified/assets/menu/pg-cropped/2256_small_US_en.png","store":"wendys","breakfast":true,"hidden":true},
   {"id":"wen-honey-butter-chicken-biscuit","cat":"wendys","name":"Honey Buddy Chicken Biscuit","size":"Breakfast biscuit","price":3.79,"img":"https://dynl.mktgcdn.com/p/-DbOpL705R92MRctrkkRhbY6UT1fWZI76rh8cj2GlFc/555x555.png","store":"wendys","breakfast":true,"hidden":true},
@@ -2354,7 +2354,7 @@ var PRODUCTS = [
   {"id":"wen-coke-large","cat":"wendys","name":"Coca-Cola Freestyle","size":"Large","price":3.49,"img":"https://app.wendys.com/unified/assets/menu/pg-cropped/425_small_US_en.png","store":"wendys","daypart":"lunch","wenCat":"Beverages","hidden":true},
   {"id":"wen-strawberry-lemonade-small","cat":"wendys","name":"Strawberry Lemonade","size":"Small","price":2.89,"img":"https://app.wendys.com/unified/assets/menu/pg-cropped/200_small_US_en.png","store":"wendys","daypart":"lunch","wenCat":"Beverages","hidden":true},
   {"id":"wen-strawberry-lemonade-large","cat":"wendys","name":"Strawberry Lemonade","size":"Large","price":3.59,"img":"https://app.wendys.com/unified/assets/menu/pg-cropped/200_small_US_en.png","store":"wendys","daypart":"lunch","wenCat":"Beverages","hidden":true},
-  {"id":"wen-lemonade","cat":"wendys","name":"All-Natural Lemonade","size":"Medium","price":null,"img":"https://app.wendys.com/unified/assets/menu/pg-cropped/196_small_US_en.png","store":"wendys","daypart":"lunch","wenCat":"Beverages","kind":"drink","sizeIds":{"small":"wen-lemonade-small","medium":"wen-lemonade","large":"wen-lemonade-large"}},
+  {"id":"wen-lemonade","cat":"wendys","name":"All-Natural Lemonade","size":"Medium","price":3.29,"img":"https://app.wendys.com/unified/assets/menu/pg-cropped/196_small_US_en.png","store":"wendys","daypart":"lunch","wenCat":"Beverages","kind":"drink","sizeIds":{"small":"wen-lemonade-small","medium":"wen-lemonade","large":"wen-lemonade-large"}},
   {"id":"wen-lemonade-small","cat":"wendys","name":"All-Natural Lemonade","size":"Small","price":2.89,"img":"https://app.wendys.com/unified/assets/menu/pg-cropped/196_small_US_en.png","store":"wendys","daypart":"lunch","wenCat":"Beverages","hidden":true},
   {"id":"wen-lemonade-large","cat":"wendys","name":"All-Natural Lemonade","size":"Large","price":3.59,"img":"https://app.wendys.com/unified/assets/menu/pg-cropped/196_small_US_en.png","store":"wendys","daypart":"lunch","wenCat":"Beverages","hidden":true},
   {"id":"tb-breakfast-crunchwrap-bacon","cat":"tacobell","name":"Breakfast Crunchwrap — Bacon","size":"1 crunchwrap","price":4.99,"img":"https://www.tacobell.com/images/30029_breakfast_crunchwrap_269x269.jpg","store":"tacobell","breakfast":true,"daypart":"breakfast","tacCat":"Breakfast"},
@@ -24600,7 +24600,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.38 · Dec 9, 2026";
+var BUILD_VERSION = "browser v1.39 · Dec 10, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
