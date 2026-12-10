@@ -1237,7 +1237,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.39 · Dec 10, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.40 · Dec 10, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1302,7 +1302,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.39</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.40</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1365,7 +1365,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last month of completed orders (fee + tip). The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.39 · Dec 10, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.40 · Dec 10, 2026</p>
           </div>
         </div>
       </div>
@@ -1467,7 +1467,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.39 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.40 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -24600,7 +24600,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.39 · Dec 10, 2026";
+var BUILD_VERSION = "browser v1.40 · Dec 10, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -24723,15 +24723,80 @@ function saveSettings(){ try{ localStorage.setItem("snackdash-driver-settings", 
 /* ---------- Firebase ---------- */
 var db = null, auth = null, authUser = null;
 var authPersistError = null; /* set when LOCAL persistence could not be saved (v37: no longer swallowed) */
+var authPersistReady = null; /* v1.40: sign-in waits for LOCAL persistence to be armed first */
+var explicitSignOut = false; /* v1.40 (nick, Dec 10 2026): only an explicit Sign out may demand a fresh sign-in */
+var _authRestoreTimer = null, _enteredUid = null;
+var AUTH_RESTORE_GRACE_MS = 6000;
+function signedInMarker(){ try{ return localStorage.getItem("snackdash-driver-signedin") === "1" || !!getAuthBackup(); }catch(e){ return false; } }
+function setSignedInMarker(email){ try{ localStorage.setItem("snackdash-driver-signedin", "1"); }catch(e){} if(email) saveAuthBackup(email); }
+function clearSignedInMarker(){ try{ localStorage.removeItem("snackdash-driver-signedin"); }catch(e){} clearAuthBackup(); }
+function requestDurableStorage(){
+  try{
+    if(navigator.storage && typeof navigator.storage.persist === "function"){
+      var pr = navigator.storage.persist();
+      if(pr && typeof pr.catch === "function") pr.catch(function(){});
+    }
+  }catch(e){}
+}
+function showRestoringSignIn(){
+  /* v1.40: he already signed in on this phone — never flash the login/PIN
+     gate while Firebase restores the saved session from storage. */
+  show($("portal"), false); show($("loginScreen"), true);
+  show($("quickUnlock"), false); show($("fullLogin"), false);
+  var pn = $("persistNote");
+  if(pn){ pn.textContent = "Restoring your sign-in…"; show(pn, true); }
+}
+function handleAuthNull(){
+  if(explicitSignOut || !signedInMarker()){ showLogin(); return; }
+  /* Saved sign-in exists but Firebase has not handed the user back yet
+     (slow/evicted IndexedDB in the iOS in-app browser, cold reload after
+     background kill). Hold on the restoring screen and retry before ever
+     showing a login gate. Only if the session is truly gone after the
+     grace window do we fall back to the password form (email prefilled). */
+  showRestoringSignIn();
+  if(_authRestoreTimer) return;
+  var deadline = Date.now() + AUTH_RESTORE_GRACE_MS;
+  _authRestoreTimer = setInterval(function(){
+    var u = (auth && auth.currentUser) || authUser;
+    if(u){
+      clearInterval(_authRestoreTimer); _authRestoreTimer = null;
+      authUser = u; setSignedInMarker(u.email); enterPortal(); return;
+    }
+    if(Date.now() >= deadline){
+      clearInterval(_authRestoreTimer); _authRestoreTimer = null;
+      if(!authUser && !explicitSignOut) showLogin();
+    }
+  }, 400);
+}
 function initFirebase(){
   if(!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
   db = firebase.database();
   auth = firebase.auth();
-  auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function(e){ authPersistError = e; try{ console.warn("Driver portal: could not save sign-in on this browser — you may need to sign in each time.", e); }catch(_){} });
+  requestDurableStorage(); /* v1.40: ask iOS not to evict this origin's storage (auth lives there) */
+  if(signedInMarker() && !explicitSignOut) showRestoringSignIn();
+  authPersistReady = auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function(e){ authPersistError = e; try{ console.warn("Driver portal: could not save sign-in on this browser — you may need to sign in each time.", e); }catch(_){} });
   auth.onAuthStateChanged(function(u){
-    authUser = u || null;
-    if(u){ enterPortal(); } else { showLogin(); }
+    if(u){
+      authUser = u; explicitSignOut = false;
+      if(_authRestoreTimer){ clearInterval(_authRestoreTimer); _authRestoreTimer = null; }
+      setSignedInMarker(u.email);
+      enterPortal();
+    } else {
+      authUser = null;
+      handleAuthNull();
+    }
   });
+  /* v1.40: background return NEVER shows login. If the session is still
+     here, land straight back in the portal; if Firebase has not restored
+     it yet, hold on restoring instead of the PIN/login gate. */
+  function onReturnToForeground(){
+    if(explicitSignOut) return;
+    var u = authUser || (auth && auth.currentUser);
+    if(u){ authUser = u; if($("loginScreen") && !$("loginScreen").classList.contains("hidden")) enterPortal(); }
+    else if(signedInMarker()) handleAuthNull();
+  }
+  document.addEventListener("visibilitychange", function(){ if(!document.hidden) onReturnToForeground(); });
+  window.addEventListener("pageshow", onReturnToForeground);
 }
 
 /* ---------- auth backup (local only — mirrors v51; never in Firebase) ---------- */
@@ -24752,6 +24817,7 @@ function showFullLoginWithEmail(){
   show($("quickUnlock"), false); show($("fullLogin"), true);
 }
 function showLogin(){
+  _enteredUid = null;
   /* v63: SUSPEND the offer clock while logged out — he cannot accept from
      the login screen, so a 60 s clock burning here would auto-decline an
      order he never got to decide on. Pause (keep _newOrderCurrent and the
@@ -24768,17 +24834,13 @@ function showLogin(){
   show($("portal"), false); show($("loginScreen"), true);
   var pn = $("persistNote");
   if(pn){ if(authPersistError){ pn.textContent = "This browser couldn't keep you signed in — you'll need to sign in each time you open the portal."; show(pn, true); } else { show(pn, false); } }
+  /* v1.40 (nick, Dec 10 2026): no PIN/quick-unlock gate. A saved sign-in
+     restores straight into the portal; this screen is only for explicit
+     sign-out or a truly lost session, and then it is the password form
+     with the email already filled in. */
+  show($("quickUnlock"), false); show($("fullLogin"), true);
   var bk = getAuthBackup();
-  if(bk && bk.email){
-    show($("quickUnlock"), true); show($("fullLogin"), false);
-    $("quickEmail").textContent = "Signed in as " + bk.email;
-    var hasPin = !!getPinHash();
-    show($("pinRow"), hasPin);
-    show($("faceIdRow"), !!localStorage.getItem("snackdash-driver-passkey"));
-    if(hasPin){ pinEntry=""; renderPinDots(); }
-  } else {
-    show($("quickUnlock"), false); show($("fullLogin"), true);
-  }
+  if(bk && bk.email && !$("loginEmail").value) $("loginEmail").value = bk.email;
 }
 function renderPinDots(){
   var dots = $("pinDots").children;
@@ -24798,6 +24860,8 @@ function unlockWithPin(){
   });
 }
 function enterPortal(){
+  if(authUser && _enteredUid === authUser.uid && !$("portal").classList.contains("hidden")) return; /* v1.40: duplicate auth callbacks / foreground returns must not restart listeners */
+  if(authUser) _enteredUid = authUser.uid;
   show($("loginScreen"), false); show($("portal"), true);
   if(authUser){
     var em = authUser.email || "";
@@ -24823,8 +24887,11 @@ function doLogin(){
   $("loginErr").textContent = "";
   if(!email || !pass){ $("loginErr").textContent = "Enter your email and password."; return; }
   $("loginBtn").disabled = true;
-  auth.signInWithEmailAndPassword(email, pass).then(function(cred){
-    saveAuthBackup(cred.user.email);
+  explicitSignOut = false;
+  Promise.resolve(authPersistReady).then(function(){ return auth.signInWithEmailAndPassword(email, pass); }).then(function(cred){
+    authUser = cred.user;
+    setSignedInMarker(cred.user.email);
+    requestDurableStorage();
     $("loginOk").textContent = "Signed in.";
     enterPortal();
   }).catch(function(e){
@@ -36241,7 +36308,7 @@ function init(){
   $("usePasswordBtn").onclick = showFullLoginWithEmail;
   $("quickPasswordBtn").onclick = showFullLoginWithEmail;
   $("lockSignOutBtn").onclick = function(){
-    clearAuthBackup();
+    explicitSignOut = true; clearSignedInMarker();
     if(auth) auth.signOut().catch(function(){});
     showLogin();
   };
@@ -36597,7 +36664,7 @@ function init(){
     pad.appendChild(b);
   });
   $("signOutBtn").onclick = function(){
-    clearAuthBackup();
+    explicitSignOut = true; clearSignedInMarker();
     try{ localStorage.removeItem("snackdash-driver-pin"); localStorage.removeItem("snackdash-driver-passkey"); }catch(e){}
     if(auth) auth.signOut().catch(function(){});
     showLogin();
