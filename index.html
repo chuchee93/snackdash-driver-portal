@@ -1441,7 +1441,7 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.77 · Dec 11, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.78 · Dec 11, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1511,7 +1511,7 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.77</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.78</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1577,7 +1577,7 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last 4 weeks of completed orders (fee + tip), rolling — each new week goes on top and the oldest drops off. The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.77 · Dec 11, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.78 · Dec 11, 2026</p>
           </div>
         </div>
         <!-- v1.69 (nick, Dec 11 2026): alcohol delivery certificate — driver-only quick access -->
@@ -1717,7 +1717,7 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.77 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.78 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -25546,7 +25546,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.77 · Dec 11, 2026";
+var BUILD_VERSION = "browser v1.78 · Dec 11, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -32078,18 +32078,17 @@ function _idDecodeCanvas(src){
 /* v1.01 (nick real NC ID still not decoding): ZXing-JS PDF417 is too
    weak for the dense NC barcode at arm's length. Primary decoder is
    now zxing-wasm (ZXing-C++) with tryHarder/rotate/invert/downscale
-   on the centre band the guide frame shows (crop + no downscale of
-   the barcode itself); ZXing-JS TRY_HARDER stays as fallback. */
+   on the full frame (v1.78: was the centre band — see below);
+   ZXing-JS TRY_HARDER stays as fallback. */
+/* v1.78 (nick, Dec 11 2026): the live WASM reader now sees the FULL
+   frame, not the centre 42% band — the band cut the code's top rows in
+   most holds (customer video: code top at ~21% of frame height, band
+   starts at 29%), so the primary reader never saw the whole code. */
 function _idWasmDecode(cap){
   if(!(window.ZXingWASM && ZXingWASM.readBarcodes) || _idScan.wasmBusy) return;
   _idScan.wasmBusy = true;
   try{
-    var bandH = Math.round(cap.height * 0.42), bandY = Math.round((cap.height - bandH) / 2);
-    var bc = _idScan.bandCanvas || (_idScan.bandCanvas = document.createElement("canvas"));
-    bc.width = cap.width; bc.height = bandH;
-    var bx = bc.getContext("2d", { willReadFrequently: true });
-    bx.drawImage(cap, 0, bandY, cap.width, bandH, 0, 0, cap.width, bandH);
-    var img = bx.getImageData(0, 0, bc.width, bc.height);
+    var img = cap.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, cap.width, cap.height);
     ZXingWASM.readBarcodes(img, { formats: ["PDF417"], tryHarder: true, tryRotate: true, tryInvert: true, tryDownscale: true, maxNumberOfSymbols: 1 })
       .then(function(res){ _idScan.wasmBusy = false; _idScan.wasmOk = true;
         if(res && res.length && _idScan.scanning) _idOnPayload(res[0].text); })
