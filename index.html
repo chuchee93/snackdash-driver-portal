@@ -698,14 +698,22 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 .cpvStage{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px 8px}
 .cpvWrap{position:relative;line-height:0}
 .cpvWrap img{display:block;max-width:calc(100vw - 16px);max-height:calc(100dvh - 150px);border-radius:8px}
-/* v1.69 (nick, Dec 11 2026): alcohol delivery certificate — full-screen viewer */
+/* v1.70 (nick, Dec 11 2026): certificate viewer re-anchored — the Close button
+   sat under the status bar / Dynamic Island on nick's phone (v1.69 screenshot:
+   only a sliver of it showed at the top-right). Root cause: the viewer is a
+   fixed inset:0 overlay under viewport-fit=cover, and its bar had plain
+   padding:12px with no safe-area offset. env(safe-area-inset-top) is ~0 in
+   the Muse webview on his phone (proven v80, Dec 4 2026), so env() alone is a
+   no-op there — same fix as .drawerHeader / #settingsViewBar: HARDCODED 59px
+   (his phone's measured safe-area top) as the floor, with max() so a device
+   with a bigger inset still grows. Bar top now 71px (59 + 12) in every webview. */
 .certImg{width:100%;display:block;border-radius:10px;cursor:pointer}
-#certViewer{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.94);display:flex;flex-direction:column}
+#certViewer{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.94);display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom,0px)}
 #certViewer[hidden]{display:none}
-.certViewerBar{display:flex;justify-content:flex-end;padding:12px}
+.certViewerBar{display:flex;justify-content:flex-end;padding:max(71px,calc(env(safe-area-inset-top,0px) + 12px)) 12px 12px;background:rgba(0,0,0,.94)}
 .certViewerBar button{min-height:44px;padding:10px 18px;border-radius:999px;border:1px solid #666;background:#2c2c2e;color:#fff;font:inherit;font-weight:800;cursor:pointer}
 .certViewerStage{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px 8px}
-.certViewerStage img{display:block;max-width:calc(100vw - 16px);max-height:calc(100dvh - 90px);border-radius:8px}
+.certViewerStage img{display:block;max-width:calc(100vw - 16px);max-height:calc(100dvh - 160px);border-radius:8px}
 .cpvWrap canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
 .cpvWrap canvas[hidden]{display:none}
 .chatImgWrap{position:relative;display:inline-block;line-height:0}.chatImgWrap svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.cpvStatus{color:#fff;text-align:center;font-weight:700;min-height:24px;padding:2px 12px 14px}
@@ -1382,7 +1390,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.69 · Dec 11, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.70 · Dec 11, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1447,7 +1455,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.69</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.70</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1513,7 +1521,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last 4 weeks of completed orders (fee + tip), rolling — each new week goes on top and the oldest drops off. The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.69 · Dec 11, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.70 · Dec 11, 2026</p>
           </div>
         </div>
         <!-- v1.69 (nick, Dec 11 2026): alcohol delivery certificate — driver-only quick access -->
@@ -1653,7 +1661,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.69 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.70 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -25482,7 +25490,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.69 · Dec 11, 2026";
+var BUILD_VERSION = "browser v1.70 · Dec 11, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -38566,7 +38574,7 @@ function init(){
   var dhb = $("drawerHelpBtn"); if(dhb) dhb.onclick = function(){ openSettings("help"); };
   var cim = $("certImg"); if(cim) cim.onclick = function(){ openCertViewer(); }; // v1.69: tap certificate image to view full screen
   var cvc = $("certViewerCloseBtn"); if(cvc) cvc.onclick = function(){ closeCertViewer(); };
-  var cvw = $("certViewer"); if(cvw) cvw.onclick = function(e){ if(e.target === cvw) closeCertViewer(); };
+  var cvw = $("certViewer"); if(cvw) cvw.onclick = function(e){ if(!e.target.closest("img,button")) closeCertViewer(); }; // v1.70: tap anywhere off the image (bar / stage / backdrop) closes; the old e.target===cvw test could never fire because the bar and stage cover the whole overlay
   var drb = $("drawerReseedBtn"); if(drb) drb.onclick = function(){ reseedMenuToCloudflare($("reseedStatus")); }; // drawer stays open so the row shows progress / Done ✓
   var dob = $("drawerGoOfflineBtn"); if(dob) dob.onclick = function(){ closeDrawer(); setStatus("offline"); };
   var sbb = $("settingsBackBtn"); if(sbb) sbb.onclick = function(){ settingsBack(); };
