@@ -586,7 +586,12 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
    Absolute overlay inside the camera box — adding it shifts nothing. */
 .torchBtn{position:absolute;top:8px;right:8px;z-index:30;width:48px;height:48px;min-width:48px;min-height:48px;padding:0;border-radius:50%;background:rgba(0,0,0,.65);border:2px solid rgba(255,255,255,.85);color:#fff;font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.5)}
 .torchBtn.on{background:#facc15;border-color:#fff;box-shadow:0 0 0 3px rgba(250,204,21,.45),0 2px 10px rgba(0,0,0,.5)}
-.torchBtn:disabled{opacity:.38}
+.torchBtn:disabled{opacity:.62;background:rgba(255,255,255,.16)} /* v1.65: was opacity .38 on a black bg — on iPhone (no torch caps) the button was effectively invisible, which is why nick said the ID scanner was "missing the torch" */
+/* v1.65 (nick, Dec 11 2026): the ID torch no longer lives inside the camera
+   box — it sits centered in its own row below the frame, where the
+   "Scanning... frame N · WxH" status line used to be (that line is removed
+   entirely). The barcode-scanner torch stays absolute top-right. */
+#idTorchBtn{position:static}
 /* v97 ID age check */
 #idResult{text-align:center;padding:18px 0 6px}
 #idResultCircle{width:150px;height:150px;margin:10px auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:88px;font-weight:900;line-height:1}
@@ -602,7 +607,6 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 #idScanLine{position:absolute;left:4%;right:4%;height:3px;border-radius:2px;background:#22c55e;box-shadow:0 0 10px rgba(34,197,94,.9);pointer-events:none;display:none;top:8%}
 #idScanLine.on{display:block;animation:idScanSweep 1.6s ease-in-out infinite alternate}
 @keyframes idScanSweep{from{top:8%}to{top:90%}}
-#idScanStatus{height:18px;line-height:18px;font-size:11px;color:#c8d3e0;text-align:center;margin-top:4px}
 /* v1.01 mini ID sheet (nick: menu far too big/full screen): compact
    centered card, smaller text/buttons, tap zones = visible buttons. */
 #idScanModal{display:flex;align-items:center;justify-content:center}
@@ -1331,7 +1335,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.64 · Dec 10, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.65 · Dec 10, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1362,8 +1366,8 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="idAgeBtn secondary" id="idAge18Btn">18+</button>
           <button type="button" class="idAgeBtn secondary" id="idAge21Btn">21+</button>
         </div>
-        <div id="idScannerBox" style="position:relative;background:#000;border-radius:12px;overflow:hidden"><div id="idReader"></div><div id="idCrosshair" style="position:absolute;pointer-events:none;border:3px solid rgba(255,255,255,.85);border-radius:14px"></div><div id="idScanLine"></div><button type="button" class="torchBtn" id="idTorchBtn" aria-pressed="false" aria-label="Torch not available on this camera" title="Torch not available on this camera" disabled>🔦</button><div id="idResult" class="hidden"><div id="idResultCircle"></div><div id="idResultText" style="font-size:22px;font-weight:900"></div><p class="muted small" id="idResultSub"></p></div></div>
-        <div id="idScanStatus" aria-live="polite"></div>
+        <div id="idScannerBox" style="position:relative;background:#000;border-radius:12px;overflow:hidden"><div id="idReader"></div><div id="idCrosshair" style="position:absolute;pointer-events:none;border:3px solid rgba(255,255,255,.85);border-radius:14px"></div><div id="idScanLine"></div><div id="idResult" class="hidden"><div id="idResultCircle"></div><div id="idResultText" style="font-size:22px;font-weight:900"></div><p class="muted small" id="idResultSub"></p></div></div>
+        <div style="display:flex;justify-content:center;margin-top:8px"><button type="button" class="torchBtn" id="idTorchBtn" aria-pressed="false" aria-label="Torch not available on this camera" title="Torch not available on this camera" disabled>🔦</button></div>
         <p class="err" id="idScanErr" style="min-height:20px;margin:2px 0"></p>
         <div class="row" style="margin-top:6px;display:flex;gap:10px">
           <button type="button" class="secondary" id="idScanAgainBtn" style="flex:1">Scan again</button>
@@ -1396,7 +1400,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.64</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.65</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1460,7 +1464,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last 4 weeks of completed orders (fee + tip), rolling — each new week goes on top and the oldest drops off. The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.64 · Dec 10, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.65 · Dec 10, 2026</p>
           </div>
         </div>
       </div>
@@ -1562,7 +1566,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.64 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.65 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -24773,7 +24777,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.64 · Dec 10, 2026";
+var BUILD_VERSION = "browser v1.65 · Dec 11, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
