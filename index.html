@@ -1466,7 +1466,7 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.73 · Dec 11, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.74 · Dec 11, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1536,7 +1536,7 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.73</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.74</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1602,7 +1602,7 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last 4 weeks of completed orders (fee + tip), rolling — each new week goes on top and the oldest drops off. The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.73 · Dec 11, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.74 · Dec 11, 2026</p>
           </div>
         </div>
         <!-- v1.69 (nick, Dec 11 2026): alcohol delivery certificate — driver-only quick access -->
@@ -1742,7 +1742,7 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.73 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.74 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -25571,7 +25571,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.73 · Dec 11, 2026";
+var BUILD_VERSION = "browser v1.74 · Dec 11, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -32065,7 +32065,7 @@ function _idScanFrame(src){
    bright white at capture instead (Retina-Flash style, nick's idea)
    — brief, pointer-events:none so Cancel stays tappable,
    failsafe-cleared even if capture throws. */
-var _idFace = { active: false, stage: "", docRes: null, idCanvas: null, idDesc: null, live: false, blinkSeen: false, modelsPromise: null, modelsOk: false, eyeClosed: false, eyeClosedAt: 0, stageAt: 0, lastTickAt: 0, tickBusy: false, compareBusy: false, pagePhoto: null };
+var _idFace = { active: false, stage: "", docRes: null, idCanvas: null, idDesc: null, live: false, blinkSeen: false, modelsPromise: null, modelsOk: false, eyeClosed: false, eyeClosedAt: 0, stageAt: 0, lastTickAt: 0, tickBusy: false, compareBusy: false, pagePhoto: null, gen: 0 };
 var _idFaceThreshold = 0.6;
 var _idFaceModelsUrl = "https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights";
 window.__idFace = _idFace; /* harness read-only state hook (same pattern as __idCheckLog) */
@@ -32129,13 +32129,14 @@ function _idFaceTick(cap){
   _idFace.lastTickAt = now;
   if(!_idFace.modelsOk || !(window.faceapi && window.faceapi.detectSingleFace)) return;
   _idFace.tickBusy = true;
+  var gen = _idFace.gen; /* v1.74: stale-detection guard */
   var small = document.createElement("canvas");
   var sc = 320 / cap.width; small.width = 320; small.height = Math.round(cap.height * sc);
   small.getContext("2d").drawImage(cap, 0, 0, small.width, small.height);
   window.faceapi.detectSingleFace(small, new window.faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 })).withFaceLandmarks()
     .then(function(det){
       _idFace.tickBusy = false;
-      if(!det || !_idFace.active || _idFace.stage !== "selfie") return;
+      if(!det || !_idFace.active || _idFace.stage !== "selfie" || _idFace.gen !== gen) return;
       var lm = det.landmarks;
       var ear = (_idFaceEar(lm.getLeftEye()) + _idFaceEar(lm.getRightEye())) / 2;
       if(ear < 0.20){ _idFace.eyeClosed = true; _idFace.eyeClosedAt = now; /* refresh on every closed sample: the tick samples ~every 640 ms, so the window must measure from the LAST closed sample, not the first - otherwise a real blink is missed by ~80 ms */ }
@@ -32183,12 +32184,14 @@ function _idFaceFinish(res){
   _idShowResult(res);
 }
 function _idExitFace(){
+  _idFace.gen = (_idFace.gen || 0) + 1; /* v1.74: invalidate any in-flight face chain */
   _idFace.active = false; _idFace.stage = ""; _idFace.docRes = null; _idFace.idCanvas = null; _idFace.idDesc = null; _idFace.pagePhoto = null; _idFace.compareBusy = false; _idFace.tickBusy = false;
   var card = $("idScanCard"); if(card) card.classList.remove("face", "idfront", "selfie");
   _idFaceBanner(""); _idFaceShutter(false, false);
   var f = $("idFaceFlash"); if(f) f.classList.remove("on");
 }
 function _idEnterFace(res){
+  _idFace.gen = (_idFace.gen || 0) + 1; var gen = _idFace.gen; /* v1.74: every async chain below checks gen — a restart (Scan again / Cancel) invalidates stale chains, so an old compare can never overwrite a new scan's result */
   _idFace.docRes = res; _idFace.active = true; _idFace.live = false; _idFace.blinkSeen = false; _idFace.idCanvas = null; _idFace.idDesc = null;
   var card = $("idScanCard"); if(card) card.classList.add("face");
   _idFaceBanner("Please stand in a well-lit area before scanning your face. Loading face check...");
@@ -32201,14 +32204,14 @@ function _idEnterFace(res){
     pc.getContext("2d").drawImage(_idScan.lastCap, 0, 0);
     _idFace.pagePhoto = pc;
     _idFaceLoadModels().then(function(ok){
-      if(!_idFace.active) return;
+      if(!_idFace.active || _idFace.gen !== gen) return;
       if(!ok){ _idFaceFinish({ pass: false, requiredAge: res.requiredAge, reason: "faceload", docType: res.docType || _idScan.docType, face: true, sub: "Face check could not load — check your connection, then tap Scan again." }); return; }
       _idFaceDesc(pc).then(function(desc){
-        if(!_idFace.active) return;
+        if(!_idFace.active || _idFace.gen !== gen) return;
         if(desc){
           _idFace.idCanvas = pc; _idFace.idDesc = desc;
           _idFaceSwitchCamera("user").then(function(ok2){
-            if(!_idFace.active) return;
+            if(!_idFace.active || _idFace.gen !== gen) return;
             if(!ok2){ _idFaceFinish({ pass: false, requiredAge: res.requiredAge, reason: "noface", docType: res.docType || _idScan.docType, face: true, sub: "The front camera could not start — tap Scan again." }); return; }
             _idFaceSetStage("selfie");
           });
@@ -32232,8 +32235,9 @@ function _idFaceShutterTap(){
     _idFace.idCanvas = snap;
     _idFaceShutter(true, false);
     _idFaceBanner("Please stand in a well-lit area before scanning your face. Switching to the front camera...");
+    var gen = _idFace.gen; /* v1.74: stale-switch guard */
     _idFaceSwitchCamera("user").then(function(ok){
-      if(!_idFace.active) return;
+      if(!_idFace.active || _idFace.gen !== gen) return;
       if(!ok){ _idFaceFinish({ pass: false, requiredAge: _idFace.docRes.requiredAge, reason: "noface", docType: _idFace.docRes.docType || _idScan.docType, face: true, sub: "The front camera could not start — tap Scan again." }); return; }
       _idFaceSetStage("selfie");
     });
@@ -32244,22 +32248,25 @@ function _idFaceShutterTap(){
   _idFaceShutter(true, false);
   _idFaceFlash(); /* screen flash lights the face at capture */
   setTimeout(function(){
+    if(!_idFace.active) return; /* v1.74: cancelled during the flash delay — never snap or compare for a dead session */
     var selfie = _idFaceSnapVideo();
+    var fl = $("idFaceFlash"); if(fl) fl.classList.remove("on"); /* v1.74: flash off right after the snap, before the (main-thread-blocking) comparison — otherwise the white lingers while the compare runs */
     if(!selfie){ _idFace.compareBusy = false; _idFaceFinish({ pass: false, requiredAge: _idFace.docRes.requiredAge, reason: "noface", docType: _idFace.docRes.docType || _idScan.docType, face: true, sub: "Could not capture the selfie — hold steady in good light and tap Scan again." }); return; }
     _idFaceCompare(selfie);
   }, 120);
 }
 function _idFaceCompare(selfieCanvas){
   var res = _idFace.docRes;
+  var gen = _idFace.gen; /* v1.74: stale-chain guard (see _idEnterFace) */
   _idFaceLoadModels().then(function(ok){
-    if(!_idFace.active) return;
+    if(!_idFace.active || _idFace.gen !== gen) return;
     if(!ok){ _idFace.compareBusy = false; _idFaceFinish({ pass: false, requiredAge: res.requiredAge, reason: "faceload", docType: res.docType || _idScan.docType, face: true, sub: "Face check could not load — check your connection, then tap Scan again." }); return; }
     var idDescP = _idFace.idDesc ? Promise.resolve(_idFace.idDesc) : _idFaceDesc(_idFace.idCanvas);
     idDescP.then(function(idDesc){
-      if(!_idFace.active) return;
+      if(!_idFace.active || _idFace.gen !== gen) return;
       if(!idDesc){ _idFace.compareBusy = false; _idFaceFinish({ pass: false, requiredAge: res.requiredAge, reason: "noface", docType: res.docType || _idScan.docType, face: true, sub: "Could not read a face from the ID photo — hold the ID steady in good light and try again." }); return; }
       _idFaceDesc(selfieCanvas).then(function(selfDesc){
-        if(!_idFace.active) return;
+        if(!_idFace.active || _idFace.gen !== gen) return;
         _idFace.compareBusy = false;
         if(!selfDesc){ _idFaceFinish({ pass: false, requiredAge: res.requiredAge, reason: "noface", docType: res.docType || _idScan.docType, face: true, sub: "Could not read a face from the selfie — hold your face steady in good light and try again." }); return; }
         var dist = window.faceapi.euclideanDistance(idDesc, selfDesc);
