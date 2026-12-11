@@ -1131,6 +1131,10 @@ button{touch-action:manipulation}
    iPhone Safari won't let a web page use the system orientation lock, so
    when the phone is held landscape the whole portal is counter-rotated
    back to portrait (JS toggles body.lock-portrait + lock-cw / lock-ccw).
+   v1.72 (nick, Dec 11 2026 — screen recording): the OS can also flip to
+   upside-down portrait (angle 180°), which the landscape-only test
+   missed — lock-180 counter-rotates that case 180° back, with full
+   portrait viewport geometry (no vh/vw swap, unlike the ±90° frame).
    The lock frame is the portrait shape (100vh wide × 100vw tall) centred
    on the viewport, rotated ±90° so it exactly fills the landscape screen.
    !important beats the modals' inline inset:0. vh-based sizes inside the
@@ -1159,6 +1163,31 @@ body.lock-portrait #settingsDrawer{ width:min(78vh,340px); }
    point at the portal's top. */
 body.lock-portrait.lock-cw #toTop{ left:16px; right:auto; bottom:16px; transform:rotate(90deg); }
 body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform:rotate(-90deg); }
+/* ---- v1.72 upside-down portrait (nick, Dec 11 2026 — screen recording):
+   the OS can also flip the phone to upside-down portrait (angle 180°),
+   which is still portrait-shaped, so the landscape-only test above left
+   the whole portal upside down — weather pill, hamburger, pickup cards,
+   everything. lock-180 counter-rotates the same frame 180° back. The
+   viewport stays portrait, so NO vh/vw swap: the frame keeps full
+   viewport geometry (unlike the ±90° landscape frame) and the size rules
+   below re-assert the unlocked portrait values. #certViewer and the chat
+   photo viewer (.cpv) are full-viewport overlays outside #portal, so
+   they ride the same 180° turn. */
+body.lock-portrait.lock-180 #portal, body.lock-portrait.lock-180 #loginScreen,
+body.lock-portrait.lock-180 #scannerModal, body.lock-portrait.lock-180 #photoModal,
+body.lock-portrait.lock-180 #shopperPhotoModal, body.lock-portrait.lock-180 #certViewer,
+body.lock-portrait.lock-180 .cpv{
+  width:100vw !important; height:100vh !important; height:100dvh !important;
+  left:0 !important; top:0 !important; transform:rotate(180deg);
+}
+body.lock-portrait.lock-180 #navBox{ height:min(62vh,540px); }
+body.lock-portrait.lock-180 #navSection.navFullscreen #navBox{ height:100vh; height:100dvh; }
+body.lock-portrait.lock-180 #navSheet{ max-height:78vh; }
+body.lock-portrait.lock-180 #settingsDrawer{ width:min(78vw,340px); }
+/* #toTop lives outside the portal: after a 180° turn the portal's
+   bottom-right corner sits at the viewport's top-left, and the arrow
+   turns to point at the portal's top. */
+body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto; transform:rotate(180deg); }
 /* ---- v1.59 driver layout (nick, Dec 10 2026 — preview layout to live
    driver portal): sticky Carolina Dasher header + driver tabs, pickup
    cards. Carolina Dasher palette (dark values from the preview):
@@ -1412,7 +1441,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.71 · Dec 11, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.72 · Dec 11, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1482,7 +1511,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.71</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.72</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1548,7 +1577,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last 4 weeks of completed orders (fee + tip), rolling — each new week goes on top and the oldest drops off. The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.71 · Dec 11, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.72 · Dec 11, 2026</p>
           </div>
         </div>
         <!-- v1.69 (nick, Dec 11 2026): alcohol delivery certificate — driver-only quick access -->
@@ -1688,7 +1717,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.71 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.72 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -25517,33 +25546,48 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.71 · Dec 11, 2026";
+var BUILD_VERSION = "browser v1.72 · Dec 11, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
    The system lock (screen.orientation.lock) works on Android; iPhone
    Safari ignores it, so the real lock is the CSS/JS counter-rotation:
    when the phone is held landscape, the whole portal is rotated back to
-   portrait (body.lock-portrait + lock-cw / lock-ccw). _lockDir is the
-   single source of truth for every touch-math helper below (boxPoint,
-   contentDY, edge swipe). */
-var _lockDir = 0; // 0 = portrait (no lock), +90 / -90 = counter-rotation in effect
-function lockDirFor(){
+   portrait (body.lock-portrait + lock-cw / lock-ccw). v1.72 (nick,
+   Dec 11 2026 — screen recording): the OS can also flip to upside-down
+   portrait (angle 180°), which is still portrait-shaped, so the old
+   landscape-only test left the whole portal upside down; body
+   .lock-portrait + lock-180 now counter-rotates that case 180° back.
+   _lockDir is the single source of truth for every touch-math helper
+   below (boxPoint, contentDY, edge swipe). */
+var _lockDir = 0; // 0 = portrait (no lock), +90 / -90 = landscape counter-rotation, 180 = upside-down portrait counter-rotation
+function lockAngle(){
   var a = null;
   try{ if(window.screen && window.screen.orientation && typeof window.screen.orientation.angle === "number") a = window.screen.orientation.angle; }catch(e){}
   if(a == null && typeof window.orientation === "number") a = window.orientation;
+  return a;
+}
+function lockDirFor(){
+  var a = lockAngle();
   if(a === 90) return 90;
   if(a === 270 || a === -90) return -90;
-  return 90; // angle unknown (or 0) but landscape — default clockwise
+  if(a === 180 || a === -180) return 180;
+  if(a === 0) return 0;
+  return 90; // angle unknown but landscape — default clockwise
 }
 function applyPortraitLock(dir){
   var landscape = window.innerWidth > window.innerHeight;
-  var d = landscape ? (typeof dir === "number" ? dir : lockDirFor()) : 0;
+  var d;
+  if(typeof dir === "number") d = dir;
+  else if(landscape) d = lockDirFor();
+  else if(lockAngle() === 180 || lockAngle() === -180) d = 180; // v1.72: upside-down portrait — still portrait-shaped, so the old landscape-only test left the whole portal upside down
+  else d = 0;
   if(d === _lockDir) return;
   _lockDir = d;
   document.body.classList.toggle("lock-portrait", d !== 0);
   document.body.classList.toggle("lock-cw", d === 90);
   document.body.classList.toggle("lock-ccw", d === -90);
+  document.body.classList.toggle("lock-180", d === 180);
   if(typeof scheduleRender === "function") scheduleRender();
 }
 /* Content-frame vertical drag distance: under the lock a viewport drag is
@@ -25553,6 +25597,7 @@ function applyPortraitLock(dir){
 function contentDY(x0, y0, x1, y1){
   if(_lockDir === 90) return x0 - x1;
   if(_lockDir === -90) return x1 - x0;
+  if(_lockDir === 180) return y0 - y1; // v1.72: upside-down — content-down is viewport-up
   return y1 - y0;
 }
 try{ if(window.screen && window.screen.orientation && window.screen.orientation.lock) window.screen.orientation.lock("portrait").catch(function(){}); }catch(e){}
@@ -31253,18 +31298,19 @@ function shareLocation(){
   var _lpTimer = null, _lpStart = null; // v1.43 long-press -> stop sign/light picker
   function _lpCancel(){ if(_lpTimer){ clearTimeout(_lpTimer); _lpTimer = null; } _lpStart = null; }
   /* Portrait lock (nick, Dec 6 2026): map viewport touch coords back into
-     the box's own frame before ANY map math runs. The rotation is always
-     ±90° about the box's transformed center, so the inverse is a fixed
-     turn; layout sizes (clientWidth/Height) are unaffected by transforms.
-     Every handler below stores and compares LOCAL coords only — pinch
-     distance/angle differences are rotation-invariant, so pinch zoom and
-     twist still work unchanged. */
+     the box's own frame before ANY map math runs. The rotation is ±90°
+     about the box's transformed center (or a 180° point-reflection, v1.72),
+     so the inverse is a fixed turn; layout sizes (clientWidth/Height) are
+     unaffected by transforms. Every handler below stores and compares
+     LOCAL coords only — pinch distance/angle differences are
+     rotation-invariant, so pinch zoom and twist still work unchanged. */
   function boxPoint(cx, cy){
     var r = box.getBoundingClientRect();
     if(!_lockDir) return { x: cx - r.left, y: cy - r.top };
     var cx0 = r.left + r.width / 2, cy0 = r.top + r.height / 2;
     var W = box.clientWidth, H = box.clientHeight;
     if(_lockDir === 90) return { x: W / 2 + (cy - cy0), y: H / 2 - (cx - cx0) };
+    if(_lockDir === 180) return { x: W - (cx - r.left), y: H - (cy - r.top) }; // v1.72: 180° turn — point-reflect about the box centre
     return { x: W / 2 - (cy - cy0), y: H / 2 + (cx - cx0) };
   }
   function onDown(e){ if(e.target && e.target.closest && e.target.closest("button")) return; /* buttons inside the map (overview, voice, report, ETA pill, route options) must keep their clicks — pointer capture would retarget the click to the map box instead */ try{ box.setPointerCapture(e.pointerId); }catch(_){} var p0 = boxPoint(e.clientX, e.clientY); pointers[e.pointerId] = { x: p0.x, y: p0.y }; if(Object.keys(pointers).length === 1){ lastX = p0.x; lastY = p0.y; tapStart = { x: p0.x, y: p0.y, t: Date.now(), pid: e.pointerId }; /* Moving state: a press near the pin starts a pin drag, not a pan. Any leg (nick, Dec 6 2026). */ if(nav.pinState === "moving" && nav.dest){ var pp = pinScreenPos(); if(pp && Math.hypot(p0.x - pp.x, p0.y - pp.y) < 45){ pinDragging = true; } }
@@ -34847,7 +34893,7 @@ function _edgeSwipeStart(e){
      (clockwise) or BOTTOM edge (counter-clockwise). The bottom-edge case
      can fight the iPhone home-indicator swipe — accepted, the gesture
      still works when started clearly above the indicator. */
-  var onEdge = _lockDir === 90 ? (t.clientY <= 24) : _lockDir === -90 ? (t.clientY >= window.innerHeight - 24) : (t.clientX <= 24);
+  var onEdge = _lockDir === 90 ? (t.clientY <= 24) : _lockDir === -90 ? (t.clientY >= window.innerHeight - 24) : _lockDir === 180 ? (t.clientX >= window.innerWidth - 24) : (t.clientX <= 24); // v1.72: upside-down — the portal's left edge is the viewport's RIGHT edge
   _edgeSwipe = onEdge ? { x0: t.clientX, y0: t.clientY, fired: false } : null;
 }
 function _edgeSwipeMove(e){
@@ -34859,6 +34905,7 @@ function _edgeSwipeMove(e){
   var dx, dy;
   if(_lockDir === 90){ dx = t.clientY - _edgeSwipe.y0; dy = t.clientX - _edgeSwipe.x0; }
   else if(_lockDir === -90){ dx = _edgeSwipe.y0 - t.clientY; dy = t.clientX - _edgeSwipe.x0; }
+  else if(_lockDir === 180){ dx = _edgeSwipe.x0 - t.clientX; dy = _edgeSwipe.y0 - t.clientY; } // v1.72: upside-down — portal right is viewport left, portal down is viewport up
   else { dx = t.clientX - _edgeSwipe.x0; dy = t.clientY - _edgeSwipe.y0; }
   if(dx < 48 && Math.abs(dy) > 60){ _edgeSwipe = null; return; } // a vertical scroll, not a swipe back
   if(dx < -10){ _edgeSwipe = null; return; } // swiping left — not a back gesture
@@ -39688,7 +39735,8 @@ function tapDiagMaybeShow(d){
       var r = b[id];
       if(r && !r.hidden) lines.push(id + " " + r.left + "," + r.top + "-" + r.right + "," + r.bottom);
     });
-    if(d.lockDir !== 0 && d.lockDir != null) lines.push("_lockDir " + d.lockDir + "  <-- LOCKED WHILE PORTRAIT");
+    if(d.lockDir === 180) lines.push("_lockDir 180 (upside-down portrait lock)"); // v1.72: 180 is a legit lock while portrait — only ±90 is a landscape lock showing up in portrait
+    else if(d.lockDir !== 0 && d.lockDir != null) lines.push("_lockDir " + d.lockDir + "  <-- LOCKED WHILE PORTRAIT");
     if(d.lastTap){
       var t = d.lastTap;
       lines.push("last tap (" + t.x + "," + t.y + ") armed " + (t.armed || "-") + " fired " + (t.fired || "-") + " top " + (t.topEl || "-") + " off " + t.offX + "," + t.offY + (t.miss ? "  <-- MISS" : ""));
