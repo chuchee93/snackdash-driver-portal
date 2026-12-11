@@ -813,6 +813,44 @@ footer{margin-top:28px;color:#999;font-size:12px;text-align:center}
 #earningsPill.online #earningsPillAmt{color:#4ade80}
 #earningsPill.online #earningsPillSub{color:#fff}
 #navSection.navFullscreen #earningsPill{top:calc(var(--nav-safe-t) + var(--nav-gap))}
+/* v1.66 (nick, Dec 11 2026): weather alert pill — the earnings pill IS the
+   weather pill. No new button anywhere: the same pill swaps its text.
+   .wx = current conditions (emoji + temp) when no severe alert is active;
+   .wx-alert = severe alert active — red, pulsing, headline in the pill.
+   The pill keeps its exact spot at the top of the map; the full alert text
+   lives in #weatherAlertCard, an expansion panel anchored BELOW the pill
+   (idle) or BELOW the turn-by-turn banner (navigating — see the nav rules
+   below and wxRender(), which also anchors it by live rect so it can never
+   drift over the banner). The card is centred in the free centre column:
+   idle top clears the 64px compass dial (top-card + 72px); navigating it is
+   210px wide so it clears the jumped hamburger/compass column on the left
+   and the speed/chat column on the right, and its top rides
+   --nav-jump-card / --nav-jump-fs, i.e. the banner bottom + 12px. */
+#earningsPill.wx{border-color:#3b82f6}
+#earningsPill.wx-alert{background:#7f1d1d;border-color:#DE0202;animation:wxAlertPulse 1.6s ease-in-out infinite;max-width:min(300px,calc(100vw - 130px))}
+#earningsPill.wx-alert #earningsPillAmt{color:#fff;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+@keyframes wxAlertPulse{0%,100%{box-shadow:0 0 0 0 rgba(222,2,2,.55)}50%{box-shadow:0 0 0 7px rgba(222,2,2,0)}}
+#weatherAlertCard{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--nav-top-card) + 72px);z-index:var(--z-nav-buttons);width:min(340px,calc(100% - 20px));background:rgba(20,20,20,.96);color:#fff;border:1px solid #DE0202;border-radius:14px;padding:10px 12px;max-height:320px;overflow-y:auto;box-shadow:0 4px 16px rgba(0,0,0,.55);text-align:left}
+#navSection.navFullscreen #weatherAlertCard{top:calc(var(--nav-safe-t) + var(--nav-gap) + 72px)}
+#weatherAlertCard .wxCardHead{display:none;width:100%;background:transparent;border:0;color:#fff;padding:2px 0;min-height:0;text-align:left;cursor:pointer}
+#weatherAlertCard .wxCardHead .wxCardEmoji{font-size:18px;margin-right:8px}
+#weatherAlertCard .wxCardHead .wxCardTitle{font-weight:800;font-size:15px}
+#weatherAlertCard .wxCardHead .wxCardSub{display:block;font-size:12px;color:#bbb;font-weight:600;margin-top:2px}
+#weatherAlertCard .wxCardBody{font-size:14px;line-height:1.45}
+#weatherAlertCard .wxCardText{white-space:pre-wrap}
+#weatherAlertCard .wxCardMeta{font-size:12px;color:#bbb;margin-top:8px}
+#weatherAlertCard .wxCardDismiss{margin-top:10px}
+/* Navigating (nick, Dec 11 2026 ~01:43 ET): the earnings pill is hidden and
+   the turn-by-turn banner owns the top, so the alert notification anchors
+   directly BELOW the banner — its top edge sits on the banner's bottom edge
+   (+12px via --nav-jump-*), never overlapping or covering it. The head row
+   shows here (the pill can't — it's hidden), the card narrows to the free
+   centre column (210px: clears the jumped hamburger/compass on the left
+   and speed/chat on the right), and wxRender() re-anchors it from the
+   banner's live rect on every layout pass. */
+#navBox.nav-navigating #weatherAlertCard{top:var(--nav-jump-card);width:210px;max-height:280px}
+#navSection.navFullscreen #navBox.nav-navigating #weatherAlertCard{top:var(--nav-jump-fs)}
+#navBox.nav-navigating #weatherAlertCard .wxCardHead{display:block}
 #goOnlineBtn{position:absolute;left:50%;bottom:calc(var(--nav-clear-b) + var(--nav-pill-b) + var(--nav-vv-b,0px));transform:translateX(-50%);z-index:var(--z-nav-buttons);background:#DE0202;color:#fff;border:2px solid #fff;border-radius:999px;padding:11px 30px;font-size:18px;line-height:22px;font-weight:800;min-width:190px;box-shadow:0 4px 14px rgba(0,0,0,.5)} /* v73 bottom-row alignment (nick, Dec 7 2026): 11px padding + 22px line-height = 48px tall, exactly the recenter / shield height, so all three share one center (790) and one baseline (814) on the idle row. Was 14px padding / 53px tall, sitting 8.5px high. v74: + var(--nav-vv-b,0px) gap lock — 0px normally, lifts the row only if the visual gap collapses. */
 /* "Looking for offers" pill (nick, Dec 6 2026) — live DOM, not his GIF.
    Bottom-center, the same slot the GO ONLINE button vacates once he is
@@ -1228,6 +1266,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
         <button id="hamburgerBtn" type="button" title="Settings" aria-label="Settings">&#x2630;</button>
         <button id="quickChatBtn" type="button" class="hidden" title="Chat with customer" aria-label="Chat with customer">&#x1F4AC;<span id="quickChatDot" class="qcDot hidden"></span></button>
         <button id="earningsPill" type="button" title="This week&#39;s earnings"><span id="earningsPillAmt">$0.00</span><span id="earningsPillSub">This week</span></button>
+        <div id="weatherAlertCard" class="hidden" aria-live="polite"><button id="weatherAlertHead" type="button" class="wxCardHead"><span class="wxCardEmoji" id="wxCardEmoji">\u26a0\ufe0f</span><span class="wxCardTitle" id="wxCardTitle"></span><span class="wxCardSub">Tap for full alert text</span></button><div id="wxCardBody" class="wxCardBody hidden"><div class="wxCardText" id="wxCardText"></div><div class="wxCardMeta" id="wxCardMeta"></div><button id="wxCardDismiss" type="button" class="wxCardDismiss secondary small">Dismiss alert</button></div></div>
         <button id="goOnlineBtn" type="button">GO ONLINE</button>
         <div id="lookingPill" class="hidden" aria-live="polite"><span class="lookingTxt">Looking for offers</span><span class="lookingDots"><span></span><span></span><span></span></span></div>
         <button id="recenterBtn" type="button" title="Recenter" data-mode="centered"><svg class="locSvg" viewBox="0 0 24 24" aria-hidden="true"><path class="locArrow" d="M12 2 L18 16.5 L12 13 L6 16.5 Z"/><line class="locStem" x1="12" y1="14.5" x2="12" y2="21.5"/></svg></button>
@@ -1335,7 +1374,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.65 · Dec 10, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.66 · Dec 10, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1400,7 +1439,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.65</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.66</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1464,7 +1503,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last 4 weeks of completed orders (fee + tip), rolling — each new week goes on top and the oldest drops off. The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.65 · Dec 10, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.66 · Dec 10, 2026</p>
           </div>
         </div>
       </div>
@@ -1566,7 +1605,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.65 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.66 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -24777,7 +24816,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.65 · Dec 11, 2026";
+var BUILD_VERSION = "browser v1.66 · Dec 11, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -28302,6 +28341,7 @@ function onGps(pos){
      moves toward a held jump; a confirmed jump snaps in the smoother
      (gap > 60 m). */
   if(!nav.dotSmooth) nav.dotSmooth = { lat: p.lat, lng: p.lng };
+  try{ if(typeof wxMaybePollOnMove === "function") wxMaybePollOnMove(); }catch(e){} /* v1.66: dot moved — re-query weather for the new spot if it has travelled (see wxMaybePollOnMove) */
   nav.dotFixAt = performance.now(); // the fix's arrival time — the smoother extrapolates it forward from here
   startDotSmoother();
   // first GPS fix after a no-GPS start: re-fetch the real route from here
@@ -36650,6 +36690,388 @@ function updateEarningsPill(){
   }
   pill.classList.toggle("online", online);
   show(pill, !nav.active); // the turn-by-turn banner takes the top while navigating
+  try{ if(typeof wxRenderPill === "function") wxRenderPill(); }catch(e){} /* v1.66: weather/alert overlay re-renders with the pill (and re-anchors the alert card under the banner while navigating) */
+}
+/* ================= Weather alert pill (v1.66, nick Dec 11 2026) =================
+   The earnings pill doubles as the weather pill — same pill, same spot at
+   the top of the map, no new button anywhere. Free APIs only, no key, no
+   subscription, nothing invented:
+   - Active alerts: National Weather Service, api.weather.gov/alerts/active
+     ?point=<lat>,<lon> for the driver's position (Walmart #2580 Clinton,
+     34.9883263,-78.3520072, Sampson County NC).
+   - Current conditions: Open-Meteo (api.open-meteo.com, free, no key),
+     current temperature_2m + weather_code, Fahrenheit.
+   LIVE POSITION (nick, Dec 11 2026 ~01:47 ET): the queries follow the
+   driver's LIVE GPS dot (nav.dotSmooth, the red dot — falling back to
+   nav.gps), NOT a fixed point. Delivering in another county gets that
+   spot's alerts and conditions: the NWS point query
+   (alerts/active?point=lat,lon) only ever returns alerts whose area
+   actually covers his exact spot, not the whole county — that is the
+   source of truth, and the alert text says so. The Walmart #2580 /
+   Sampson County point is only the fallback when GPS is unavailable.
+   The same 5-minute poll re-queries at the live position, and
+   wxMaybePollOnMove() (hooked into onGps) re-queries sooner when the dot
+   has travelled >3 km since the last poll, so crossing into a new town /
+   county picks its weather up without waiting for the next 5-minute tick.
+   NEAREST TOWN (nick, Dec 11 2026 ~01:48 ET): the live dot position is
+   reverse-geocoded (free OpenStreetMap Nominatim, same as the delivery-
+   distance check) and the nearest town/village name it returns is shown
+   in the pill and the alert — whatever town that is, no hardcoded list
+   of towns anywhere in this code. If reverse-geocoding fails, the county
+   name from the NWS alert itself is shown instead.
+   Poll: once on load + every 5 minutes while the portal is open. The
+   5-minute check is SILENT (nick, Dec 11 2026 ~01:45 ET): it only pops
+   out and chimes when an alert is NEW or has CHANGED — a new alert type,
+   an upgraded severity, or a different alert. A re-poll of the same
+   active alert stays silent: no pop-out, no chime, no repeat. Dedup is
+   by alert id + severity + headline (composite key), so the same alert
+   re-polled, or the same alert after nick collapsed/dismissed its detail,
+   never re-fires; a severity upgrade or a changed headline IS a new key
+   and does pop + chime. The weather emoji likewise just quietly updates
+   in the pill — no notification, no sound. Every fetch is timeout-guarded
+   (10s) and wrapped so a failure can never throw or touch the map:
+   offline / no signal keeps the last known state, and with no data at
+   all the pill is just the earnings pill.
+   States: (a) severe alert active -> pill EXPANDS (red, pulsing, alert
+   emoji + event, e.g. "\u{1F32A}\uFE0F Tornado Warning"), an alert-style
+   chime (sawtooth low-high-low — distinct from the order chirp, the turn
+   ding and the urgent triple-pulse) fires ONCE per new/changed alert, and
+   the pill stays expanded until dismissed or the alert ends; tapping the
+   pill opens the full alert text in #weatherAlertCard. (b) no severe
+   alert -> the pill shows current conditions (e.g. "\u2600\uFE0F Sunny
+   53\u00B0"); tapping toggles back to earnings ("$0.00 / Today \u00B7
+   2%"). (c) no data -> earnings only, tap opens earnings settings.
+   Navigation anchoring (nick, Dec 11 2026 ~01:43 ET): while navigating
+   the earnings pill is hidden and the turn-by-turn banner owns the top,
+   so the alert card anchors directly BELOW the banner — top edge on the
+   banner's bottom edge, never overlapping or covering it. wxRenderPill()
+   anchors from the banner's live rect on every render + every
+   applyNavLayout pass (wxInit wraps it), and the CSS --nav-jump-* rule
+   holds the same spot between passes. The card narrows to the free
+   centre column while navigating so it clears the jumped
+   hamburger/compass (left) and speed/chat (right) columns and the GO
+   ONLINE button (bottom). */
+var WX_HOME_LAT = 34.9883263, WX_HOME_LON = -78.3520072;
+var WX_POLL_MS = 5 * 60 * 1000;
+var _wxMode = "earnings"; /* earnings | weather | alert */
+var _wxAlert = null; /* {key,event,headline,description,expires,severity,emoji} — key = id|severity|headline */
+var _wxCurrent = null; /* {temp,emoji,label} */
+var _wxExpanded = false; /* full alert text open */
+var _wxSeen = {}; /* composite alert keys already chimed for (session + persisted) */
+var _wxDismissed = {}; /* composite alert keys dismissed by nick (persisted) */
+var _wxTimer = null;
+var _wxLastPos = null; /* {lat,lon} of the last weather poll */
+var _wxLastPollAt = 0;
+var _wxTown = null; /* nearest town to the live dot, from live reverse-geocoding — never a hardcoded list */
+window.__weatherChimeCount = 0;
+try{ _wxSeen = JSON.parse(localStorage.getItem("snackdash-weather-seen") || "{}") || {}; }catch(e){ _wxSeen = {}; }
+try{ _wxDismissed = JSON.parse(localStorage.getItem("snackdash-weather-dismissed") || "{}") || {}; }catch(e){ _wxDismissed = {}; }
+function _wxStore(key, obj){ try{ localStorage.setItem(key, JSON.stringify(obj)); }catch(e){} }
+function wxSevereEvent(ev, sev){
+  if(!ev) return false;
+  if(sev === "Severe" || sev === "Extreme") return true;
+  return /tornado|severe thunderstorm|flash flood|flood|high wind|wind advisory|wind|hail|winter storm|ice storm|blizzard|extreme wind|severe weather/i.test(ev);
+}
+function wxEmojiForEvent(ev){
+  ev = (ev || "").toLowerCase();
+  if(ev.indexOf("tornado") >= 0) return "\u{1F32A}\uFE0F";
+  if(ev.indexOf("thunderstorm") >= 0) return "\u26C8\uFE0F";
+  if(ev.indexOf("flood") >= 0) return "\u{1F30A}";
+  if(ev.indexOf("hail") >= 0) return "\u{1F9CA}";
+  if(ev.indexOf("snow") >= 0 || ev.indexOf("blizzard") >= 0 || ev.indexOf("ice") >= 0 || ev.indexOf("winter") >= 0) return "\u2744\uFE0F";
+  if(ev.indexOf("wind") >= 0) return "\u{1F32C}\uFE0F";
+  if(ev.indexOf("heat") >= 0) return "\u{1F525}";
+  return "\u26A0\uFE0F";
+}
+function wxAlertPriority(ev){
+  ev = (ev || "").toLowerCase();
+  if(ev.indexOf("tornado warning") >= 0) return 100;
+  if(ev.indexOf("tornado watch") >= 0) return 90;
+  if(ev.indexOf("severe thunderstorm warning") >= 0) return 80;
+  if(ev.indexOf("flash flood warning") >= 0) return 75;
+  if(ev.indexOf("flood warning") >= 0) return 70;
+  if(ev.indexOf("hail") >= 0) return 65;
+  if(ev.indexOf("severe thunderstorm watch") >= 0) return 60;
+  if(ev.indexOf("flash flood watch") >= 0) return 55;
+  if(ev.indexOf("flood watch") >= 0) return 50;
+  if(ev.indexOf("high wind") >= 0) return 40;
+  if(ev.indexOf("wind") >= 0) return 30;
+  return 10;
+}
+function wxPickAlert(features){
+  var best = null, bestScore = -1;
+  (features || []).forEach(function(f){
+    var pr = (f && f.properties) || {};
+    if(!wxSevereEvent(pr.event, pr.severity)) return;
+    /* Dedup key (nick, Dec 11 2026 ~01:45 ET): alert id + severity +
+       headline. Same id re-polled = same key = silent. An upgraded
+       severity or a changed headline = a different key = NEW/CHANGED,
+       so it pops + chimes. A dismissal is stored under the same key, so
+       dismissing then re-polling stays dismissed — unless the alert
+       changes, which is a new key and rightly re-alerts. */
+    var base = pr.id || (pr.event + "|" + (pr.headline || "") + "|" + (pr.onset || ""));
+    var key = base + "|" + (pr.severity || "") + "|" + (pr.headline || "");
+    if(_wxDismissed[key]) return;
+    var score = wxAlertPriority(pr.event) + (pr.severity === "Extreme" ? 5 : pr.severity === "Severe" ? 3 : 0);
+    if(score > bestScore){ bestScore = score; best = { key: key, event: pr.event || "Weather Alert", headline: pr.headline || pr.event || "Weather Alert", description: pr.description || pr.headline || "", expires: pr.expires || pr.ends || null, severity: pr.severity || "", area: pr.areaDesc || "", emoji: wxEmojiForEvent(pr.event) }; }
+  });
+  return best;
+}
+function wxCodeInfo(code, isDay){
+  code = +code || 0;
+  if(code === 0) return { emoji: isDay === 0 ? "\u{1F319}" : "\u2600\uFE0F", label: isDay === 0 ? "Clear night" : "Sunny" };
+  if(code === 1) return { emoji: "\u{1F324}\uFE0F", label: "Mostly sunny" };
+  if(code === 2) return { emoji: "\u26C5", label: "Partly cloudy" };
+  if(code === 3) return { emoji: "\u2601\uFE0F", label: "Cloudy" };
+  if(code === 45 || code === 48) return { emoji: "\u{1F32B}\uFE0F", label: "Foggy" };
+  if(code === 51 || code === 53 || code === 55) return { emoji: "\u{1F327}\uFE0F", label: "Drizzle" };
+  if(code === 56 || code === 57) return { emoji: "\u{1F327}\uFE0F", label: "Freezing drizzle" };
+  if(code === 61 || code === 63 || code === 65) return { emoji: "\u{1F327}\uFE0F", label: "Rain" };
+  if(code === 66 || code === 67) return { emoji: "\u{1F327}\uFE0F", label: "Freezing rain" };
+  if(code === 71 || code === 73 || code === 75 || code === 77) return { emoji: "\u2744\uFE0F", label: "Snow" };
+  if(code === 80 || code === 81 || code === 82) return { emoji: "\u{1F327}\uFE0F", label: "Rain showers" };
+  if(code === 85 || code === 86) return { emoji: "\u2744\uFE0F", label: "Snow showers" };
+  if(code === 95) return { emoji: "\u26C8\uFE0F", label: "Thunderstorm" };
+  if(code === 96 || code === 99) return { emoji: "\u26C8\uFE0F", label: "Thunderstorm + hail" };
+  return { emoji: "\u2601\uFE0F", label: "Cloudy" };
+}
+function playWeatherAlertChime(){
+  /* Alert-style chime: sawtooth low-high-low (587/880/587 Hz). Distinct
+     from the order chirp (triangle ascending 1318/1568/1975), the turn
+     ding (sine 880/1174) and the urgent triple-pulse (square 660 x3).
+     Respects the portal's existing sound enablement: settings.voice off
+     or voiceMode "muted" = silent, exactly like every other chime. */
+  try{
+    if(!settings.voice || voiceMode() === "muted") return;
+    var g = voiceLevelGain();
+    window.__weatherChimeCount = (window.__weatherChimeCount || 0) + 1;
+    beep(587, .22, "sawtooth", g, 0); beep(880, .22, "sawtooth", g, .25); beep(587, .22, "sawtooth", g, .5);
+  }catch(e){}
+}
+function wxTownFromGeo(geoJson, alertObj){
+  /* Nearest town, generic (nick, Dec 11 2026 ~01:48 ET): whatever town
+     the live reverse-geocode returns — town, village, city, municipality
+     or hamlet. NO hardcoded town list. Fallbacks, in order: the county
+     from the reverse-geocode, then the county from the NWS alert's own
+     areaDesc. Returns null when nothing is known (label then omits it). */
+  try{
+    if(geoJson && geoJson.address){
+      var a = geoJson.address;
+      var name = a.town || a.village || a.city || a.municipality || a.hamlet || null;
+      if(name) return String(name);
+      if(a.county) return String(a.county).replace(/ County$/i, "");
+    }
+  }catch(e){}
+  try{
+    if(alertObj && alertObj.area){
+      var first = String(alertObj.area).split(";")[0].trim();
+      if(first) return first.replace(/ County$/i, "");
+    }
+  }catch(e){}
+  return null;
+}
+function wxApplyPoll(alertsJson, currentJson, geoJson){
+  /* Pure state update from already-fetched payloads (also the harness
+     seam: window.__wxApply(alerts, current)). Never throws; a bad or
+     empty payload keeps the last known state. SILENT on no-change: a
+     re-poll of the same active alert (same id+severity+headline key)
+     updates the stored record but touches nothing visible and chimes
+     nothing — no pop-out, no repeat. Only a NEW key pops + chimes. */
+  try{
+    if(alertsJson && alertsJson.features){
+      var picked = wxPickAlert(alertsJson.features);
+      /* Town for this poll: live reverse-geocode first, NWS areaDesc
+         county when the geocode fails or names nothing. */
+      var _town = wxTownFromGeo(geoJson, picked);
+      if(_town) _wxTown = _town;
+      else if(geoJson) { /* geocode answered but named nothing and the alert names nothing either — keep the last known town */ }
+      if(picked){
+        if(!_wxAlert || _wxAlert.key !== picked.key){
+          /* NEW or CHANGED alert (new type, upgraded severity, different
+             headline): pop out + chime once for this key. */
+          _wxAlert = picked; _wxExpanded = false; _wxMode = "alert";
+          if(!_wxSeen[picked.key]){ _wxSeen[picked.key] = 1; _wxStore("snackdash-weather-seen", _wxSeen); playWeatherAlertChime(); }
+        } else {
+          /* Same alert, same key: silent — refresh the record only, keep
+             whatever the driver did with it (detail open/collapsed). */
+          _wxAlert = picked;
+        }
+      } else if(_wxAlert){
+        _wxAlert = null; _wxExpanded = false; _wxMode = _wxCurrent ? "weather" : "earnings";
+      }
+    }
+    if(currentJson && currentJson.current){
+      var c = currentJson.current, info = wxCodeInfo(c.weather_code, c.is_day);
+      if(c.temperature_2m !== undefined && c.temperature_2m !== null){
+        /* Quiet update only: the emoji/temp just change in the pill —
+           never a notification, never a sound. */
+        _wxCurrent = { temp: Math.round(c.temperature_2m), emoji: info.emoji, label: info.label };
+        if(!_wxAlert && _wxMode === "earnings") _wxMode = "weather";
+      }
+    }
+    if(_wxAlert && _wxAlert.expires && Date.now() > new Date(_wxAlert.expires).getTime()){
+      _wxAlert = null; _wxExpanded = false; _wxMode = _wxCurrent ? "weather" : "earnings";
+    }
+  }catch(e){}
+  try{ wxRenderPill(); }catch(e){}
+}
+window.__wxApply = wxApplyPoll;
+function wxFetchWithTimeout(url, ms, accept){
+  try{
+    var ctrl = ("AbortController" in window) ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, ms || 10000) : null;
+    var p = fetch(url, ctrl ? { signal: ctrl.signal, headers: { "Accept": accept || "application/geo+json" } } : {});
+    return p.then(function(r){ if(timer) clearTimeout(timer); if(!r || !r.ok) throw new Error("http " + (r && r.status)); return r.json(); });
+  }catch(e){ return Promise.reject(e); }
+}
+function wxPosition(){
+  /* The live dot, first: nav.gps is the true fix — it updates
+     synchronously in onGps, so a move-triggered re-poll reads the new
+     spot immediately. nav.dotSmooth is the DISPLAYED red dot easing onto
+     the same fix (it snaps to a confirmed jump on the next animation
+     frame); it is the fallback when no true fix is held yet. Fallback
+     only when GPS is unavailable: the Walmart #2580 / Sampson County
+     point. */
+  try{
+    var d = (typeof nav !== "undefined" && nav) ? (nav.gps || nav.dotSmooth) : null;
+    if(d && isFinite(+d.lat) && isFinite(+d.lng) && +d.lat >= -90 && +d.lat <= 90 && +d.lng >= -180 && +d.lng <= 180){
+      return { lat: +d.lat, lon: +d.lng, source: "live" };
+    }
+  }catch(e){}
+  return { lat: WX_HOME_LAT, lon: WX_HOME_LON, source: "home" };
+}
+window.__wxPosition = wxPosition;
+function wxMaybePollOnMove(){
+  /* Called from onGps on every accepted fix: if the dot has travelled
+     >3 km since the last weather poll (and at least 60 s have passed, so
+     a drive never spams the free APIs), re-query now for the new spot
+     instead of waiting for the next 5-minute tick. Silent unless the new
+     spot brings a NEW/CHANGED alert — same dedup as the timed poll. */
+  try{
+    if(!_wxLastPos || !_wxLastPollAt) return;
+    if(Date.now() - _wxLastPollAt < 60000) return;
+    var pos = wxPosition();
+    if(!pos || pos.source !== "live") return;
+    var moved = 0;
+    try{ moved = distM({ lat: _wxLastPos.lat, lng: _wxLastPos.lon }, { lat: pos.lat, lng: pos.lon }); }catch(e){ return; }
+    if(moved > 3000) wxPoll();
+  }catch(e){}
+}
+function wxPoll(){
+  /* One poll at the LIVE dot position: NWS alerts for the exact spot +
+     Open-Meteo current conditions for the same spot + a Nominatim
+     reverse-geocode for the nearest town name. Failures are swallowed
+     individually — offline / no signal keeps the last known state and
+     never crashes the map; with no data at all the pill stays the
+     earnings pill. */
+  var pos = wxPosition();
+  _wxLastPos = { lat: pos.lat, lon: pos.lon };
+  _wxLastPollAt = Date.now();
+  var alertsP = wxFetchWithTimeout("https://api.weather.gov/alerts/active?point=" + pos.lat + "," + pos.lon, 10000).catch(function(){ return null; });
+  var currentP = wxFetchWithTimeout("https://api.open-meteo.com/v1/forecast?latitude=" + pos.lat + "&longitude=" + pos.lon + "&current=temperature_2m,weather_code,is_day&temperature_unit=fahrenheit", 10000, "application/json").catch(function(){ return null; });
+  var geoP = wxFetchWithTimeout("https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=" + pos.lat + "&lon=" + pos.lon + "&zoom=10&addressdetails=1", 10000, "application/json").catch(function(){ return null; });
+  return Promise.all([alertsP, currentP, geoP]).then(function(res){ wxApplyPoll(res[0], res[1], res[2]); return res; }).catch(function(){});
+}
+window.__wxPoll = wxPoll;
+window.__wxState = function(){ var _pos = null; try{ _pos = wxPosition(); }catch(e){} return { mode: _wxMode, alert: _wxAlert ? { key: _wxAlert.key, event: _wxAlert.event, headline: _wxAlert.headline } : null, current: _wxCurrent, expanded: _wxExpanded, chimes: window.__weatherChimeCount || 0, town: _wxTown, pos: _pos, lastPos: _wxLastPos }; };
+function wxRenderPill(){
+  try{
+    var pill = $("earningsPill"); if(!pill) return;
+    var amt = $("earningsPillAmt"), sub = $("earningsPillSub");
+    if(_wxAlert && _wxAlert.expires && Date.now() > new Date(_wxAlert.expires).getTime()){
+      _wxAlert = null; _wxExpanded = false; _wxMode = _wxCurrent ? "weather" : "earnings";
+    }
+    pill.classList.remove("wx", "wx-alert");
+    if(_wxAlert){
+      _wxMode = "alert";
+      pill.classList.add("wx-alert");
+      if(amt) amt.textContent = _wxAlert.emoji + " " + _wxAlert.event;
+      if(sub) sub.textContent = (_wxTown ? _wxTown + " \u00B7 " : "") + "Tap for details";
+      pill.setAttribute("title", _wxAlert.headline);
+    } else if(_wxMode === "weather" && _wxCurrent){
+      pill.classList.add("wx");
+      if(amt) amt.textContent = _wxCurrent.emoji + " " + _wxCurrent.temp + "\u00B0";
+      if(sub) sub.textContent = _wxCurrent.label + (_wxTown ? " \u00B7 " + _wxTown : " \u00B7 Tap for earnings");
+      pill.setAttribute("title", "Current weather — tap for earnings");
+    } else {
+      pill.setAttribute("title", "This week\'s earnings");
+    }
+    /* --- alert card: the expansion panel --- */
+    var card = $("weatherAlertCard"); if(!card) return;
+    var navigating = !!(typeof nav !== "undefined" && nav && (nav.active || nav.homeActive));
+    var body = $("wxCardBody");
+    if(_wxAlert){
+      var txt = $("wxCardText"); if(txt) txt.textContent = _wxAlert.description || _wxAlert.headline;
+      var meta = $("wxCardMeta"); if(meta) meta.textContent = (_wxTown ? _wxTown + " \u00B7 " : "") + _wxAlert.headline + (_wxAlert.expires ? " \u00B7 Until " + new Date(_wxAlert.expires).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "") + " \u00B7 For your exact location — NWS lists only alerts covering this spot, not the whole county.";
+      var te = $("wxCardEmoji"); if(te) te.textContent = _wxAlert.emoji;
+      var tt = $("wxCardTitle"); if(tt) tt.textContent = _wxAlert.event;
+      /* Navigating: the pill is hidden, so the card itself IS the alert
+         notification — headline always visible, anchored directly below
+         the turn-by-turn banner. Idle: the pill IS the headline, so the
+         card only shows once tapped (full text). */
+      show(card, navigating || _wxExpanded);
+      if(body) show(body, _wxExpanded);
+      if(navigating){
+        /* Anchor by live rect: card top = banner bottom + 8px. The CSS
+           --nav-jump-* rule holds the same spot between renders; the
+           rect is the authority, so a wrapped two-line banner can never
+           leave the card overlapping it. */
+        var banner = $("dirBanner"), box = $("navBox");
+        if(banner && box && !banner.classList.contains("hidden")){
+          var br = banner.getBoundingClientRect(), xr = box.getBoundingClientRect();
+          if(br.height > 0) card.style.top = Math.max(0, Math.round(br.bottom - xr.top + 8)) + "px";
+        } else { card.style.top = ""; }
+      } else { card.style.top = ""; }
+    } else {
+      _wxExpanded = false;
+      show(card, false);
+      card.style.top = "";
+    }
+  }catch(e){}
+}
+function wxPillTap(){
+  /* Tap the pill: alert -> toggle full alert text; weather -> back to
+     earnings; earnings (weather known) -> show weather; no weather data
+     at all -> earnings settings, exactly as before v1.66. */
+  try{
+    if(_wxAlert){ _wxExpanded = !_wxExpanded; wxRenderPill(); return; }
+    if(_wxCurrent){
+      _wxMode = (_wxMode === "weather") ? "earnings" : "weather";
+      if(_wxMode === "earnings") updateEarningsPill(); else wxRenderPill();
+      return;
+    }
+  }catch(e){}
+  try{ openSettings("earnings"); }catch(e){}
+}
+function wxDismissAlert(){
+  try{
+    if(_wxAlert){ _wxDismissed[_wxAlert.key] = 1; _wxStore("snackdash-weather-dismissed", _wxDismissed); }
+    _wxAlert = null; _wxExpanded = false; _wxMode = _wxCurrent ? "weather" : "earnings";
+    wxRenderPill();
+    if(_wxMode === "earnings") updateEarningsPill();
+  }catch(e){}
+}
+function wxInit(){
+  try{
+    var head = $("weatherAlertHead"); if(head) head.onclick = function(){ _wxExpanded = !_wxExpanded; wxRenderPill(); };
+    var dis = $("wxCardDismiss"); if(dis) dis.onclick = function(){ wxDismissAlert(); };
+    var card = $("weatherAlertCard");
+    if(card) card.addEventListener("pointerdown", function(e){ e.stopPropagation(); });
+    /* Re-anchor under the banner on every layout pass (navigation
+       start/stop, banner re-measure, rotate/resume). */
+    if(window.applyNavLayout && !window.applyNavLayout.__wxWrapped){
+      var _origApply = window.applyNavLayout;
+      var _wrapped = function(){ var r = _origApply(); try{ wxRenderPill(); }catch(e){} return r; };
+      _wrapped.__wxWrapped = true; window.applyNavLayout = _wrapped;
+    }
+    window.addEventListener("resize", function(){ try{ wxRenderPill(); }catch(e){} });
+    /* Once on load (short delay so the map/login paint first), then
+       every 5 minutes while the portal is open. The poll itself is
+       silent — only a NEW/CHANGED alert pops + chimes (see wxApplyPoll). */
+    setTimeout(function(){ wxPoll(); }, 800);
+    if(_wxTimer) clearInterval(_wxTimer);
+    _wxTimer = setInterval(function(){ try{ wxPoll(); }catch(e){} }, WX_POLL_MS);
+  }catch(e){}
 }
 /* ---------- This dash so far (v1.11, nick Dec 8 2026) ----------
    After each completed delivery. Reset rules (nick, Dec 10 2026):
@@ -37488,7 +37910,7 @@ function init(){
   var qcb = $("quickChatBtn"); if(qcb) qcb.onclick = function(){ var ao = activeOrder(); var id = ao && (ao.orderId || ao._id); if(!id) return; openChatSheet(id); }; // v51: quick-access chat — opens the current order's chat (openChatSheet marks it seen)
   initShopperPhoto(); // v51: shelf / substitute / receipt photo modal
   initChatBg(); // v51: chat background picker in Settings → Chat settings
-  var ep = $("earningsPill"); if(ep) ep.onclick = function(){ openSettings("earnings"); };
+  var ep = $("earningsPill"); if(ep) ep.onclick = function(){ if(typeof wxPillTap === "function") wxPillTap(); else openSettings("earnings"); }; /* v1.66: pill tap toggles earnings/weather/alert — wxPillTap falls back to earnings settings when no weather data exists */
   var rb2 = $("recenterBtn"); if(rb2) rb2.onclick = function(){ doRecenter(); };
   var sq = $("safetyQuickBtn"); if(sq) sq.onclick = function(){ openSettings("safety"); };
   var ehb = $("earnHeadBtn"); if(ehb) ehb.onclick = function(){
@@ -37498,6 +37920,7 @@ function init(){
     var ar = $("earnArrow"); if(ar) ar.textContent = open ? "▾" : "▸";
   };
   moveSectionsIntoSettings();
+  if(typeof wxInit === "function") wxInit(); /* v1.66: weather alert pill — NWS + Open-Meteo poll, once on load + every 5 min (silent unless an alert is new/changed) */
   // PIN pad
   var pad = $("pinpad");
   ["1","2","3","4","5","6","7","8","9","⌫","0","✓"].forEach(function(k){
