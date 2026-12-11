@@ -97,6 +97,12 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 .storeTabs{display:flex;flex-wrap:nowrap;gap:0;margin-top:12px;background:#1b1b1b;border:1px solid #555;border-radius:10px;padding:3px}
 .storeTab{flex:1 1 0;min-width:0;background:transparent;color:#f2f2f2;border:0;border-radius:8px;padding:8px 4px;min-height:36px;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .storeTab.on{background:#01193D;color:#fff}
+/* v1.61 (nick, Dec 10 2026 — Menu editor store pickers): a picker row
+   scrolls sideways so all its stores fit; the selected store scrolls
+   itself into view. Buttons size to their label, never squash. */
+.storeTabs.storePicker{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.storeTabs.storePicker::-webkit-scrollbar{display:none}
+.storeTabs.storePicker .storeTab{flex:0 0 auto;padding:8px 12px}
 #menuList{border-top:1px solid #3d3d3d;margin-top:14px}
 .menuNote{margin-top:12px;display:flex;gap:8px;align-items:flex-start}
 .infoBtn{flex:0 0 auto;width:28px;height:28px;min-height:28px;border-radius:50%;padding:0;font-size:14px;line-height:1}
@@ -1312,7 +1318,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.60 · Dec 10, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.61 · Dec 10, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1377,7 +1383,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.60</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.61</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1441,7 +1447,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last 4 weeks of completed orders (fee + tip), rolling — each new week goes on top and the oldest drops off. The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.60 · Dec 10, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.61 · Dec 10, 2026</p>
           </div>
         </div>
       </div>
@@ -1543,7 +1549,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.60 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.61 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -1806,8 +1812,8 @@ function initDriverLayout(){
    PRODUCTS above (McDonald's 80, Wendy's 38, Taco Bell 39, Waffle House 65).
    Fast-food photos are real official URLs on the item (img); only the 3
    items with no verifiable official photo have no img (see needsPhoto). */
-var FF_CHAINS = ["mcdonalds", "wendys", "tacobell", "wafflehouse", "dunkin"];
-var FF_CHAIN_NAMES = { mcdonalds: "McDonald's", wendys: "Wendy's", tacobell: "Taco Bell", wafflehouse: "Waffle House", dunkin: "Dunkin'" };
+var FF_CHAINS = ["mcdonalds", "wendys", "tacobell", "wafflehouse", "dunkin", "bojangles"];
+var FF_CHAIN_NAMES = { mcdonalds: "McDonald's", wendys: "Wendy's", tacobell: "Taco Bell", wafflehouse: "Waffle House", dunkin: "Dunkin'", bojangles: "Bojangles" };
 /* ---------- v75: FAST-FOOD PICKUP FLOW (nick, Dec 7 2026) ----------
    DoorDash-style pickup for fast-food orders ONLY (McDonald's, Wendy's,
    Taco Bell, Waffle House) — the restaurant makes the food, Nick picks
@@ -2364,7 +2370,7 @@ function ffGoToDelivery(){
   closeNavSheet();
   if(typeof checkDropoffPopup === "function") checkDropoffPopup();
 }
-var FF_SUBCAT_FIELD = { mcdonalds: "mcdCat", wendys: "wenCat", tacobell: "tacCat", wafflehouse: "wafSec", dunkin: "dunCat" };
+var FF_SUBCAT_FIELD = { mcdonalds: "mcdCat", wendys: "wenCat", tacobell: "tacCat", wafflehouse: "wafSec", dunkin: "dunCat", bojangles: "bojCat" };
 var CUSTOM_TOGGLES = ["ketchup", "mayonnaise", "mustard", "pickles", "onions", "tomatoes", "lettuce", "cheese"];
 /* Navigator default zoom (nick, Dec 4 2026): 16.5 is the level nick pinches
    to — round 2 (Dec 4 2026): the z16 default was still not zoomed in far
@@ -24755,7 +24761,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.60 · Dec 10, 2026";
+var BUILD_VERSION = "browser v1.61 · Dec 10, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -31951,7 +31957,7 @@ function jumpToMenuItem(id){
     if(found.chain === "foodlion"){ menuTab = "walmart"; menuSub = "foodlion"; }
     else if(found.chain === "walmart"){ menuTab = "walmart"; menuSub = "walmart"; }
     else if(found.chain === "gas"){ menuTab = "gas"; }
-    else { menuTab = "fastfood"; }
+    else { menuTab = "fastfood"; if(isFastFoodCat(found.chain)) menuFF = found.chain; }
     menuOpenCats[menuCatKey(found.cat)] = true;
     renderMenu();
     menuFlushBody(found.cat); /* progressive chunks may not have finished — finish now so the row exists */
@@ -32716,6 +32722,12 @@ function menuListClick(e){
   if(!t || !t.closest) return;
   var subBtn = t.closest("[data-menu-sub]");
   if(subBtn){ menuSub = subBtn.getAttribute("data-menu-sub"); if(menuSub === "foodlion" && typeof menuApiFetchStore === "function") menuApiFetchStore("foodlion"); renderMenu(); return; }
+  /* v1.61 (nick, Dec 10 2026): Fast Food + Gas picker rows — tap a spot
+     and the dropdowns below switch to that spot's menu. */
+  var ffBtn = t.closest("[data-menu-ff]");
+  if(ffBtn){ menuFF = ffBtn.getAttribute("data-menu-ff"); renderMenu(); return; }
+  var gasBtn = t.closest("[data-menu-gas]");
+  if(gasBtn){ menuGas = gasBtn.getAttribute("data-menu-gas"); renderMenu(); return; }
   /* v84: thumbnail = tap to add/replace the product photo. */
   var photoBtn = t.closest("[data-m-photo]");
   if(photoBtn){ openItemPhoto("product", photoBtn.getAttribute("data-m-photo"), "menu", null); return; }
@@ -32769,12 +32781,25 @@ function menuListInput(e){
 }
 var menuTab = "walmart"; // "walmart" (Shopping) | "fastfood" | "gas"
 var menuSub = "walmart"; // subcategory inside the Shopping tab: "walmart" | "foodlion"
+var menuFF = "mcdonalds"; // selected fast-food spot in the Fast Food picker (DRV_FF_ORDER key)
+var menuGas = "gas"; // selected gas store in the Gas picker (chain key)
+var MENU_GAS_STORES = [["gas", "Han-Dee Hugo's"]]; // gas stores with a menu — only Han-Dee Hugo's today
 function menuTabsFor(){
   return [["walmart","Shopping"],["fastfood","Fast Food"],["gas","Gas Station"]];
 }
+function ffPickerLabel(k){
+  var st = (typeof PICKUP_STORES !== "undefined" && PICKUP_STORES[k]) || null;
+  return st ? st.short : (FF_CHAIN_NAMES[k] || k);
+}
 function menuCatsForTab(tab){
-  if(tab === "fastfood") return [["mcdonalds","McDonald's"],["wendys","Wendy's"],["tacobell","Taco Bell"],["wafflehouse","Waffle House"],["dunkin","Dunkin'"]];
-  if(tab === "gas") return [["gas","Han-Dee Hugo's"]];
+  /* v1.61 (nick, Dec 10 2026): the Fast Food tab shows ONE spot at a
+     time — the one picked in the picker row above. Spots with no menu
+     yet still show their (0) row with a "Menu coming soon" note, so
+     tapping them never looks dead. Bojangles is a real chain here now
+     (it was missing from FF_CHAINS, so its central-menu items used to
+     land in the Walmart bucket and never showed anywhere). */
+  if(tab === "fastfood") return [[menuFF, ffPickerLabel(menuFF)]];
+  if(tab === "gas") return [[menuGas, "Han-Dee Hugo's"]];
   if(tab === "walmart" && menuSub === "foodlion") return [["snacks","Snacks"],["candies","Candy"],["drinks","Drinks"],["produce","Produce"],["dairy","Dairy & Eggs"],["pantry","Pantry"],["frozen","Frozen"],["bakery","Bakery & Deli"],["uncategorized","Uncategorized"]];
   return [["snacks","Snacks"],["candies","Candy"],["drinks","Drinks"],["produce","Produce"],["dairy","Dairy & Eggs"],["pantry","Pantry"],["frozen","Frozen"],["bakery","Bakery & Deli"]];
 }
@@ -32823,10 +32848,27 @@ function renderMenu(){
   var fc = $("filterClearBtn"); if(fc) fc.classList.toggle("hidden", !onW || !(menuFilter.aisle || menuFilter.oos || (menuFilter.search||"").trim()));
   var cats = menuCatsForTab(menuTab);
   var html = "";
+  /* v1.61 (nick, Dec 10 2026): every tab gets the same horizontally
+     scrollable store-picker row above its dropdowns. Shopping keeps
+     Walmart | Food Lion (Carlie C's IGA has no menu data anywhere, so
+     it is not in the editor); Fast Food lists all 23 spots in
+     DRV_FF_ORDER; Gas lists Han-Dee Hugo's (the only gas store). */
   if(menuTab === "walmart"){
-    html += '<div class="storeTabs" style="margin:0 0 10px" role="tablist">'
+    html += '<div class="storeTabs storePicker" style="margin:0 0 10px" role="tablist">'
       + '<button class="storeTab' + (menuSub === "walmart" ? ' on' : '') + '" data-menu-sub="walmart" role="tab" aria-selected="' + (menuSub === "walmart") + '">Walmart</button>'
       + '<button class="storeTab' + (menuSub === "foodlion" ? ' on' : '') + '" data-menu-sub="foodlion" role="tab" aria-selected="' + (menuSub === "foodlion") + '">Food Lion</button>'
+      + '</div>';
+  } else if(menuTab === "fastfood"){
+    html += '<div class="storeTabs storePicker" style="margin:0 0 10px" role="tablist">'
+      + DRV_FF_ORDER.map(function(k){
+          return '<button class="storeTab' + (menuFF === k ? ' on' : '') + '" data-menu-ff="' + k + '" role="tab" aria-selected="' + (menuFF === k) + '">' + esc(ffPickerLabel(k)) + '</button>';
+        }).join("")
+      + '</div>';
+  } else if(menuTab === "gas"){
+    html += '<div class="storeTabs storePicker" style="margin:0 0 10px" role="tablist">'
+      + MENU_GAS_STORES.map(function(s){
+          return '<button class="storeTab' + (menuGas === s[0] ? ' on' : '') + '" data-menu-gas="' + s[0] + '" role="tab" aria-selected="' + (menuGas === s[0]) + '">' + esc(s[1]) + '</button>';
+        }).join("")
       + '</div>';
   }
   /* Headers + counts only — row HTML is NOT built here. Open categories
@@ -32841,6 +32883,11 @@ function renderMenu(){
     html += '<div data-cat-body="' + c[0] + '" class="hidden"></div>';
   });
   el.innerHTML = html;
+  /* Keep the selected store visible in its (scrollable) picker row —
+     inline:"nearest" only moves the row when the selection is off-screen,
+     so typing/searching never yanks the page. */
+  var selPicker = el.querySelector(".storePicker .storeTab.on");
+  if(selPicker && selPicker.scrollIntoView) selPicker.scrollIntoView({ block: "nearest", inline: "nearest" });
   cats.forEach(function(c){
     if(!menuOpenCats[menuCatKey(c[0])]) return;
     var slot = el.querySelector('[data-cat-body="' + c[0] + '"]');
@@ -32863,6 +32910,7 @@ function renderMenu(){
    (or re-rendered while open). */
 function menuCatBodyInner(catKey, rows){
   if(!rows.length){
+    if(menuTab === "fastfood") return '<p class="muted small" style="padding:8px 0">Menu coming soon — no items yet for this spot.</p>';
     if(menuTab === "gas") return '<p class="muted small" style="padding:8px 0">No gas station items yet — scan a packaged item with “Scan to add” and pick Han-Dee Hugo\'s as the store.</p>';
     if(menuTab === "walmart" && menuSub === "foodlion") return '<p class="muted small" style="padding:8px 0">' + (catKey === "uncategorized" ? "No uncategorized Food Lion items — scan-added items without a category land here." : "No Food Lion items in this category yet.") + '</p>';
     return "";
