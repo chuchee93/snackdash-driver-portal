@@ -698,6 +698,14 @@ td,th{padding:6px 4px;border-bottom:1px solid #3d3d3d;text-align:left;vertical-a
 .cpvStage{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px 8px}
 .cpvWrap{position:relative;line-height:0}
 .cpvWrap img{display:block;max-width:calc(100vw - 16px);max-height:calc(100dvh - 150px);border-radius:8px}
+/* v1.69 (nick, Dec 11 2026): alcohol delivery certificate — full-screen viewer */
+.certImg{width:100%;display:block;border-radius:10px;cursor:pointer}
+#certViewer{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.94);display:flex;flex-direction:column}
+#certViewer[hidden]{display:none}
+.certViewerBar{display:flex;justify-content:flex-end;padding:12px}
+.certViewerBar button{min-height:44px;padding:10px 18px;border-radius:999px;border:1px solid #666;background:#2c2c2e;color:#fff;font:inherit;font-weight:800;cursor:pointer}
+.certViewerStage{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px 8px}
+.certViewerStage img{display:block;max-width:calc(100vw - 16px);max-height:calc(100dvh - 90px);border-radius:8px}
 .cpvWrap canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
 .cpvWrap canvas[hidden]{display:none}
 .chatImgWrap{position:relative;display:inline-block;line-height:0}.chatImgWrap svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.cpvStatus{color:#fff;text-align:center;font-weight:700;min-height:24px;padding:2px 12px 14px}
@@ -1374,7 +1382,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.68 · Dec 11, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.69 · Dec 11, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1439,7 +1447,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.68</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.69</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1451,6 +1459,8 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <div class="drawerSep"></div>
       <button type="button" class="drawerRow" id="drawerMessagesBtn"><span class="drawerIcon">💬</span>Messages<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" id="drawerIdScanBtn"><span class="drawerIcon">🪪</span>ID scan (age check)<span class="drawerChev">›</span></button>
+      <!-- v1.69 (nick, Dec 11 2026): alcohol delivery certificate — driver-only, never in the customer portal -->
+      <button type="button" class="drawerRow" data-cat="certificate"><span class="drawerIcon">📜</span>Alcohol certificate<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="messages"><span class="drawerIcon">🎨</span>Chat settings<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" id="drawerHelpBtn"><span class="drawerIcon">❓</span>Help<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow drawerOffline hidden" id="drawerGoOfflineBtn"><span class="drawerIcon">⏻</span>Go offline</button>
@@ -1503,11 +1513,49 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last 4 weeks of completed orders (fee + tip), rolling — each new week goes on top and the oldest drops off. The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.68 · Dec 11, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.69 · Dec 11, 2026</p>
+          </div>
+        </div>
+        <!-- v1.69 (nick, Dec 11 2026): alcohol delivery certificate — driver-only quick access -->
+        <div class="settingsCat" id="cat-certificate" hidden>
+          <h2>Alcohol Delivery Certificate</h2>
+          <div class="card">
+            <p style="margin-top:0"><b>North Carolina ABC Commission</b><br>Responsible Alcohol Delivery Service Permit Training</p>
+            <p><b>Certificate No.:</b> Cert608650<br><b>Issued:</b> 12/11/2026<br><b>Expires:</b> 12/10/2029<br><b>Holder:</b> Nicholas Fussell</p>
+            <img id="certImg" class="certImg" src="assets/alcohol-certificate.jpg" alt="Alcohol delivery certificate">
+            <p class="muted small">Tap the certificate to view it full screen.</p>
+            <div class="row" style="margin-top:10px"><a href="https://abc.nc.gov/DSP" target="_blank" rel="noopener" style="display:inline-block;background:#DE0202;color:#fff;font-weight:800;font-size:16px;padding:14px 18px;border-radius:12px;text-decoration:none">Verify at abc.nc.gov ↗</a></div>
+            <p class="muted small">Verify the certificate number at the NC ABC Commission delivery service portal (abc.nc.gov/DSP).</p>
+          </div>
+          <!-- v1.69 (nick, Dec 11 2026): proper / improper delivery tips — rules from the NC ABC Commission Delivery Service Permit conditions (abc.nc.gov) and NC ABC Law Enforcement. Short, scannable, nothing invented. -->
+          <div class="card">
+            <h3 style="margin-top:0">✅ Proper delivery — do</h3>
+            <ul style="margin:6px 0 0;padding-left:20px;line-height:1.5">
+              <li>Check ID — the recipient must be 21+ and take the alcohol in hand right away.</li>
+              <li>Carry your certificate with you on every delivery.</li>
+              <li>Customer pays the store first — never take payment money for the alcohol.</li>
+              <li>Deliver only during lawful hours — no sales 2:00–7:00 AM; Sundays from noon (10:00 AM where the city or county allows).</li>
+              <li>If the box hides the original packaging, it needs the big “CONTAINS ALCOHOLIC BEVERAGES; AGE VERIFICATION REQUIRED” notice.</li>
+            </ul>
+            <h3>❌ Improper delivery — don’t</h3>
+            <ul style="margin:6px 0 0;padding-left:20px;line-height:1.5">
+              <li>Don’t deliver to anyone under 21, or who can’t show a valid ID.</li>
+              <li>Don’t deliver to anyone who appears intoxicated.</li>
+              <li>Don’t leave alcohol at the door — it must be handed to a person 21+.</li>
+              <li>Don’t deliver more than 50 miles from the store, or to another licensed retailer.</li>
+              <li>Don’t deliver where alcohol sales aren’t allowed.</li>
+            </ul>
+            <p class="muted small" style="margin-bottom:0">Source: NC ABC Commission Delivery Service Permit conditions (abc.nc.gov) + NC ABC Law Enforcement.</p>
           </div>
         </div>
       </div>
     </div>
+  </div>
+
+  <!-- v1.69: alcohol certificate full-screen viewer (tap the certificate image) -->
+  <div id="certViewer" hidden>
+    <div class="certViewerBar"><button type="button" id="certViewerCloseBtn">Close</button></div>
+    <div class="certViewerStage"><img src="assets/alcohol-certificate.jpg" alt="Alcohol delivery certificate, full screen"></div>
   </div>
 
   <!-- Scanner modal -->
@@ -1605,7 +1653,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.68 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.69 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -25434,7 +25482,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.68 · Dec 11, 2026";
+var BUILD_VERSION = "browser v1.69 · Dec 11, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -36931,7 +36979,7 @@ function initDrawerGrab(){
   tab.addEventListener("click", function(e){ e.stopPropagation(); e.preventDefault(); });
   window.__drawerGrabStart = start; /* v96 dispatcher geometry entry */
 }
-var SETTINGS_TITLES = { navigator: "Navigator", menu: "Menu", earnings: "Earnings", money: "Tax/Expense", history: "Completed / Declined", safety: "Safety", account: "Account", help: "Help", messages: "Chat settings" };
+var SETTINGS_TITLES = { navigator: "Navigator", menu: "Menu", earnings: "Earnings", money: "Tax/Expense", history: "Completed / Declined", safety: "Safety", account: "Account", help: "Help", messages: "Chat settings", certificate: "Alcohol Certificate" };
 function openSettings(cat){
   closeDrawer();
   document.querySelectorAll(".settingsCat").forEach(function(c){ show(c, false); });
@@ -36942,6 +36990,9 @@ function openSettings(cat){
   anchorSettle("settings-open"); // v80: the settings view just rendered full-screen — re-anchor through the settle so it lands at 0..812, not pushed down
 }
 function closeSettingsView(){ show($("settingsView"), false); setTimeout(auditButtons, 150); }
+/* v1.69 (nick, Dec 11 2026): alcohol delivery certificate full-screen viewer */
+function openCertViewer(){ var v = $("certViewer"); if(v){ v.hidden = false; } }
+function closeCertViewer(){ var v = $("certViewer"); if(v){ v.hidden = true; } }
 /* ---- Button guard (nick, Dec 6 2026): the main-screen buttons must NEVER
    be blocked by an invisible overlay again. After any overlay closes
    (drawer, settings, modal), on foreground return, and on resize, this
@@ -38513,6 +38564,9 @@ function init(){
   var itb = $("idTorchBtn"); if(itb) itb.onclick = function(){ toggleTorch("id"); };
   var iab = $("idScanAgainBtn"); if(iab) iab.onclick = function(){ _idScan.lastAt = 0; startIdScanner(); };
   var dhb = $("drawerHelpBtn"); if(dhb) dhb.onclick = function(){ openSettings("help"); };
+  var cim = $("certImg"); if(cim) cim.onclick = function(){ openCertViewer(); }; // v1.69: tap certificate image to view full screen
+  var cvc = $("certViewerCloseBtn"); if(cvc) cvc.onclick = function(){ closeCertViewer(); };
+  var cvw = $("certViewer"); if(cvw) cvw.onclick = function(e){ if(e.target === cvw) closeCertViewer(); };
   var drb = $("drawerReseedBtn"); if(drb) drb.onclick = function(){ reseedMenuToCloudflare($("reseedStatus")); }; // drawer stays open so the row shows progress / Done ✓
   var dob = $("drawerGoOfflineBtn"); if(dob) dob.onclick = function(){ closeDrawer(); setStatus("offline"); };
   var sbb = $("settingsBackBtn"); if(sbb) sbb.onclick = function(){ settingsBack(); };
