@@ -1441,7 +1441,7 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.75 · Dec 11, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.76 · Dec 11, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1511,7 +1511,7 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.75</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.76</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1577,7 +1577,7 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last 4 weeks of completed orders (fee + tip), rolling — each new week goes on top and the oldest drops off. The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.75 · Dec 11, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.76 · Dec 11, 2026</p>
           </div>
         </div>
         <!-- v1.69 (nick, Dec 11 2026): alcohol delivery certificate — driver-only quick access -->
@@ -1717,7 +1717,7 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.75 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.76 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -25546,7 +25546,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.75 · Dec 11, 2026";
+var BUILD_VERSION = "browser v1.76 · Dec 11, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -25558,9 +25558,30 @@ var BUILD_VERSION = "browser v1.75 · Dec 11, 2026";
    portrait (angle 180°), which is still portrait-shaped, so the old
    landscape-only test left the whole portal upside down; body
    .lock-portrait + lock-180 now counter-rotates that case 180° back.
-   _lockDir is the single source of truth for every touch-math helper
-   below (boxPoint, contentDY, edge swipe). */
+   v1.76 (nick, Dec 11 2026 — same recording, 07:26 ET): the bug STILL
+   reproduced on his phone. Primary cause is almost certainly stale
+   cache — v1.72 was committed 07:35 ET, about 8 minutes AFTER he
+   recorded, so his phone held v1.71 or older, which had NO 180° handling
+   at all. But v1.72's detection had three real holes that would let the
+   flip recur, and this build closes all three: (1) a 180° turn changes
+   NO viewport dimensions, so resize never fires for it — orientationchange
+   was the only trigger, and the Muse webview can miss or delay that
+   event; (2) if the webview does not expose screen.orientation.angle or
+   window.orientation, lockAngle() returns null and the 180° case was
+   silently missed — no fallback existed; (3) nothing re-checked after
+   the event, so a missed event meant the lock never engaged until the
+   next rotation. The fix: a 500ms poll while visible, a
+   screen.orientation change listener, re-checks on pageshow / focus /
+   passive scroll, and a deviceorientation fallback fed by the existing
+   compass listener (onHeading) — no new permission prompt. The angle
+   and the viewport shape must agree, or the reading is a mid-rotation
+   transient and the lock is left alone — never guess. Scroll is captured
+   before a lock change and restored after the reflow, so a rotation can
+   never yank the layout sheet into view. _lockDir is the single source
+   of truth for every touch-math helper below (boxPoint, contentDY,
+   edge swipe). */
 var _lockDir = 0; // 0 = portrait (no lock), +90 / -90 = landscape counter-rotation, 180 = upside-down portrait counter-rotation
+var _lockMotionDir = null, _lockMotionAt = 0; // v1.76: last CLEAR deviceorientation direction (lockDirFromMotion), with its timestamp — the motion fallback only trusts readings under 5s old
 function lockAngle(){
   var a = null;
   try{ if(window.screen && window.screen.orientation && typeof window.screen.orientation.angle === "number") a = window.screen.orientation.angle; }catch(e){}
@@ -25575,20 +25596,78 @@ function lockDirFor(){
   if(a === 0) return 0;
   return 90; // angle unknown but landscape — default clockwise
 }
-function applyPortraitLock(dir){
+function lockDirFromMotion(beta, gamma){
+  /* v1.76: deviceorientation fallback for when the webview will not report
+     an angle at all. beta is the front-back tilt: +90 face-up upright,
+     -90 face-up upside down. gamma is the left-right tilt: +90/-90 in
+     landscape. Only return a direction on a CLEAR reading — flat or
+     ambiguous poses return null (never guess: a wrong lock is worse
+     than no lock). */
+  if(typeof beta !== "number" || typeof gamma !== "number") return null;
+  if(Math.abs(beta + 90) < 45 && Math.abs(gamma) < 45) return 180; // upside-down portrait
+  if(Math.abs(beta - 90) < 45 && Math.abs(gamma) < 45) return 0;   // upright portrait
+  if(gamma >= 45) return 90;
+  if(gamma <= -45) return -90;
+  return null;
+}
+function lockDirFromSignals(){
+  /* v1.76: resolve the lock direction from every signal we have, in
+     priority order — never guess. (1) The angle API, when it reports a
+     number AND agrees with the viewport shape (a disagreement is a
+     mid-rotation transient: the angle moved before the bounds did, or
+     vice versa — wait for the next poll instead of locking the wrong
+     way). (2) A fresh (<5s) deviceorientation reading, fed by the
+     existing compass listener (onHeading) — no new permission prompt.
+     Returns null when nothing usable is known: the caller leaves the
+     lock exactly as it is. */
+  var a = lockAngle();
   var landscape = window.innerWidth > window.innerHeight;
+  if(a != null){
+    var d = null;
+    if(a === 90) d = 90;
+    else if(a === 270 || a === -90) d = -90;
+    else if(a === 180 || a === -180) d = 180;
+    else if(a === 0) d = 0;
+    if(d != null){
+      var shapeOk = (d === 90 || d === -90) ? landscape : !landscape;
+      if(shapeOk) return d;
+      return null; // transient — angle and shape disagree; poll again
+    }
+    return null;
+  }
+  if(_lockMotionDir != null && (Date.now() - _lockMotionAt) < 5000){
+    var mShapeOk = (_lockMotionDir === 90 || _lockMotionDir === -90) ? landscape : !landscape;
+    if(mShapeOk) return _lockMotionDir;
+  }
+  return null;
+}
+function applyPortraitLock(dir){
   var d;
+  window.__lockLastCheck = Date.now();
   if(typeof dir === "number") d = dir;
-  else if(landscape) d = lockDirFor();
-  else if(lockAngle() === 180 || lockAngle() === -180) d = 180; // v1.72: upside-down portrait — still portrait-shaped, so the old landscape-only test left the whole portal upside down
-  else d = 0;
+  else{
+    var resolved = lockDirFromSignals();
+    if(resolved == null) return; // no usable signal — leave the lock as-is, never guess
+    d = resolved;
+  }
   if(d === _lockDir) return;
+  var prevY = window.scrollY || 0; // v1.76: rotation must not yank the sheet into view — the locked portal is position:fixed, so the page cannot scroll while locked; remember where the user was and restore it on unlock
+  if(_lockDir === 0 && d !== 0) window.__lockScrollY = prevY; // unlocked -> locked: save the spot (lock-to-lock keeps the original save)
   _lockDir = d;
   document.body.classList.toggle("lock-portrait", d !== 0);
   document.body.classList.toggle("lock-cw", d === 90);
   document.body.classList.toggle("lock-ccw", d === -90);
   document.body.classList.toggle("lock-180", d === 180);
   if(typeof scheduleRender === "function") scheduleRender();
+  if(d === 0 && window.__lockScrollY != null){
+    var backY = window.__lockScrollY;
+    window.__lockScrollY = null;
+    try{ requestAnimationFrame(function(){ try{ window.scrollTo(0, backY); }catch(e){} }); }catch(e){}
+    setTimeout(function(){ try{ window.scrollTo(0, backY); }catch(e){} }, 150);
+  } else {
+    try{ requestAnimationFrame(function(){ try{ if(Math.abs(window.scrollY - prevY) > 2) window.scrollTo(0, prevY); }catch(e){} }); }catch(e){}
+    setTimeout(function(){ try{ if(Math.abs(window.scrollY - prevY) > 2) window.scrollTo(0, prevY); }catch(e){} }, 150);
+  }
 }
 /* Content-frame vertical drag distance: under the lock a viewport drag is
    rotated — content-down is viewport-left (clockwise) or viewport-right
@@ -25604,6 +25683,18 @@ try{ if(window.screen && window.screen.orientation && window.screen.orientation.
 window.addEventListener("resize", function(){ applyPortraitLock(); setTimeout(auditButtons, 350); });
 window.addEventListener("orientationchange", function(){ setTimeout(function(){ applyPortraitLock(); }, 100); });
 document.addEventListener("visibilitychange", function(){ if(!document.hidden) applyPortraitLock(); });
+/* v1.76 triggers (nick, Dec 11 2026 — rotation bug): the v1.72 lock only
+   listened for orientationchange/resize, which the Muse webview can miss
+   or delay for a 180° turn (no dimension change, so no resize at all).
+   Now the lock also re-checks on every screen.orientation change, on
+   pageshow, on focus, on any scroll (passive), and on a 500ms poll while
+   the page is visible — a missed event self-corrects within half a
+   second instead of never. */
+if(window.screen && window.screen.orientation && window.screen.orientation.addEventListener){ try{ window.screen.orientation.addEventListener("change", function(){ applyPortraitLock(); }); }catch(e){} }
+window.addEventListener("pageshow", function(){ applyPortraitLock(); });
+window.addEventListener("focus", function(){ applyPortraitLock(); });
+window.addEventListener("scroll", function(){ applyPortraitLock(); }, { passive: true });
+setInterval(function(){ if(!document.hidden) applyPortraitLock(); }, 500);
 applyPortraitLock();
 
 /* ---------- utils ---------- */
@@ -39935,6 +40026,10 @@ function headingFromOrientation(e){
   return (Math.atan2(ex, nx) * 180/Math.PI + MAGNETIC_DECLINATION + 360) % 360;
 }
 function onHeading(e){
+  /* v1.76: feed the rotation lock's motion fallback — beta/gamma from the
+     same deviceorientation events the compass already listens to. Inert
+     until the compass is granted; no new permission prompt. */
+  try{ var _md = lockDirFromMotion(e.beta, e.gamma); if(_md != null){ _lockMotionDir = _md; _lockMotionAt = Date.now(); } }catch(err){}
   var h = headingFromOrientation(e);
   if(h == null) return;
   nav.compassHeading = h;
