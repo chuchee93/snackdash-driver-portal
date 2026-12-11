@@ -1331,7 +1331,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.62 · Dec 10, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.63 · Dec 10, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1396,7 +1396,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.62</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.63</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1460,7 +1460,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last 4 weeks of completed orders (fee + tip), rolling — each new week goes on top and the oldest drops off. The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.62 · Dec 10, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.63 · Dec 10, 2026</p>
           </div>
         </div>
       </div>
@@ -1562,7 +1562,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.62 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.63 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -1726,20 +1726,20 @@ var PICKUP_STORES = {
      addrUnconfirmed — no lat/lng, so they never plant a map pin. */
   burritoshack:{name:"Burrito Shack", short:"Burrito Shack", addr:"Burrito Shack, Clinton, NC", addrUnconfirmed:true},
   bojangles:{name:"Bojangles", short:"Bojangles", addr:"Bojangles, Clinton, NC", addrUnconfirmed:true},
-  burgerking:{name:"Burger King", short:"Burger King", addr:"Burger King, Clinton, NC", addrUnconfirmed:true},
+  burgerking:{name:"Burger King — 100 Southeast Blvd", short:"Burger King", lat:35.005518, lng:-78.312502, phone:"9102990552", addr:"100 Southeast Blvd, Clinton, NC"},
   rubytuesday:{name:"Ruby Tuesday", short:"Ruby Tuesday", addr:"Ruby Tuesday, Clinton, NC", addrUnconfirmed:true},
   dominos:{name:"Domino's", short:"Domino's", addr:"Domino's Pizza, Clinton, NC", addrUnconfirmed:true},
-  popeyes:{name:"Popeyes Louisiana Chicken", short:"Popeyes", addr:"Popeyes, Clinton, NC", addrUnconfirmed:true},
+  popeyes:{name:"Popeyes Louisiana Chicken", short:"Popeyes", addr:"1222 Sunset Ave, Clinton, NC", addrUnconfirmed:true},
   subway:{name:"Subway", short:"Subway", addr:"Subway, Clinton, NC", addrUnconfirmed:true},
-  littlecaesars:{name:"Little Caesars", short:"Little Caesars", addr:"Little Caesars, Clinton, NC", addrUnconfirmed:true},
+  littlecaesars:{name:"Little Caesars", short:"Little Caesars", addr:"1275 Sunset Ave, Clinton, NC", addrUnconfirmed:true},
   donaugustine:{name:"Don Augustine Restaurant", short:"Don Augustine", addr:"Don Augustine Restaurant, Clinton, NC", addrUnconfirmed:true},
-  kfc:{name:"KFC", short:"KFC", addr:"KFC, Clinton, NC", addrUnconfirmed:true},
+  kfc:{name:"KFC", short:"KFC", addr:"1112 Sunset Ave, Clinton, NC", addrUnconfirmed:true},
   pizzahut:{name:"Pizza Hut", short:"Pizza Hut", addr:"Pizza Hut, Clinton, NC", addrUnconfirmed:true},
   mrbeast:{name:"MrBeast Burgers", short:"MrBeast Burgers", addr:"Ruby Tuesday, Clinton, NC", addrUnconfirmed:true},
-  smithfields:{name:"Smithfield's Chicken and Barbecue", short:"Smithfield's", addr:"Smithfield's Chicken 'N Bar-B-Q, Clinton, NC", addrUnconfirmed:true},
+  smithfields:{name:"Smithfield's Chicken and Barbecue", short:"Smithfield's", addr:"2669 NC-24, Warsaw, NC", addrUnconfirmed:true},
   jerseymikes:{name:"Jersey Mike's Subs", short:"Jersey Mike's", addr:"Jersey Mike's Subs, Clinton, NC", addrUnconfirmed:true},
   tokyoexpress:{name:"Tokyo Express", short:"Tokyo Express", addr:"Tokyo Express, Clinton, NC", addrUnconfirmed:true},
-  tedss:{name:"Ted's Charcoal Steakhouse", short:"Ted's", addr:"Ted's Charcoal Steakhouse, Clinton, NC", addrUnconfirmed:true},
+  tedss:{name:"Ted's Charcoal Steakhouse", short:"Ted's", addr:"337 Northeast Blvd, Clinton, NC", addrUnconfirmed:true},
   arbys:{name:"Arby's", short:"Arby's", addr:"Arby's, Clinton, NC", addrUnconfirmed:true},
   lahacienda:{name:"La Hacienda Mexican Restaurant", short:"La Hacienda", addr:"La Hacienda Mexican Restaurant, Clinton, NC", addrUnconfirmed:true},
   carliec:{name:"Carlie C's IGA — 332 NE Blvd", short:"Carlie C's IGA", addr:"Carlie C's IGA, 332 NE Blvd, Clinton, NC"}
@@ -1825,8 +1825,8 @@ function initDriverLayout(){
    PRODUCTS above (McDonald's 80, Wendy's 38, Taco Bell 39, Waffle House 65).
    Fast-food photos are real official URLs on the item (img); only the 3
    items with no verifiable official photo have no img (see needsPhoto). */
-var FF_CHAINS = ["mcdonalds", "wendys", "tacobell", "wafflehouse", "dunkin", "bojangles"];
-var FF_CHAIN_NAMES = { mcdonalds: "McDonald's", wendys: "Wendy's", tacobell: "Taco Bell", wafflehouse: "Waffle House", dunkin: "Dunkin'", bojangles: "Bojangles" };
+var FF_CHAINS = ["mcdonalds", "wendys", "tacobell", "wafflehouse", "dunkin", "bojangles", "burritoshack", "burgerking", "rubytuesday", "dominos", "popeyes", "subway", "littlecaesars", "donaugustine", "kfc", "pizzahut", "mrbeast", "smithfields", "jerseymikes", "tokyoexpress", "tedss", "arbys", "lahacienda"];
+var FF_CHAIN_NAMES = { mcdonalds: "McDonald's", wendys: "Wendy's", tacobell: "Taco Bell", wafflehouse: "Waffle House", dunkin: "Dunkin'", bojangles: "Bojangles", burritoshack: "Burrito Shack", burgerking: "Burger King", rubytuesday: "Ruby Tuesday", dominos: "Domino’s", popeyes: "Popeyes Louisiana Chicken", subway: "Subway", littlecaesars: "Little Caesars", donaugustine: "Don Augustine Restaurant", kfc: "KFC", pizzahut: "Pizza Hut", mrbeast: "MrBeast Burgers", smithfields: "Smithfield’s Chicken and Barbecue", jerseymikes: "Jersey Mike’s Subs", tokyoexpress: "Tokyo Express", tedss: "Ted’s Charcoal Steakhouse", arbys: "Arby’s", lahacienda: "La Hacienda Mexican Restaurant" };
 /* ---------- v75: FAST-FOOD PICKUP FLOW (nick, Dec 7 2026) ----------
    DoorDash-style pickup for fast-food orders ONLY (McDonald's, Wendy's,
    Taco Bell, Waffle House) — the restaurant makes the food, Nick picks
@@ -2383,7 +2383,7 @@ function ffGoToDelivery(){
   closeNavSheet();
   if(typeof checkDropoffPopup === "function") checkDropoffPopup();
 }
-var FF_SUBCAT_FIELD = { mcdonalds: "mcdCat", wendys: "wenCat", tacobell: "tacCat", wafflehouse: "wafSec", dunkin: "dunCat", bojangles: "bojCat" };
+var FF_SUBCAT_FIELD = { mcdonalds: "mcdCat", wendys: "wenCat", tacobell: "tacCat", wafflehouse: "wafSec", dunkin: "dunCat", bojangles: "bojCat", burritoshack: "ffSec", burgerking: "ffSec", rubytuesday: "ffSec", dominos: "ffSec", popeyes: "ffSec", subway: "ffSec", littlecaesars: "ffSec", donaugustine: "ffSec", kfc: "ffSec", pizzahut: "ffSec", mrbeast: "ffSec", smithfields: "ffSec", jerseymikes: "ffSec", tokyoexpress: "ffSec", tedss: "ffSec", arbys: "ffSec", lahacienda: "ffSec" };
 var CUSTOM_TOGGLES = ["ketchup", "mayonnaise", "mustard", "pickles", "onions", "tomatoes", "lettuce", "cheese"];
 /* Navigator default zoom (nick, Dec 4 2026): 16.5 is the level nick pinches
    to — round 2 (Dec 4 2026): the z16 default was still not zoomed in far
@@ -24774,7 +24774,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.62 · Dec 10, 2026";
+var BUILD_VERSION = "browser v1.63 · Dec 10, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
