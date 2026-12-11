@@ -1060,6 +1060,42 @@ body.lock-portrait #settingsDrawer{ width:min(78vh,340px); }
    point at the portal's top. */
 body.lock-portrait.lock-cw #toTop{ left:16px; right:auto; bottom:16px; transform:rotate(90deg); }
 body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform:rotate(-90deg); }
+/* ---- v1.59 driver layout (nick, Dec 10 2026 — preview layout to live
+   driver portal): sticky Carolina Dasher header + driver tabs, pickup
+   cards. Carolina Dasher palette (dark values from the preview):
+   accent #2eb598, accent-soft #173a33, ink #eef4f1, muted #a7b5af,
+   line #2a3631, surface #151d1a / #1c2622. No DoorDash red in this block. */
+.drv-sticky{position:sticky;top:0;z-index:40;margin:0 -14px}
+.drv-top{background:#151d1a;border-bottom:1px solid #2a3631;padding:10px 14px 8px}
+.drv-brand{font-weight:800;font-size:19px;letter-spacing:-.02em;color:#eef4f1;line-height:1}
+.drv-brand span{color:#2eb598}
+.drv-sub{font-size:12.5px;color:#a7b5af;margin-top:3px}
+.drv-avail{display:flex;gap:8px;align-items:center;background:#173a33;border-radius:12px;padding:8px 12px;margin-top:10px;font-size:13.5px;font-weight:700;color:#eef4f1}
+.drv-avail .dot{color:#2eb598}
+.drv-avail.busy{background:#3a2a12}
+.drv-avail.busy .dot{color:#e8c15a}
+.drv-avail .drv-btn{flex:0 0 auto;margin-left:auto;min-width:110px}
+.drv-tabs{display:flex;gap:8px;overflow-x:auto;padding:10px 14px;background:#151d1a;border-bottom:1px solid #2a3631;scrollbar-width:none}
+.drv-tabs::-webkit-scrollbar{display:none}
+.drv-tab{flex:0 0 auto;border:1px solid #2a3631;background:#151d1a;color:#eef4f1;border-radius:999px;padding:0 14px;font-weight:700;font-size:13.5px;min-height:40px}
+.drv-tab[aria-selected="true"]{background:#2eb598;color:#06231d;border-color:#2eb598}
+.drv-sec{scroll-margin-top:232px}
+.drv-sec h2{margin:18px 0 4px}
+.drv-sec>p{margin:0 0 12px;font-size:13px;color:#bdbdbd;line-height:1.5}
+.drv-card{border:1px solid #2a3631;border-radius:16px;padding:14px;margin-bottom:12px;background:#151d1a}
+.drv-card h3{margin:0 0 4px;font-size:15.5px;color:#eef4f1}
+.drv-card p{margin:0 0 8px;font-size:13px;color:#a7b5af;line-height:1.5}
+.drv-card p b{color:#eef4f1}
+.drv-checklist{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.drv-checklist li{display:flex;gap:10px;align-items:flex-start;background:#1c2622;border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.45;color:#eef4f1}
+.drv-checklist li::before{content:"\25CB";font-weight:900;color:#2eb598;flex:0 0 auto}
+.drv-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.drv-actions a,.drv-btn{flex:1;min-width:120px;text-align:center;text-decoration:none;border-radius:999px;padding:0 14px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:13.5px}
+.drv-actions a{background:#eef4f1;color:#14201d}
+.drv-btn{border:1px solid #2a3631;background:#1c2622;color:#eef4f1}
+.drv-btn.primary{background:#2eb598;color:#06231d;border-color:#2eb598}
+.drv-card.flash{outline:2px solid #2eb598}
+
 </style>
 </head>
 <body>
@@ -1104,9 +1140,54 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <div><button class="danger" id="signOutBtn">Sign out</button></div>
     </div>
 
+    <!-- v1.59 driver layout (nick, Dec 10 2026): preview driver layout —
+         sticky Carolina Dasher header + driver tabs. Driver-only: no
+         Customer/Driver switch here. -->
+    <div class="drv-sticky">
+      <div class="drv-top">
+        <div class="drv-brand">Carolina <span>Dasher</span> &middot; Driver</div>
+        <div class="drv-sub">Clinton, NC &middot; One delivery at a time</div>
+        <div class="drv-avail" id="drvAvailPill"><span class="dot">&#9679;</span><span id="drvAvailText">Offline &mdash; tap Go available to take orders</span><button type="button" class="drv-btn" id="drvAvailToggle">Go available</button></div>
+      </div>
+      <nav class="drv-tabs" id="drvTabs" aria-label="Driver sections">
+        <button type="button" class="drv-tab" data-drv="drv-queue" aria-selected="true">Order Queue</button>
+        <button type="button" class="drv-tab" data-drv="drv-fastfood" aria-selected="false">Fast Food &middot; 23</button>
+        <button type="button" class="drv-tab" data-drv="drv-shopping" aria-selected="false">Shopping</button>
+        <button type="button" class="drv-tab" data-drv="drv-convenience" aria-selected="false">Convenience</button>
+        <button type="button" class="drv-tab" data-drv="drv-alcohol" aria-selected="false">Alcohol &middot; 21+</button>
+      </nav>
+    </div>
+
+    <section class="drv-sec" id="drv-queue">
     <h2>Orders</h2>
+    <p class="muted small">One delivery at a time. Accepting an order makes you busy until you tap Complete &mdash; and Pay Now unlocks for that customer only after you accept. Declining notifies the customer and no payment is ever taken.</p>
     <div id="ordersEmpty" class="muted">No orders right now.</div>
     <div id="ordersList"></div>
+    </section>
+
+    <section class="drv-sec" id="drv-fastfood">
+      <h2>Fast Food &mdash; pickup flow &middot; 23 spots</h2>
+      <p>Same 23 restaurants as the customer view, in the same order. Tap Navigate for directions to pickup, then follow the pickup checklist on the accepted order. Pickup cards only &mdash; the new spots have no menu yet, so nothing here changes the central menu (Food Lion stays 19,244; tap Re-seed in the menu &#9776; after any menu change).</p>
+      <div id="drvFastfoodList"></div>
+    </section>
+
+    <section class="drv-sec" id="drv-shopping">
+      <h2>Shopping &mdash; shop &amp; check off</h2>
+      <p>Same grocery stores as the customer view. Use the shopping checklist on each accepted order &mdash; shop in order, check off as you go, photo on drop-off.</p>
+      <div id="drvShoppingList"></div>
+    </section>
+
+    <section class="drv-sec" id="drv-convenience">
+      <h2>Convenience</h2>
+      <p>Only Han-Dee Hugo&rsquo;s &mdash; the gas station already in the portal. No other convenience stores.</p>
+      <div id="drvConvenienceList"></div>
+    </section>
+
+    <section class="drv-sec" id="drv-alcohol">
+      <h2>Alcohol &mdash; ID check at pickup &amp; drop-off</h2>
+      <p>21+ only. The customer&rsquo;s ID scan must show PASS before alcohol can be in an order. Check ID again at drop-off. Certificate held.</p>
+      <div id="drvAlcoholList"></div>
+    </section>
 
     <h2>Navigator</h2>
     <div id="navSection" class="card">
@@ -1231,7 +1312,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.58 · Dec 10, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.59 · Dec 10, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1296,7 +1377,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.58</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.59</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1360,7 +1441,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last 4 weeks of completed orders (fee + tip), rolling — each new week goes on top and the oldest drops off. The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.58 · Dec 10, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.59 · Dec 10, 2026</p>
           </div>
         </div>
       </div>
@@ -1462,7 +1543,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.58 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.59 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -1616,7 +1697,33 @@ var PICKUP_STORES = {
   wafflehouse:{name:"Waffle House — 1308 Sunset Ave", short:"Waffle House", lat:34.99199, lng:-78.34847, phone:"9102393414", addr:"1308 Sunset Ave, Clinton, NC"},
   dunkin:{name:"Dunkin' — 925 Sunset Ave", short:"Dunkin'", lat:34.994036, lng:-78.339419, phone:"9106311010", addr:"925 Sunset Ave, Clinton, NC"},
   hotspot:{name:"Han-Dee Hugo's — 926 Sunset Ave", short:"Han-Dee Hugo's", lat:34.994686, lng:-78.339083, addr:"926 Sunset Ave, Clinton, NC"},
-  foodlion:{name:"Food Lion — 347 North Blvd", short:"Food Lion", lat:35.017187, lng:-78.330093, addr:"347 North Blvd, Clinton, NC"}
+  foodlion:{name:"Food Lion — 347 North Blvd", short:"Food Lion", lat:35.017187, lng:-78.330093, addr:"347 North Blvd, Clinton, NC"},
+  /* v1.59 (nick, Dec 10 2026 — preview layout to live driver portal):
+     the other fast-food spots + Carlie C's IGA as pickup cards.
+     Addresses are NOT invented: only the five already in the portal
+     (McDonald's, Wendy's, Taco Bell, Waffle House, Dunkin') and the
+     surveyed Carlie C's (332 NE Blvd) carry street addresses. The rest
+     navigate by name search ("Name, Clinton, NC") and are flagged
+     addrUnconfirmed — no lat/lng, so they never plant a map pin. */
+  burritoshack:{name:"Burrito Shack", short:"Burrito Shack", addr:"Burrito Shack, Clinton, NC", addrUnconfirmed:true},
+  bojangles:{name:"Bojangles", short:"Bojangles", addr:"Bojangles, Clinton, NC", addrUnconfirmed:true},
+  burgerking:{name:"Burger King", short:"Burger King", addr:"Burger King, Clinton, NC", addrUnconfirmed:true},
+  rubytuesday:{name:"Ruby Tuesday", short:"Ruby Tuesday", addr:"Ruby Tuesday, Clinton, NC", addrUnconfirmed:true},
+  dominos:{name:"Domino's", short:"Domino's", addr:"Domino's Pizza, Clinton, NC", addrUnconfirmed:true},
+  popeyes:{name:"Popeyes Louisiana Chicken", short:"Popeyes", addr:"Popeyes, Clinton, NC", addrUnconfirmed:true},
+  subway:{name:"Subway", short:"Subway", addr:"Subway, Clinton, NC", addrUnconfirmed:true},
+  littlecaesars:{name:"Little Caesars", short:"Little Caesars", addr:"Little Caesars, Clinton, NC", addrUnconfirmed:true},
+  donaugustine:{name:"Don Augustine Restaurant", short:"Don Augustine", addr:"Don Augustine Restaurant, Clinton, NC", addrUnconfirmed:true},
+  kfc:{name:"KFC", short:"KFC", addr:"KFC, Clinton, NC", addrUnconfirmed:true},
+  pizzahut:{name:"Pizza Hut", short:"Pizza Hut", addr:"Pizza Hut, Clinton, NC", addrUnconfirmed:true},
+  mrbeast:{name:"MrBeast Burgers", short:"MrBeast Burgers", addr:"Ruby Tuesday, Clinton, NC", addrUnconfirmed:true},
+  smithfields:{name:"Smithfield's Chicken and Barbecue", short:"Smithfield's", addr:"Smithfield's Chicken 'N Bar-B-Q, Clinton, NC", addrUnconfirmed:true},
+  jerseymikes:{name:"Jersey Mike's Subs", short:"Jersey Mike's", addr:"Jersey Mike's Subs, Clinton, NC", addrUnconfirmed:true},
+  tokyoexpress:{name:"Tokyo Express", short:"Tokyo Express", addr:"Tokyo Express, Clinton, NC", addrUnconfirmed:true},
+  tedss:{name:"Ted's Charcoal Steakhouse", short:"Ted's", addr:"Ted's Charcoal Steakhouse, Clinton, NC", addrUnconfirmed:true},
+  arbys:{name:"Arby's", short:"Arby's", addr:"Arby's, Clinton, NC", addrUnconfirmed:true},
+  lahacienda:{name:"La Hacienda Mexican Restaurant", short:"La Hacienda", addr:"La Hacienda Mexican Restaurant, Clinton, NC", addrUnconfirmed:true},
+  carliec:{name:"Carlie C's IGA — 332 NE Blvd", short:"Carlie C's IGA", addr:"Carlie C's IGA, 332 NE Blvd, Clinton, NC"}
 };
 function pickupStoreFor(o){
   var k = (o && o.store) || "walmart";
@@ -1625,6 +1732,75 @@ function pickupStoreFor(o){
 function pickupKeyFor(o){
   var k = (o && o.store) || "walmart";
   return PICKUP_STORES[k] ? k : "walmart";
+}
+/* ---------- v1.59 DRIVER LAYOUT (nick, Dec 10 2026) ----------
+   Preview driver layout carried into the live driver portal:
+   sticky header + driver tabs, per-store pickup cards with the
+   5-step pickup / shopping checklists, alcohol checklist. The live
+   order queue (renderOrders / newOrderPopup) is untouched — the
+   Order Queue tab scrolls to it. Pickup cards are reference only:
+   no menus, no orders, no map pins for the unconfirmed spots. */
+var DRV_FF_ORDER = ["burritoshack","mcdonalds","bojangles","wendys","burgerking","rubytuesday","dominos","tacobell","popeyes","subway","littlecaesars","donaugustine","kfc","pizzahut","mrbeast","smithfields","jerseymikes","tokyoexpress","tedss","arbys","lahacienda","wafflehouse","dunkin"];
+/* Survey meta (Dec 10, 2026 DoorDash Clinton survey) where known;
+   the rest are "Hot & ready" with no invented rating/distance. */
+var DRV_FF_META = {
+  mcdonalds:"4.3 \u2605 \u00b7 0.8 mi \u00b7 ~17 min",
+  bojangles:"4.3 \u2605 \u00b7 2.6 mi \u00b7 ~31 min",
+  wendys:"4.2 \u2605 \u00b7 0.8 mi \u00b7 ~21 min",
+  burgerking:"4.3 \u2605 \u00b7 0.8 mi \u00b7 ~22 min",
+  tacobell:"4.2 \u2605 \u00b7 1.9 mi \u00b7 ~20 min",
+  popeyes:"4.1 \u2605 \u00b7 1.8 mi \u00b7 ~29 min",
+  subway:"4.3 \u2605 \u00b7 1.2 mi \u00b7 ~23 min",
+  mrbeast:"Same location as Ruby Tuesday \u00b7 Clinton, NC",
+  wafflehouse:"Clinton, NC \u00b7 Already in portal",
+  dunkin:"Clinton, NC \u00b7 Already in portal"
+};
+var DRV_PICKUP_STEPS = ["Arrive & park","Confirm order number at counter","Check items against checklist","Seal / bag check","Head to drop-off, photo on delivery"];
+var DRV_SHOP_STEPS = ["Arrive & park, bring bags","Shop items in checklist order","Check off each item as you pick it","Pay / confirm receipt, photo if sub needed","Head to drop-off, photo on delivery"];
+function drvMapsLink(addr){ return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(addr); }
+function drvPickupCard(key, flow, meta){
+  var st = PICKUP_STORES[key]; if(!st) return "";
+  var steps = flow === "shop" ? DRV_SHOP_STEPS : DRV_PICKUP_STEPS;
+  var m = meta || (st.addrUnconfirmed ? "Clinton, NC \u00b7 Hot & ready" : st.addr);
+  var h = '<div class="drv-card"><h3>' + esc(st.name) + '</h3><p>' + esc(m) + '</p>';
+  h += '<p><b>Pickup:</b> ' + esc(st.addr) + (st.addrUnconfirmed ? ' <span class="muted">(address unconfirmed \u2014 search by name)</span>' : '') + '</p>';
+  h += '<ul class="drv-checklist">' + steps.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join("") + '</ul>';
+  h += '<div class="drv-actions"><a href="' + drvMapsLink(st.addr) + '" target="_blank" rel="noopener">Navigate to pickup</a><button type="button" class="drv-btn" data-drv-flow="' + esc(st.short) + '">Pickup flow</button></div></div>';
+  return h;
+}
+function renderDriverPickup(){
+  var ff = $("drvFastfoodList"); if(ff) ff.innerHTML = DRV_FF_ORDER.map(function(k){ return drvPickupCard(k, "pickup", DRV_FF_META[k]); }).join("");
+  var sh = $("drvShoppingList"); if(sh) sh.innerHTML = ["walmart","foodlion","carliec"].map(function(k){
+    var meta = k === "walmart" ? "1415 Sunset Ave, Clinton \u00b7 6 AM\u201311 PM" : k === "foodlion" ? "4.8 \u2605 \u00b7 347 North Blvd \u00b7 1.6 mi \u00b7 ~28 min" : "332 NE Blvd \u00b7 1.2 mi \u00b7 ~22 min";
+    return drvPickupCard(k, "shop", meta);
+  }).join("");
+  var cv = $("drvConvenienceList"); if(cv) cv.innerHTML = drvPickupCard("hotspot", "pickup", "Gas station \u00b7 Fuel, snacks & drinks \u00b7 Clinton, NC");
+  var al = $("drvAlcoholList"); if(al) al.innerHTML = ["foodlion","walmart"].map(function(k){
+    return drvPickupCard(k, "pickup", "Beer & wine \u00b7 21+ \u00b7 ID scan required");
+  }).join("") + '<div class="drv-card"><h3>Alcohol checklist</h3><ul class="drv-checklist"><li>Customer ID scan = PASS in order</li><li>Check ID at pickup if store requires it</li><li>Check ID again at drop-off \u2014 must match 21+</li><li>If ID fails at door, do not leave alcohol</li></ul></div>';
+  var flows = document.querySelectorAll("[data-drv-flow]");
+  for(var i = 0; i < flows.length; i++){
+    flows[i].addEventListener("click", function(){
+      var card = this.closest(".drv-card"); if(!card) return;
+      card.scrollIntoView({ behavior: "smooth", block: "center" });
+      card.classList.add("flash");
+      var b = this; var old = b.textContent; b.textContent = "\u2713 Follow the checklist above";
+      setTimeout(function(){ card.classList.remove("flash"); b.textContent = old; }, 1800);
+    });
+  }
+}
+function initDriverLayout(){
+  var tabs = document.querySelectorAll("#drvTabs .drv-tab");
+  for(var i = 0; i < tabs.length; i++){
+    tabs[i].addEventListener("click", function(){
+      for(var j = 0; j < tabs.length; j++) tabs[j].setAttribute("aria-selected", "false");
+      this.setAttribute("aria-selected", "true");
+      var el = document.getElementById(this.getAttribute("data-drv"));
+      if(el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
+  var tog = $("drvAvailToggle");
+  if(tog) tog.onclick = function(){ setStatus(state.status === "available" ? "offline" : "available"); };
 }
 /* Fast food chains (nick, Dec 4 2026): the full 222-item catalog lives in
    PRODUCTS above (McDonald's 80, Wendy's 38, Taco Bell 39, Waffle House 65).
@@ -24579,7 +24755,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.58 · Dec 10, 2026";
+var BUILD_VERSION = "browser v1.59 · Dec 10, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -25097,6 +25273,14 @@ function renderStatus(){
   if(rto) show(rto, !!activeOrder());
   updateEarningsPill(); // the pill flips between "This week" and "This dash" with status
   updateLookingPill(); // the looking pill follows availability too
+  var _dp = $("drvAvailPill"); // v1.59 driver-layout status pill
+  if(_dp){
+    var _dt = $("drvAvailText"); var _dg = $("drvAvailToggle");
+    var _on = state.status === "available" || state.status === "on_delivery";
+    if(_dt) _dt.textContent = state.status === "on_delivery" ? "Busy \u2014 on delivery" : _on ? "Available \u2014 looking for offers" : "Offline \u2014 tap Go available to take orders";
+    if(_dg) _dg.textContent = _on ? "Go busy" : "Go available";
+    _dp.classList.toggle("busy", state.status === "on_delivery");
+  }
 }
 /* ---------- "Looking for offers" pill (nick, Dec 6 2026) ----------
    Live DOM pill (his prototype GIF was the reference for the look).
@@ -37402,6 +37586,8 @@ function init(){
   $("toTop").onclick = function(){ window.scrollTo({ top: 0, behavior: "smooth" }); };
   window.addEventListener("resize", function(){ scheduleRender(); });
   renderTax(); renderExpenses();
+  renderDriverPickup(); // v1.59 driver-layout pickup cards
+  initDriverLayout(); // v1.59 driver tabs + status toggle
   /* First menu render waits for the disk copy (IndexedDB) when it is
      available, but never more than 600ms — getMenuData() falls back to
      building from the page copy if prep has not finished. The central menu
