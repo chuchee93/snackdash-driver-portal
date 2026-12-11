@@ -258759,6 +258759,62 @@
       "store": "foodlion",
       "requiredAge": 21,
       "restrictedCategory": "alcohol"
+    },
+    {
+      "id": "fl-10-barrel-brewing-co-pub-beer-lager-cans",
+      "cat": "foodlion",
+      "name": "10 Barrel Brewing Co. Pub Beer Lager Cans",
+      "size": "16 oz x 6 ct",
+      "price": 1.99,
+      "aisle": null,
+      "aisleLabel": "Beverages",
+      "img": "https://img.cdn4dd.com/cdn-cgi/image/fit=contain,width=2688,height=1512,format=auto/https://doordash-static.s3.amazonaws.com/media/photosV2/75b9dc14-06a6-4ae4-81b5-f47714ccf42a-retina-large.jpg",
+      "sub": "drinks",
+      "store": "foodlion",
+      "requiredAge": 21,
+      "restrictedCategory": "alcohol"
+    },
+    {
+      "id": "fl-altos-de-jose-ignacio-uruguay-cabernet-franc-wine",
+      "cat": "foodlion",
+      "name": "Altos de Jose Ignacio Uruguay Cabernet Franc Wine",
+      "size": "750 ml",
+      "price": 15,
+      "aisle": null,
+      "aisleLabel": "Beverages",
+      "img": "https://img.cdn4dd.com/cdn-cgi/image/fit=contain,width=1200,height=672,format=auto/https://doordash-static.s3.amazonaws.com/media/photosV2/bb3c0a1b-5f7b-4fe2-84cc-bf7c1ef33dd0-retina-large.png",
+      "sub": "drinks",
+      "store": "foodlion",
+      "requiredAge": 21,
+      "restrictedCategory": "alcohol"
+    },
+    {
+      "id": "fl-modelo-spiked-aguas-frescas-malt-beverage-cans-variety-pack",
+      "cat": "foodlion",
+      "name": "Modelo Spiked Aguas Frescas Malt Beverage Cans Variety Pack",
+      "size": "12 fl oz x 12 ct",
+      "price": 18.49,
+      "aisle": null,
+      "aisleLabel": "Beverages",
+      "img": "https://img.cdn4dd.com/cdn-cgi/image/fit=contain,width=2688,height=1512,format=auto/https://doordash-static.s3.amazonaws.com/media/photosV2/3d55600b-7908-43e7-8030-05501078701b-retina-large.jpg",
+      "sub": "drinks",
+      "store": "foodlion",
+      "requiredAge": 21,
+      "restrictedCategory": "alcohol"
+    },
+    {
+      "id": "fl-the-beast-unleashed-variety-pack-malt-beverage-cans",
+      "cat": "foodlion",
+      "name": "The Beast Unleashed Variety Pack Malt Beverage Cans",
+      "size": "12 oz x 12 ct",
+      "price": 19.49,
+      "aisle": null,
+      "aisleLabel": "Beverages",
+      "img": "https://img.cdn4dd.com/cdn-cgi/image/fit=contain,width=1200,height=672,format=auto/https://doordash-static.s3.amazonaws.com/media/photosV2/7ef6e1c8-dda1-4b54-a91f-e1f91244bcb6-retina-large.png",
+      "sub": "drinks",
+      "store": "foodlion",
+      "requiredAge": 21,
+      "restrictedCategory": "alcohol"
     }
   ]
 }

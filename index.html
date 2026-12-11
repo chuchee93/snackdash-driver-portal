@@ -1374,7 +1374,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.67 · Dec 11, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.68 · Dec 11, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1439,7 +1439,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.67</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.68</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1503,7 +1503,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last 4 weeks of completed orders (fee + tip), rolling — each new week goes on top and the oldest drops off. The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.67 · Dec 11, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.68 · Dec 11, 2026</p>
           </div>
         </div>
       </div>
@@ -1605,7 +1605,7 @@ body.lock-portrait.lock-ccw #toTop{ right:16px; top:16px; bottom:auto; transform
 <button id="toTop" class="hidden">↑ Top</button>
 <script>
 "use strict";
-/* ================= Carolina Dasher Driver Portal — browser build v1.67 =================
+/* ================= Carolina Dasher Driver Portal — browser build v1.68 =================
    Direct Firebase (no middle server). Rules v5 live (driver UID + contactNumber carve-out).
    Gap decisions (spec §14, resolved where possible — see README-GAPS.md):
    - Delivery steps: arrived_at_store / shopping / paid / on_the_way.
@@ -1836,7 +1836,9 @@ function renderDriverPickup(){
     return drvPickupCard(k, "shop", meta);
   }).join("");
   var cv = $("drvConvenienceList"); if(cv) cv.innerHTML = drvPickupCard("hotspot", "pickup", "Gas station \u00b7 Fuel, snacks & drinks \u00b7 Clinton, NC");
-  var al = $("drvAlcoholList"); if(al) al.innerHTML = ["foodlion","walmart"].map(function(k){
+  /* v1.68 (nick, Dec 11 2026): the Walmart alcohol pickup card is gone —
+     Walmart has no real alcohol menu behind it. Food Lion stays. */
+  var al = $("drvAlcoholList"); if(al) al.innerHTML = ["foodlion"].map(function(k){
     return drvPickupCard(k, "pickup", "Beer & wine \u00b7 21+ \u00b7 ID scan required");
   }).join("") + '<div class="drv-card"><h3>Alcohol checklist</h3><ul class="drv-checklist"><li>Customer ID scan = PASS in order</li><li>Check ID at pickup if store requires it</li><li>Check ID again at drop-off \u2014 must match 21+</li><li>If ID fails at door, do not leave alcohol</li></ul></div>';
   var flows = document.querySelectorAll("[data-drv-flow]");
@@ -11733,6 +11735,10 @@ var PRODUCTS = [
   {"id":"fl-luzianne-family-size-sweet-tea-iced-tea-bags","cat":"foodlion","name":"Luzianne Family Size Sweet Tea Iced Tea Bags","size":"22 ct box","price":2.69,"aisle":null,"oos":false,"upc":"047900322511","img":"https://i5.peapod.com/c/MN/MN7Q9.png","sub":"drinks","aisleLabel":"Beverages"},
   {"id":"fl-luzianne-gallon-size-original-iced-tea-bags","cat":"foodlion","name":"Luzianne Gallon Size Original Iced Tea Bags","size":"24 ct box","price":8.99,"aisle":null,"oos":false,"upc":"047900303596","img":"https://i5.peapod.com/c/5W/5WQOW.png","sub":"drinks","aisleLabel":"Beverages"},
   {"id":"fl-madly-peach-moscato-wine","cat":"foodlion","name":"Madly Peach Moscato Wine","size":"750 ml btl","price":9.99,"aisle":null,"oos":false,"upc":"083120015833","img":"https://i5.peapod.com/c/FA/FAUDI.png","sub":"drinks","aisleLabel":"Beverages"},
+  {"id":"fl-10-barrel-brewing-co-pub-beer-lager-cans","cat":"foodlion","name":"10 Barrel Brewing Co. Pub Beer Lager Cans","size":"16 oz x 6 ct","price":1.99,"aisle":null,"oos":false,"img":"https://img.cdn4dd.com/cdn-cgi/image/fit=contain,width=2688,height=1512,format=auto/https://doordash-static.s3.amazonaws.com/media/photosV2/75b9dc14-06a6-4ae4-81b5-f47714ccf42a-retina-large.jpg","sub":"drinks","aisleLabel":"Beverages","requiredAge":21,"restrictedCategory":"alcohol"},
+  {"id":"fl-altos-de-jose-ignacio-uruguay-cabernet-franc-wine","cat":"foodlion","name":"Altos de Jose Ignacio Uruguay Cabernet Franc Wine","size":"750 ml","price":15,"aisle":null,"oos":false,"img":"https://img.cdn4dd.com/cdn-cgi/image/fit=contain,width=1200,height=672,format=auto/https://doordash-static.s3.amazonaws.com/media/photosV2/bb3c0a1b-5f7b-4fe2-84cc-bf7c1ef33dd0-retina-large.png","sub":"drinks","aisleLabel":"Beverages","requiredAge":21,"restrictedCategory":"alcohol"},
+  {"id":"fl-modelo-spiked-aguas-frescas-malt-beverage-cans-variety-pack","cat":"foodlion","name":"Modelo Spiked Aguas Frescas Malt Beverage Cans Variety Pack","size":"12 fl oz x 12 ct","price":18.49,"aisle":null,"oos":false,"img":"https://img.cdn4dd.com/cdn-cgi/image/fit=contain,width=2688,height=1512,format=auto/https://doordash-static.s3.amazonaws.com/media/photosV2/3d55600b-7908-43e7-8030-05501078701b-retina-large.jpg","sub":"drinks","aisleLabel":"Beverages","requiredAge":21,"restrictedCategory":"alcohol"},
+  {"id":"fl-the-beast-unleashed-variety-pack-malt-beverage-cans","cat":"foodlion","name":"The Beast Unleashed Variety Pack Malt Beverage Cans","size":"12 oz x 12 ct","price":19.49,"aisle":null,"oos":false,"img":"https://img.cdn4dd.com/cdn-cgi/image/fit=contain,width=1200,height=672,format=auto/https://doordash-static.s3.amazonaws.com/media/photosV2/7ef6e1c8-dda1-4b54-a91f-e1f91244bcb6-retina-large.png","sub":"drinks","aisleLabel":"Beverages","requiredAge":21,"restrictedCategory":"alcohol"},
   {"id":"fl-busch-ice-american-lager-cans","cat":"foodlion","name":"Busch Ice American Lager Cans","size":"12 fl oz x 12 ct","price":8.99,"aisle":null,"oos":false,"img":"https://img.cdn4dd.com/cdn-cgi/image/fit=contain,width=2688,height=1512,format=auto/https://doordash-static.s3.amazonaws.com/media/photosV2/d10c09a4-f02b-45f9-be47-588f9012eaf9-retina-large.jpg","sub":"drinks","aisleLabel":"Beverages","requiredAge":21,"restrictedCategory":"alcohol"},
   {"id":"fl-corona-extra-the-original-import-mexican-lager-longneck-bottles","cat":"foodlion","name":"Corona Extra The Original Import Mexican Lager Longneck Bottles","size":"12 oz x 12 ct","price":18.99,"aisle":null,"oos":false,"img":"https://img.cdn4dd.com/cdn-cgi/image/fit=contain,width=2688,height=1512,format=auto/https://doordash-static.s3.amazonaws.com/media/photosV2/e0b5ac3b-404a-426b-a3f1-057c1ab03d78-retina-large.jpg","sub":"drinks","aisleLabel":"Beverages","requiredAge":21,"restrictedCategory":"alcohol"},
   {"id":"fl-michelob-ultra-light-superior-american-beer-slim-cans","cat":"foodlion","name":"Michelob Ultra Light Superior American Beer Slim Cans","size":"12 fl oz x 12 ct","price":15.99,"aisle":null,"oos":false,"img":"https://img.cdn4dd.com/cdn-cgi/image/fit=contain,width=2688,height=1512,format=auto/https://doordash-static.s3.amazonaws.com/media/photosV2/4a8be4a7-7add-45ba-9d22-5c641bc0c9cc-retina-large.jpg","sub":"drinks","aisleLabel":"Beverages","requiredAge":21,"restrictedCategory":"alcohol"},
@@ -25428,7 +25434,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.67 · Dec 11, 2026";
+var BUILD_VERSION = "browser v1.68 · Dec 11, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
