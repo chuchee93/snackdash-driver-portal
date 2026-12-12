@@ -40114,14 +40114,13 @@
       "cat": "foodlion",
       "name": "Doritos Simply NKD Nacho Cheese Flavored Tortilla Chips",
       "size": "9.25 oz bag",
-      "price": 4.99,
+      "price": 2.89,
       "aisle": null,
       "aisleLabel": "Snacks",
       "img": "https://i5.peapod.com/c/L8/L8QVS.png",
       "sub": "snacks",
       "store": "foodlion",
-      "upc": "028400794756",
-      "oos": true
+      "upc": "028400794756"
     },
     {
       "id": "fl-solely-organic-mango-fruit-jerky",
@@ -76866,7 +76865,7 @@
       "cat": "foodlion",
       "name": "Fresh Express Chopped Bacon Thousand Island Salad Kit",
       "size": "9.9 oz bag",
-      "price": 4.29,
+      "price": 3.0,
       "aisle": null,
       "aisleLabel": "Produce",
       "img": "https://i5.peapod.com/c/9H/9H836.png",
@@ -78068,7 +78067,8 @@
       "img": "https://i5.peapod.com/c/F5/F5V5N.png",
       "sub": "produce",
       "store": "foodlion",
-      "upc": "232732000007"
+      "upc": "232732000007",
+      "oos": true
     },
     {
       "id": "fl-mini-indian-corn",
@@ -95537,7 +95537,7 @@
       "cat": "foodlion",
       "name": "Albanese World's Best True To Fruit Gummi Bear Candy",
       "size": "7.75 oz pkg",
-      "price": 2.99,
+      "price": 3.99,
       "aisle": null,
       "aisleLabel": "Candy & Chocolate",
       "img": "https://i5.peapod.com/c/MX/MXFNM.png",
@@ -98424,14 +98424,13 @@
       "cat": "foodlion",
       "name": "KIT KAT Miniatures Milk Chocolate Wafer Candy Share Pack",
       "size": "9 oz bag",
-      "price": 6.49,
+      "price": 5.49,
       "aisle": null,
       "aisleLabel": "Candy & Chocolate",
       "img": "https://i5.peapod.com/c/CC/CC8VM.png",
       "sub": "candies",
       "store": "foodlion",
-      "upc": "034000463794",
-      "oos": true
+      "upc": "034000463794"
     },
     {
       "id": "fl-kit-kat-minis-milk-chocolate-crisp-wafers-candy-bars-unwrapped",
@@ -146154,7 +146153,7 @@
       "cat": "foodlion",
       "name": "CareOne Gluten Free 1000mg Vitamin C Tablets",
       "size": "100 ct btl",
-      "price": 8.99,
+      "price": 9.49,
       "aisle": null,
       "aisleLabel": "Health & Beauty",
       "img": "https://i5.peapod.com/c/1L/1L48L.png",
@@ -245503,13 +245502,14 @@
       "cat": "foodlion",
       "name": "Nature's Promise Classic Sourdough Artisan Bread Loaf Unsliced",
       "size": "14.5 oz bag",
-      "price": 3.49,
+      "price": 3.99,
       "aisle": null,
       "aisleLabel": "Bread & Bakery",
       "img": "https://i5.peapod.com/c/IK/IKUAG.png",
       "sub": "bakery",
       "store": "foodlion",
-      "upc": "688267600043"
+      "upc": "688267600043",
+      "oos": true
     },
     {
       "id": "fl-nature-s-promise-dill-pickle-chips-refrigerated",
@@ -252828,7 +252828,7 @@
       "cat": "foodlion",
       "name": "Amboscato Sweet Red Wine Bottle",
       "size": "750 ml",
-      "price": 9.99,
+      "price": 8.99,
       "aisle": null,
       "aisleLabel": "Beverages",
       "img": "https://img.cdn4dd.com/cdn-cgi/image/fit=contain,width=1200,height=672,format=auto/https://doordash-static.s3.amazonaws.com/media/photosV2/00eff796-b893-4238-9b1f-1b9f6a754197-retina-large.png",
@@ -258736,7 +258736,7 @@
       "cat": "foodlion",
       "name": "Q Mixers Premium Spicy & Refreshing Light Ginger Beer Cans",
       "size": "7.5 fl oz x 4 ct",
-      "price": 4.99,
+      "price": 3.99,
       "aisle": null,
       "aisleLabel": "Beverages",
       "img": "https://img.cdn4dd.com/cdn-cgi/image/fit=contain,width=1200,height=672,format=auto/https://doordash-static.s3.amazonaws.com/media/photosV2/dbab4e6d-e064-4e1b-9e54-5578fc0da357-retina-large.png",
