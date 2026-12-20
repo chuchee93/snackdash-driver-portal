@@ -1441,7 +1441,7 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.81 · Dec 19, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.82 · Dec 19, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1511,7 +1511,7 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.81</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.82</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1560,7 +1560,7 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
         <div class="settingsCat" id="cat-history" hidden></div>
         <div class="settingsCat" id="cat-safety" hidden>
           <button type="button" class="setRow" id="setEnableSoundsBtn"><span class="setIcon">🔔</span><span>Tap to enable sounds<span class="rowSub">One tap reactivates all sounds — chime and navigator voice</span></span></button>
-          <button type="button" class="setRow" id="setBgKeepAliveBtn"><span class="setIcon">🎵</span><span><span id="setBgKeepAliveLabel">Background keep-alive: ON</span><span class="rowSub" id="setBgKeepAliveSub">Calm, quiet looking-for-offers pulse loops while you are online, so swiping away keeps orders, GPS and sounds alive</span></span></button>
+          <button type="button" class="setRow" id="setBgKeepAliveBtn"><span class="setIcon">🎵</span><span><span id="setBgKeepAliveLabel">Background keep-alive: ON</span><span class="rowSub" id="setBgKeepAliveSub">Calm, quiet pulse plays only while the Looking for offers pill is shown — stops on an order, resumes after completed / refunded / declined</span></span></button>
         </div>
         <div class="settingsCat" id="cat-account" hidden></div>
         <div class="settingsCat" id="cat-messages" hidden>
@@ -1578,7 +1578,7 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last 4 weeks of completed orders (fee + tip), rolling — each new week goes on top and the oldest drops off. The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.81 · Dec 19, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.82 · Dec 19, 2026</p>
           </div>
         </div>
         <!-- v1.69 (nick, Dec 11 2026): alcohol delivery certificate — driver-only quick access -->
@@ -25559,7 +25559,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.81 · Dec 19, 2026";
+var BUILD_VERSION = "browser v1.82 · Dec 19, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -26207,6 +26207,11 @@ function updateLookingPill(){
   var el = $("lookingPill"); if(!el) return;
   var idle = state.status === "available" && !activeOrder() && !_newOrderCurrent;
   show(el, idle);
+  /* v1.82 (nick, Dec 19 2026): the pulse soundtrack follows this pill
+     exactly — it plays only while the pill is shown, stops the moment
+     an order comes in, and resumes when the pill returns after the
+     order is completed, refunded, or declined. */
+  if(typeof syncBgKeepAlive === "function") syncBgKeepAlive();
 }
 /* v69 safety net (nick, Dec 7 2026): status "on_delivery" with zero
    accepted orders is a stuck state — it happened when SD-RGKYX6 was
@@ -28677,8 +28682,14 @@ var _bgAudio = null;        // the looping <audio> element, created lazily
 var _bgUserPaused = false;  // lock-screen / Now Playing pause — respected
 var _bgWatchTimer = null;   // volume duck + unexpected-pause retry while playing
 function bgKeepAliveWanted(){
+  /* v1.82 (nick, Dec 19 2026): wanted ONLY while the Looking for offers
+     pill is shown — available, no accepted order, no offer on screen.
+     An order coming in stops it; completed / refunded / declined brings
+     the pill (and the pulse) back. */
   return !!(typeof settings !== "undefined" && settings.bgKeepAlive) &&
-    typeof state !== "undefined" && (state.status === "available" || state.status === "on_delivery");
+    typeof state !== "undefined" && state.status === "available" &&
+    !(typeof activeOrder === "function" && activeOrder()) &&
+    !(typeof _newOrderCurrent !== "undefined" && _newOrderCurrent);
 }
 function renderBgKeepAliveBtn(){
   var lab = $("setBgKeepAliveLabel"); if(!lab) return;
@@ -28687,8 +28698,8 @@ function renderBgKeepAliveBtn(){
   var sub = $("setBgKeepAliveSub");
   if(sub) sub.textContent = on
     ? (_bgAudio && !_bgAudio.paused
-        ? "Playing now — calm, quiet pulse keeps the portal alive when swiped away"
-        : "Calm, quiet looking-for-offers pulse loops while you are online, so swiping away keeps orders, GPS and sounds alive")
+        ? "Playing now — calm, quiet pulse while the Looking for offers pill is shown; stops when an order comes in"
+        : "Calm, quiet pulse plays only while the Looking for offers pill is shown — stops on an order, resumes after completed / refunded / declined")
     : "Off — swiping away will suspend the portal until you come back";
 }
 function _bgEnsureAudio(){
@@ -28727,8 +28738,7 @@ function syncBgKeepAlive(fromTap){
   }
   if(_bgUserPaused && !fromTap) return; // he paused it from the lock screen — leave it
   var a = _bgEnsureAudio();
-  /* Duck under an offer chirp so the alert always cuts through. */
-  a.volume = (typeof _newOrderCurrent !== "undefined" && _newOrderCurrent) ? 0.12 : 0.55;
+  a.volume = 0.55;
   if(a.paused){
     try{ var pr = a.play(); if(pr && pr.catch) pr.catch(function(){ /* blocked until a tap — pointerdown retries */ }); }catch(e){}
   }
@@ -28736,7 +28746,7 @@ function syncBgKeepAlive(fromTap){
     _bgWatchTimer = setInterval(function(){
       if(!bgKeepAliveWanted() || _bgUserPaused){ syncBgKeepAlive(); return; }
       if(_bgAudio){
-        _bgAudio.volume = (typeof _newOrderCurrent !== "undefined" && _newOrderCurrent) ? 0.12 : 0.55;
+        _bgAudio.volume = 0.55;
         if(_bgAudio.paused){ try{ var p2 = _bgAudio.play(); if(p2 && p2.catch) p2.catch(function(){}); }catch(e){} }
       }
     }, 2000);
