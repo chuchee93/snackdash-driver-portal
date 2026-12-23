@@ -8,6 +8,29 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Carolina Dasher Driver">
 <meta name="theme-color" content="#01193D">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<script>
+/* Cache-bust (v1.91, nick approved Dec 23 2026): same version.json check
+   as the customer portal, but the driver portal NEVER reloads mid-delivery
+   or while looking for offers. This early check only records a newer
+   live build in window.__cdPendingVersion; the main auto-update code
+   applies it later, only when idle/offline with no active/pending order.
+   Every future driver build MUST bump version.json with the build. */
+(function(){
+  var BUILD="v1.91"; window.__cdBuild=BUILD; window.__cdPendingVersion=null;
+  function check(){
+    if(!window.fetch)return;
+    fetch("version.json?ts="+Date.now(),{cache:"no-store"})
+      .then(function(r){return r.ok?r.json():null;})
+      .then(function(j){ if(j&&j.version&&j.version!==BUILD) window.__cdPendingVersion=j.version; })
+      .catch(function(){});
+  }
+  check();
+  window.addEventListener("pageshow",function(e){if(e.persisted)check();});
+})();
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="180x180" href="apple-touch-icon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -1452,7 +1475,7 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.90 · Dec 23, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.91 · Dec 23, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1522,7 +1545,7 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.90</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.91</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1590,7 +1613,7 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last 4 weeks of completed orders (fee + tip), rolling — each new week goes on top and the oldest drops off. The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.90 · Dec 23, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.91 · Dec 23, 2026</p>
           </div>
         </div>
         <!-- v1.69 (nick, Dec 11 2026): alcohol delivery certificate — driver-only quick access -->
@@ -25571,7 +25594,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.90 · Dec 23, 2026";
+var BUILD_VERSION = "browser v1.91 · Dec 23, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -39480,6 +39503,7 @@ function buildNumOf(m){ if(!m) return 0; return m[2] ? (+m[1] * 100 + (+m[2])) :
 function autoUpdateSafe(){
   try{
     if(typeof stateLoaded !== "undefined" && !stateLoaded) return false; // orders unknown yet — never guess
+    if(typeof state === "undefined" || !state || state.status !== "offline") return false; // v1.91: idle/offline only — never while looking for offers or mid-delivery
     if(typeof nav !== "undefined" && nav && (nav.active || nav.homeActive)) return false;
     if(typeof _newOrderCurrent !== "undefined" && _newOrderCurrent) return false;
     var list = (typeof orderList === "function") ? orderList() : [];
@@ -39505,6 +39529,12 @@ function autoReloadToBuild(served){
   }catch(e){ return false; }
 }
 function maybeAutoUpdate(){
+  if(!_pendingBuild && window.__cdPendingVersion){
+    var m = String(window.__cdPendingVersion).match(/v(\d+)(?:\.(\d+))?/);
+    var n = buildNumOf(m);
+    var running = buildNumOf((typeof BUILD_VERSION !== "undefined" ? BUILD_VERSION : "").match(/v(\d+)(?:\.(\d+))?/));
+    if(n > running) _pendingBuild = n;
+  }
   if(_pendingBuild && autoUpdateSafe()) autoReloadToBuild(_pendingBuild);
 }
 function checkForNewBuild(){
@@ -39516,6 +39546,9 @@ function checkForNewBuild(){
     if(!running) return;
     var ctl = null, to = null;
     try{ ctl = new AbortController(); to = setTimeout(function(){ try{ ctl.abort(); }catch(e){} }, 15000); }catch(e){}
+    fetch("version.json?ts=" + now, { cache: "no-store" }).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+      if(j && j.version){ var n = buildNumOf(String(j.version).match(/v(\d+)(?:\.(\d+))?/)); if(n > running){ _pendingBuild = n; maybeAutoUpdate(); } }
+    }).catch(function(){});
     var url = location.href.split("#")[0].split("?")[0] + "?_cb=" + now;
     var opts = { cache: "no-store", headers: { "Range": "bytes=0-524287" } };
     if(ctl) opts.signal = ctl.signal;
@@ -40444,7 +40477,7 @@ function onHeading(e){
 function renderAll(){ renderStatus(); renderOrders(); renderMenu(); renderTax(); renderExpenses(); renderBlacklist(); renderEarnings(); }
 document.addEventListener("DOMContentLoaded", init);
 </script>
-<script>/* v1.90 accessibility: label unlabeled inputs from placeholder/id, alt missing imgs; no layout change */
+<script>/* v1.91 accessibility: label unlabeled inputs from placeholder/id, alt missing imgs; no layout change */
 (function(){function fix(){document.querySelectorAll('input,textarea,select').forEach(function(el){if(!el.getAttribute('aria-label')&&!el.labels?.length){var t=el.placeholder||el.name||el.id;if(t)el.setAttribute('aria-label',t)}});document.querySelectorAll('img:not([alt])').forEach(function(i){i.alt='Photo'})}fix();new MutationObserver(fix).observe(document.body,{childList:true,subtree:true})})();</script>
 </body>
 </html>
