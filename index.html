@@ -1234,6 +1234,7 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
 .drv-btn.primary{background:#2eb598;color:#06231d;border-color:#2eb598}
 .drv-card.flash{outline:2px solid #2eb598}
 
+:focus-visible{outline:3px solid #2563EB;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -1451,7 +1452,7 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.86 · Dec 22, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.87 · Dec 23, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1521,7 +1522,7 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.86</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.87</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1589,7 +1590,7 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last 4 weeks of completed orders (fee + tip), rolling — each new week goes on top and the oldest drops off. The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.86 · Dec 22, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.87 · Dec 23, 2026</p>
           </div>
         </div>
         <!-- v1.69 (nick, Dec 11 2026): alcohol delivery certificate — driver-only quick access -->
@@ -25570,7 +25571,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.86 · Dec 22, 2026";
+var BUILD_VERSION = "browser v1.87 · Dec 23, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -31777,7 +31778,7 @@ function initPhoto(){
     r.onload = function(){ downscalePhoto(r.result, function(out, reason){
       if(!out){ $("photoMsg").textContent = (reason === "too-large") ? "That photo is too large — retake it." : "Could not read that photo."; return; }
       photoDataUrl = out;
-      $("photoPreview").innerHTML = '<img src="' + out + '" style="max-width:100%;border-radius:10px">';
+      $("photoPreview").innerHTML = '<img alt="Photo" src="' + out + '" style="max-width:100%;border-radius:10px">';
       $("photoMsg").textContent = "Photo ready (" + Math.round(dataUrlBytes(out)/1024) + " KB). GPS: " + (photoGps ? photoGps.lat.toFixed(5) + ", " + photoGps.lng.toFixed(5) : (nav.gps ? "last tracked position" : "unavailable — will save without GPS")) + ".";
       $("photoSaveBtn").disabled = false;
     }); };
@@ -37285,7 +37286,7 @@ function initShopperPhoto(){
     r.onload = function(){ downscalePhoto(r.result, function(out, reason){
       if(!out){ $("shopperPhotoMsg").textContent = (reason === "too-large") ? "That photo is too large — retake it." : "Could not read that photo."; return; }
       shopperPhotoDataUrl = out;
-      $("shopperPhotoPreview").innerHTML = '<img src="' + out + '" style="max-width:100%;border-radius:10px">';
+      $("shopperPhotoPreview").innerHTML = '<img alt="Photo" src="' + out + '" style="max-width:100%;border-radius:10px">';
       $("shopperPhotoMsg").textContent = "Photo ready (" + Math.round(dataUrlBytes(out)/1024) + " KB).";
       shopperPhotoRefreshSend();
     }); };
@@ -40321,5 +40322,7 @@ function onHeading(e){
 function renderAll(){ renderStatus(); renderOrders(); renderMenu(); renderTax(); renderExpenses(); renderBlacklist(); renderEarnings(); }
 document.addEventListener("DOMContentLoaded", init);
 </script>
+<script>/* v1.87 accessibility: label unlabeled inputs from placeholder/id, alt missing imgs; no layout change */
+(function(){function fix(){document.querySelectorAll('input,textarea,select').forEach(function(el){if(!el.getAttribute('aria-label')&&!el.labels?.length){var t=el.placeholder||el.name||el.id;if(t)el.setAttribute('aria-label',t)}});document.querySelectorAll('img:not([alt])').forEach(function(i){i.alt='Photo'})}fix();new MutationObserver(fix).observe(document.body,{childList:true,subtree:true})})();</script>
 </body>
 </html>
