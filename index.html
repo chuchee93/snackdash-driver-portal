@@ -19,7 +19,7 @@
    applies it later, only when idle/offline with no active/pending order.
    Every future driver build MUST bump version.json with the build. */
 (function(){
-  var BUILD="v1.96"; window.__cdBuild=BUILD; window.__cdPendingVersion=null;
+  var BUILD="v1.97"; window.__cdBuild=BUILD; window.__cdPendingVersion=null;
   function check(){
     if(!window.fetch)return;
     fetch("version.json?ts="+Date.now(),{cache:"no-store"})
@@ -1302,23 +1302,23 @@ body.landscape #navBox{height:min(74dvh,540px);min-height:0}
 body.landscape #navSection.navFullscreen #navBox{height:100dvh}
 /* Navigator slots, anchored to the 16:9 frame edges */
 body.landscape #hamburgerBtn,body.landscape #navSection.navFullscreen #hamburgerBtn,body.landscape #navSection.navFullscreen #navBox.nav-navigating #hamburgerBtn{top:10px;left:calc(var(--ls-l) + 10px)}
-body.landscape #dirBanner,body.landscape #navSection.navFullscreen #dirBanner,body.landscape #navBox.nav-navigating #dirBanner,body.landscape #navSection.navFullscreen #navBox.nav-navigating #dirBanner{top:10px;left:calc(var(--ls-l) + 64px);right:calc(var(--ls-r) + 10px)}
+body.landscape #dirBanner,body.landscape #navSection.navFullscreen #dirBanner,body.landscape #navBox.nav-navigating #dirBanner,body.landscape #navSection.navFullscreen #navBox.nav-navigating #dirBanner{top:10px;left:calc(var(--ls-l) + 64px);right:calc(var(--ls-r) + 68px)} /* v1.97: banner stops clear of compass in the top-right corner */
 body.landscape #earningsPill,body.landscape #navSection.navFullscreen #earningsPill{top:10px;left:50%;right:auto;transform:translateX(-50%);min-width:190px;max-width:min(320px,calc(var(--ls-w) - 140px))} /* v1.96: weather/earnings pill centred top (nick) */
 body.landscape #weatherAlertCard,body.landscape #navSection.navFullscreen #weatherAlertCard,body.landscape #navBox.nav-navigating #weatherAlertCard,body.landscape #navSection.navFullscreen #navBox.nav-navigating #weatherAlertCard{top:64px;left:50%;right:auto;transform:translateX(-50%);width:min(340px,calc(var(--ls-w) - 20px))}
-body.landscape #compassMapBtn,body.landscape #navSection.navFullscreen #compassMapBtn,body.landscape #compassMapBtn.navActive,body.landscape #navSection.navFullscreen #compassMapBtn.navActive,body.landscape #navBox.nav-navigating #compassMapBtn.navActive,body.landscape #navSection.navFullscreen #navBox.nav-navigating #compassMapBtn.navActive{top:122px;left:auto;right:calc(var(--ls-r) + 10px)}
+body.landscape #compassMapBtn,body.landscape #navSection.navFullscreen #compassMapBtn,body.landscape #compassMapBtn.navActive,body.landscape #navSection.navFullscreen #compassMapBtn.navActive,body.landscape #navBox.nav-navigating #compassMapBtn.navActive,body.landscape #navSection.navFullscreen #navBox.nav-navigating #compassMapBtn.navActive{top:10px;left:auto;right:calc(var(--ls-r) + 10px)} /* v1.97 (nick screenshot): compass to the X — top-right corner of the 16:9 frame, above its v1.96 spot */
 body.landscape #quickChatBtn,body.landscape #navSection.navFullscreen #quickChatBtn,body.landscape #navBox.nav-navigating #quickChatBtn,body.landscape #navSection.navFullscreen #navBox.nav-navigating #quickChatBtn{top:178px;right:calc(var(--ls-r) + 10px)}
 body.landscape #milesBadge,body.landscape #navSection.navFullscreen #milesBadge,body.landscape #navBox.nav-navigating #milesBadge,body.landscape #navSection.navFullscreen #navBox.nav-navigating #milesBadge{top:178px;right:calc(var(--ls-r) + 66px)}
 body.landscape #speedBadge,body.landscape #navSection.navFullscreen #speedBadge,body.landscape #navBox.nav-navigating #speedBadge,body.landscape #navSection.navFullscreen #navBox.nav-navigating #speedBadge{top:auto;bottom:12px;left:calc(var(--ls-l) + 10px);right:auto;border-radius:50%;width:56px;height:56px;min-width:56px;padding:9px 2px}
 body.landscape #speedBadge .num{font-size:20px}
-body.landscape #recenterBtn{left:auto;right:calc(var(--ls-r) + 10px);bottom:12px}
-body.landscape #safetyQuickBtn{right:calc(var(--ls-r) + 10px);bottom:72px}
+body.landscape #recenterBtn{left:calc(50% - 158px);right:auto;bottom:12px} /* v1.97 (nick): arrow left of the Looking pill, same bottom row as portrait */
+body.landscape #safetyQuickBtn{left:calc(50% + 110px);right:auto;bottom:12px} /* v1.97 (nick): safety right of the Looking pill, same bottom row as portrait */
 body.landscape #lookingPill{bottom:12px;max-width:calc(var(--ls-w) - 180px);padding:8px 14px}
 body.landscape #lookingPill .lookingTxt{font-size:15px}
 body.landscape #lookingPill .lookingDots{margin-left:10px}
 body.landscape #lookingPill .lookingDots span{width:6px;height:6px;margin-left:5px}
 body.landscape #lookingPill .lookingDots span:first-child{margin-left:0}
-body.landscape #goOnlineBtn{bottom:12px;max-width:calc(var(--ls-w) - 180px)}
-body.landscape #etaPill,body.landscape #navSection.navFullscreen #etaPill{bottom:12px;max-width:calc(var(--ls-w) - 180px)}
+body.landscape #goOnlineBtn{bottom:12px;max-width:min(220px,calc(var(--ls-w) - 340px))}
+body.landscape #etaPill,body.landscape #navSection.navFullscreen #etaPill{bottom:12px;max-width:min(220px,calc(var(--ls-w) - 340px))} /* v1.97: centred bottom pill capped clear of the flanking recenter/safety buttons */
 body.landscape #navBox #navButtons{bottom:76px;width:min(640px,calc(var(--ls-w) - 180px))}
 body.landscape #chatToast{left:calc(var(--ls-l) + 76px);right:calc(var(--ls-r) + 76px);bottom:76px}
 body.landscape #routeOptions,body.landscape #navSection.navFullscreen #routeOptions{left:calc(var(--ls-l) + 76px);right:calc(var(--ls-r) + 76px);bottom:12px}
@@ -1590,7 +1590,7 @@ body.landscape #toTop{right:calc(var(--ls-r) + 16px);bottom:12px}
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.96 · Dec 23, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.97 · Dec 23, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1660,7 +1660,7 @@ body.landscape #toTop{right:calc(var(--ls-r) + 16px);bottom:12px}
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.96</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.97</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1728,7 +1728,7 @@ body.landscape #toTop{right:calc(var(--ls-r) + 16px);bottom:12px}
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last 4 weeks of completed orders (fee + tip), rolling — each new week goes on top and the oldest drops off. The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.96 · Dec 23, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.97 · Dec 23, 2026</p>
           </div>
         </div>
         <!-- v1.69 (nick, Dec 11 2026): alcohol delivery certificate — driver-only quick access -->
@@ -25709,7 +25709,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.96 · Dec 23, 2026";
+var BUILD_VERSION = "browser v1.97 · Dec 23, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
