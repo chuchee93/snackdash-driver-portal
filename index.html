@@ -12,14 +12,14 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <script>
-/* Cache-bust (v1.91, nick approved Dec 23 2026): same version.json check
+/* Cache-bust (v1.92, nick approved Dec 23 2026): same version.json check
    as the customer portal, but the driver portal NEVER reloads mid-delivery
    or while looking for offers. This early check only records a newer
    live build in window.__cdPendingVersion; the main auto-update code
    applies it later, only when idle/offline with no active/pending order.
    Every future driver build MUST bump version.json with the build. */
 (function(){
-  var BUILD="v1.91"; window.__cdBuild=BUILD; window.__cdPendingVersion=null;
+  var BUILD="v1.92"; window.__cdBuild=BUILD; window.__cdPendingVersion=null;
   function check(){
     if(!window.fetch)return;
     fetch("version.json?ts="+Date.now(),{cache:"no-store"})
@@ -35,14 +35,14 @@
 <link rel="icon" type="image/png" sizes="180x180" href="apple-touch-icon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <title>Carolina Dasher Driver Portal</title>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-<script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.8/dist/iife/reader/index.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.2.1/jspdf.umd.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha384-AQ3POAMqIhwS81FrUH95ekxqBZHeP5tG2JfEL3+7GuTtfRLWnrRh32UxwzM+//A9" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha384-TnlRYaR4JYz/lpaGuaiU61PjNberSA4vjLjtF+oRC/IkohkJqnWxw5EmDSOt1vA1" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" integrity="sha384-1/m+A1jVWbD3yiK3/vtFvm1+LjK1WLpSoDY+Kaxppwn/yP9BVSgdHTNQVOjrzUO5" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" integrity="sha384-c9d8RFSL+u3exBOJ4Yp3HUJXS4znl9f+z66d1y54ig+ea249SpqR+w1wyvXz/lk+" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js" integrity="sha384-BzBxP10ZE72aitqj5UMmUsbKFliP/DZqA8Wq+BNNhlIJDGoEd1tpkMYXOg9+n6sB" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.8/dist/iife/reader/index.js" integrity="sha384-5RIOo+KHGCciHLyK41mpTcVp0C18hMI2pg8subfa+P/npp/ZgenAbs7XO2F3ssSW" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js" integrity="sha384-1zP4ZOtlk2FXAOiUArpMuWf7INJJKe/ROfYFAVSeUa11DEfXdKWGiPI3dVma2Gt0" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.2.1/jspdf.umd.min.js" integrity="sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3" crossorigin="anonymous"></script>
 <style>
 *{box-sizing:border-box}
 /* v1.17 (nick, Dec 9 2026): long-press must never trigger iOS text
@@ -1475,7 +1475,7 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.91 · Dec 23, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.92 · Dec 23, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1545,7 +1545,7 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.91</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.92</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1613,7 +1613,7 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last 4 weeks of completed orders (fee + tip), rolling — each new week goes on top and the oldest drops off. The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.91 · Dec 23, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.92 · Dec 23, 2026</p>
           </div>
         </div>
         <!-- v1.69 (nick, Dec 11 2026): alcohol delivery certificate — driver-only quick access -->
@@ -25594,7 +25594,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.91 · Dec 23, 2026";
+var BUILD_VERSION = "browser v1.92 · Dec 23, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -25830,6 +25830,10 @@ var _authRestoreTimer = null, _enteredUid = null;
 var AUTH_RESTORE_GRACE_MS = 6000;
 function signedInMarker(){ try{ return localStorage.getItem("snackdash-driver-signedin") === "1" || !!getAuthBackup(); }catch(e){ return false; } }
 function setSignedInMarker(email){ try{ localStorage.setItem("snackdash-driver-signedin", "1"); }catch(e){} if(email) saveAuthBackup(email); }
+function wipeLocalStores(){ /* v1.92: sign-out wipes every local snackdash store */
+  try{ Object.keys(localStorage).forEach(function(k){ if(k.indexOf("snackdash-") === 0) localStorage.removeItem(k); }); }catch(e){}
+  try{ Object.keys(sessionStorage).forEach(function(k){ if(k.indexOf("snackdash-") === 0) sessionStorage.removeItem(k); }); }catch(e){}
+}
 function clearSignedInMarker(){ try{ localStorage.removeItem("snackdash-driver-signedin"); localStorage.removeItem("snackdash-compass-granted"); }catch(e){} clearAuthBackup(); } /* v1.48: compass-granted memory lives only while signed in */
 function requestDurableStorage(){
   try{
@@ -26059,12 +26063,17 @@ function stopListeners(){
 }
 function startListeners(){
   if(listenersStarted) return; listenersStarted = true;
-  ref("snackdash-state").on("value", function(s){ var v = s.val()||{}; var _firstState = !stateLoaded; stateLoaded = true; var prevStatus = state.status; state.status = v.status||"offline"; state.availability = !!v.availability; state.orders = v.orders||{}; healStuckDeliveryStatus(); if((state.status === "available" || state.status === "on_delivery") && ((prevStatus === "offline" && !_firstState) || !onlineSinceMs)){ onlineSinceMs = Date.now(); try{ localStorage.setItem("snackdash-online-since", String(onlineSinceMs)); }catch(e){} } /* v1.11: a dash session runs GO ONLINE -> offline; completing a dash (on_delivery -> available) must NOT restart it, and a reload mid-session keeps the persisted start */ if(state.status === "offline" && prevStatus !== "offline" && !_firstState){ recordSessionEnd(onlineSinceMs, Date.now()); onlineSinceMs = 0; try{ localStorage.removeItem("snackdash-online-since"); }catch(e){} } renderStatus(); renderOrders(); Object.keys(state.orders||{}).forEach(function(oid){ if(state.orders[oid] && state.orders[oid].status === "accepted") processFfAddPayments(oid); }); announcePaidOrders(); updateNavigatorForOrders(); promoteNextQueued(); newOrderCheck(); });
-  ref("snackdash-history").on("value", function(s){ taxHistory = s.val()||{}; renderTax(); renderEarnings(); try{ syncChatSubs(); }catch(e){} });
+  ref("snackdash-state").on("value", function(s){ var v = s.val()||{}; var _firstState = !stateLoaded; stateLoaded = true; var prevStatus = state.status; state.status = v.status||"offline"; state.availability = !!v.availability; state.orders = v.orders||{}; healStuckDeliveryStatus(); if((state.status === "available" || state.status === "on_delivery") && ((prevStatus === "offline" && !_firstState) || !onlineSinceMs)){ onlineSinceMs = Date.now(); try{ localStorage.setItem("snackdash-online-since", String(onlineSinceMs)); }catch(e){} } /* v1.11: a dash session runs GO ONLINE -> offline; completing a dash (on_delivery -> available) must NOT restart it, and a reload mid-session keeps the persisted start */ if(state.status === "offline" && prevStatus !== "offline" && !_firstState){ recordSessionEnd(onlineSinceMs, Date.now()); onlineSinceMs = 0; try{ localStorage.removeItem("snackdash-online-since"); }catch(e){} } renderStatus(); renderOrders(); Object.keys(state.orders||{}).forEach(function(oid){ if(state.orders[oid] && state.orders[oid].status === "accepted") processFfAddPayments(oid); }); announcePaidOrders(); updateNavigatorForOrders(); promoteNextQueued(); newOrderCheck(); try{ retentionSweep(); }catch(e){} });
+  ref("snackdash-history").on("value", function(s){ taxHistory = s.val()||{}; historyLoaded = true; renderTax(); renderEarnings(); try{ syncChatSubs(); }catch(e){} try{ retentionSweep(); }catch(e){} });
   ref("snackdash-expenses").on("value", function(s){ expenses = s.val()||{}; renderExpenses(); renderTax(); });
   ref("snackdash-menu").on("value", function(s){ var v = s.val()||{}; testModeFlag = !!v.testMode; renderTestModeBtn(); var bg = (typeof v.chatBackground === "string" && v.chatBackground) ? v.chatBackground : null; if(bg !== chatBgDataUrl){ chatBgDataUrl = bg; applyChatBg(); } }); /* testMode flag + chat background (v51) — the per-item overrides that used to live under this node are gone (menu lives in Cloudflare now) */
   ref("snackdash-added-items").on("value", function(s){ addedItems = s.val()||{}; renderMenu(); });
-  ref("snackdash-blacklist").on("value", function(s){ blacklistHashes = s.val()||{}; renderBlacklist(); });
+  ref("snackdash-blacklist").on("value", function(s){ blacklistHashes = s.val()||{}; renderBlacklist();
+    /* v1.92: customer check is a single-hash lookup (list is driver-only
+       under rules v15) — ensure every legacy entry also exists keyed by
+       its address hash so the lookup finds it. */
+    Object.keys(blacklistHashes).forEach(function(k){ var e = blacklistHashes[k];
+      if(e && e.addrHash && blacklistHashes[e.addrHash] !== true){ try{ ref("snackdash-blacklist/" + e.addrHash).set(true).catch(function(){}); }catch(err){} } }); });
   ref("snackdash-driver-private").on("value", function(s){ driverPrivate = s.val()||{}; renderBlacklist(); renderOrders(); });
   ref("snackdash-marked-stops").on("value", function(s){
     var v = s.val() || {};
@@ -26083,6 +26092,7 @@ function startListeners(){
     Object.keys(v).forEach(function(k){
       var r = v[k];
       if(r && r.number && Array.isArray(r.ring) && r.ring.length >= 3){
+        if(r.addr){ delete r.addr; try{ ref("snackdash-house-numbers/" + k + "/addr").remove().catch(function(){}); }catch(e){} } /* v1.92 strip legacy address */
         nav.houseNumbers[k] = r; nav.houseNumbersFb[k] = true;
       }
     });
@@ -28124,7 +28134,7 @@ function savePinOverride(addr, lat, lng){
   /* Writes the override node AND the live order's pinOverride, so the
      customer map uses the corrected pin on this order too. */
   return sha256hex(streetPart(addr)).then(function(h){
-    var rec = { lat: lat, lng: lng, addr: streetPart(addr), updatedAt: Date.now() };
+    var rec = { lat: lat, lng: lng, updatedAt: Date.now() }; /* v1.92 coords only — no stored address */
     var jobs = [ ref("snackdash-pin-overrides/" + h).set(rec) ];
     if(nav.orderId) jobs.push(updateOrder(nav.orderId, { pinOverride: { lat: lat, lng: lng, updatedAt: rec.updatedAt } }));
     return Promise.all(jobs);
@@ -28377,7 +28387,7 @@ function loadHouseNumbers(){
 function saveHouseNumber(ring, number, addr){
   var c = ringCentroid(ring);
   return houseRingKey(ring).then(function(key){
-    var rec = { number: number, ring: ring, lat: c.lat, lng: c.lng, addr: addr || "", updatedAt: Date.now() };
+    var rec = { number: number, ring: ring, lat: c.lat, lng: c.lng, updatedAt: Date.now() }; /* v1.92 coords/number only — no stored address */
     /* Local first — the number works on this phone even if the Firebase
        write is denied (rules v10 not yet published). */
     var local = loadLocalHouseNumbers();
@@ -28399,6 +28409,7 @@ function syncPendingHouseNumbers(){
     if(nav.houseNumbersFb[key]) return; // already in Firebase
     var rec = local[key];
     if(!rec || !rec.number || !Array.isArray(rec.ring)) return;
+    if(rec.addr){ delete rec.addr; saveLocalHouseNumbers(local); } /* v1.92 strip legacy address */
     try{
       ref("snackdash-house-numbers/" + key).set(rec)
         .then(function(){ var l2 = loadLocalHouseNumbers(); if(l2[key]){ delete l2[key]; saveLocalHouseNumbers(l2); } })
@@ -34727,8 +34738,10 @@ function renderBlacklist(){
   el.querySelectorAll("[data-bl-del]").forEach(function(b){
     b.onclick = function(){
       var id = b.getAttribute("data-bl-del");
+      var _raw = ((driverPrivate.blacklist)||{})[id] || {};
       ref("snackdash-driver-private/blacklist/" + id).remove();
       ref("snackdash-blacklist/" + id).remove();
+      if(_raw.address) sha256hex(streetPart(_raw.address)).then(function(h){ if(h) ref("snackdash-blacklist/" + h).remove(); }).catch(function(){});
     };
   });
 }
@@ -34741,6 +34754,7 @@ function addBlacklist(){
   Promise.all([addrHashP, namePhoneHashP]).then(function(hs){
     return Promise.all([
       ref("snackdash-blacklist/" + id).set({ id: id, addrHash: hs[0], namePhoneHash: hs[1], createdAt: Date.now() }),
+      ref("snackdash-blacklist/" + hs[0]).set(true), /* v1.92 single-hash lookup key */
       ref("snackdash-driver-private/blacklist/" + id).set({ address: addr, name: name, phone: phone, reason: $("blReason").value.trim(), createdAt: Date.now() })
     ]);
   }).then(function(){ $("blAddr").value = ""; $("blName").value = ""; $("blPhone").value = ""; $("blReason").value = ""; alert("Blocked."); })
@@ -34756,26 +34770,43 @@ function orderTime(o){
   if(typeof t === "string"){ t = Date.parse(t); }
   return isFinite(+t) ? +t : 0;
 }
-function purgeOld(){
-  if(!confirm("Purge customer names + addresses from declined orders older than 30 days and any history records that still have them? Money, miles, items, dates, order IDs and delivery photos are kept.")) return;
-  var cutoff = Date.now() - 30*24*60*60*1000;
-  var jobs = [];
-  historyList().forEach(function(h){
-    if((h.date||0) < cutoff && (h.custName || h.custAddr)){
-      jobs.push(ref("snackdash-history/" + h._id).update({ custName: "", custPhone: "", custAddr: "" }));
+var RETENTION_MS = 30*24*60*60*1000; /* v1.92 retention limit */
+function retentionJobs(){
+  var cutoff = Date.now() - RETENTION_MS, jobs = [], chatIds = {};
+  Object.keys(taxHistory||{}).forEach(function(id){
+    var h = taxHistory[id]||{};
+    if((h.date||0) && h.date < cutoff){
+      if(h.custName || h.custPhone || h.custAddr || h.deliveryPhotoDataUrl || h.ffReceiptPhotoDataUrl || h.deliveryPhotoUrl || h.deliveryLat != null || h.deliveryLng != null || h.deliveryPhotoGps)
+        jobs.push(ref("snackdash-history/" + id).update({ custName: "", custPhone: "", custAddr: "", deliveryPhotoDataUrl: null, ffReceiptPhotoDataUrl: null, deliveryPhotoUrl: null, deliveryLat: null, deliveryLng: null, deliveryAccuracyM: null, deliveryPhotoGps: null }));
+      chatIds[id] = 1;
     }
   });
-  // Declined orders never enter history, so purge them here too: same
-  // 30-day rule (by createdAt, falling back to date), same wipe — name,
-  // phone and address only. The order stays in the Declined tab with its
-  // items, totals, miles, date and pin intact.
   orderList().forEach(function(o){
-    if(o.status !== "declined") return;
+    if(o.status !== "declined" && o.status !== "completed") return;
     var ts = orderTime(o);
-    if(ts && ts < cutoff && (o.custName || o.custPhone || o.custAddr)){
-      jobs.push(orderRef(o._id).update({ custName: "", custPhone: "", custAddr: "" }));
+    if(ts && ts < cutoff){
+      if(o.custName || o.custPhone || o.custAddr || o.deliveryPhotoDataUrl || o.receiptPhotoDataUrl || o.ffReceiptPhotoDataUrl || o.driverLocation || o.deliveryLat != null || o.deliveryLng != null)
+        jobs.push(orderRef(o._id).update({ custName: "", custPhone: "", custAddr: "", deliveryPhotoDataUrl: null, receiptPhotoDataUrl: null, ffReceiptPhotoDataUrl: null, driverLocation: null, deliveryLat: null, deliveryLng: null, deliveryAccuracyM: null }));
+      chatIds[o._id] = 1;
     }
   });
+  Object.keys(chatIds).forEach(function(id){ jobs.push(ref("snackdash-chats/" + id).remove().catch(function(){})); });
+  jobs.push(ref("snackdash-pin-overrides").once("value").then(function(snap){
+    var v = snap.val()||{}, inner = [];
+    Object.keys(v).forEach(function(k){ if(v[k] && v[k].addr) inner.push(ref("snackdash-pin-overrides/" + k + "/addr").remove()); });
+    return Promise.all(inner);
+  }).catch(function(){}));
+  return jobs;
+}
+var retentionSwept = false, historyLoaded = false;
+function retentionSweep(){
+  if(retentionSwept || !stateLoaded || !historyLoaded) return;
+  retentionSwept = true;
+  Promise.all(retentionJobs()).catch(function(){}); /* silent auto-purge on sign-in */
+}
+function purgeOld(){
+  if(!confirm("Purge customer info older than 30 days? Names, phones, addresses, delivery/receipt photos, drop-off GPS and chats are deleted. Money, miles, items, dates and order IDs are kept.")) return;
+  var jobs = retentionJobs();
   Promise.all(jobs).then(function(){ $("purgeMsg").textContent = "Purged " + jobs.length + " record(s)."; })
     .catch(function(e){ $("purgeMsg").textContent = "Purge failed: " + e.message; });
 }
@@ -38942,7 +38973,7 @@ function init(){
   $("usePasswordBtn").onclick = showFullLoginWithEmail;
   $("quickPasswordBtn").onclick = showFullLoginWithEmail;
   $("lockSignOutBtn").onclick = function(){
-    explicitSignOut = true; clearSignedInMarker();
+    explicitSignOut = true; clearSignedInMarker(); wipeLocalStores();
     if(auth) auth.signOut().catch(function(){});
     showLogin();
   };
@@ -39310,8 +39341,7 @@ function init(){
     pad.appendChild(b);
   });
   $("signOutBtn").onclick = function(){
-    explicitSignOut = true; clearSignedInMarker();
-    try{ localStorage.removeItem("snackdash-driver-pin"); localStorage.removeItem("snackdash-driver-passkey"); }catch(e){}
+    explicitSignOut = true; clearSignedInMarker(); wipeLocalStores();
     if(auth) auth.signOut().catch(function(){});
     showLogin();
   };
@@ -39503,7 +39533,7 @@ function buildNumOf(m){ if(!m) return 0; return m[2] ? (+m[1] * 100 + (+m[2])) :
 function autoUpdateSafe(){
   try{
     if(typeof stateLoaded !== "undefined" && !stateLoaded) return false; // orders unknown yet — never guess
-    if(typeof state === "undefined" || !state || state.status !== "offline") return false; // v1.91: idle/offline only — never while looking for offers or mid-delivery
+    if(typeof state === "undefined" || !state || state.status !== "offline") return false; // v1.92: idle/offline only — never while looking for offers or mid-delivery
     if(typeof nav !== "undefined" && nav && (nav.active || nav.homeActive)) return false;
     if(typeof _newOrderCurrent !== "undefined" && _newOrderCurrent) return false;
     var list = (typeof orderList === "function") ? orderList() : [];
@@ -40477,7 +40507,7 @@ function onHeading(e){
 function renderAll(){ renderStatus(); renderOrders(); renderMenu(); renderTax(); renderExpenses(); renderBlacklist(); renderEarnings(); }
 document.addEventListener("DOMContentLoaded", init);
 </script>
-<script>/* v1.91 accessibility: label unlabeled inputs from placeholder/id, alt missing imgs; no layout change */
+<script>/* v1.92 accessibility: label unlabeled inputs from placeholder/id, alt missing imgs; no layout change */
 (function(){function fix(){document.querySelectorAll('input,textarea,select').forEach(function(el){if(!el.getAttribute('aria-label')&&!el.labels?.length){var t=el.placeholder||el.name||el.id;if(t)el.setAttribute('aria-label',t)}});document.querySelectorAll('img:not([alt])').forEach(function(i){i.alt='Photo'})}fix();new MutationObserver(fix).observe(document.body,{childList:true,subtree:true})})();</script>
 </body>
 </html>
