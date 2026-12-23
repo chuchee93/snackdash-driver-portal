@@ -19,7 +19,7 @@
    applies it later, only when idle/offline with no active/pending order.
    Every future driver build MUST bump version.json with the build. */
 (function(){
-  var BUILD="v1.95"; window.__cdBuild=BUILD; window.__cdPendingVersion=null;
+  var BUILD="v1.96"; window.__cdBuild=BUILD; window.__cdPendingVersion=null;
   function check(){
     if(!window.fetch)return;
     fetch("version.json?ts="+Date.now(),{cache:"no-store"})
@@ -1278,18 +1278,20 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
 .drv-card.flash{outline:2px solid #2eb598}
 
 
-/* ---- v1.95 LANDSCAPE (nick approved Dec 23 2026, design card contract) ----
-   Portrait rules above are untouched: every rule here is body.landscape
-   scoped, and body.landscape only exists at +/-90deg. Upside-down portrait
-   keeps the v1.72 lock-180 counter-rotation. Card: navigator map fills
-   frame, turn banner top-left, earnings/weather top-right, Looking pill
-   bottom-center, speed bottom-left, recenter bottom-right; offer sheet
-   docks right ~45% with map visible left inside red border; shopping
-   navy split/grid, Carolina Dasher colors; drawer left over dimmed map.
-   ID scanner + barcode camera fit landscape (16:9 stream, wide box). */
-body.landscape{--nav-safe-t:0px;--nav-clear-b:12px}
-body.landscape #app{max-width:none;padding:8px max(14px,env(safe-area-inset-right)) 24px max(14px,env(safe-area-inset-left))}
-body.landscape #loginScreen{max-width:560px;padding:6px 0 16px}
+/* ---- v1.95 LANDSCAPE + v1.96 16:9 frame (nick, Dec 23 2026) ----
+   Portrait untouched: every rule body.landscape scoped. v1.96: menus/
+   sheets/drawer/settings/offer capped to a centred 16:9 frame
+   (--ls-w = min(100vw, 100dvh*16/9); on 852x393 => 699px wide, 76px
+   side margins, clear of the Dynamic Island) and anchored inside it
+   with safe-area floors. Navigator controls anchor to the frame edges
+   too. Specificity: fullscreen/navigating portrait rules carry two IDs
+   (#navSection.navFullscreen #x, #navBox.nav-navigating #x) and beat
+   plain body.landscape #x — that is why the compass sat on the weather
+   pill in v1.95. Every navigator rule below therefore also carries the
+   fullscreen (and navigating) selector form. */
+body.landscape{--nav-safe-t:0px;--nav-clear-b:12px;--ls-w:min(100vw,177.78dvh);--ls-x:calc((100vw - var(--ls-w))/2);--ls-l:max(var(--ls-x),env(safe-area-inset-left,0px));--ls-r:max(var(--ls-x),env(safe-area-inset-right,0px))}
+body.landscape #app{max-width:var(--ls-w);padding:8px 14px 24px}
+body.landscape #loginScreen{max-width:min(560px,var(--ls-w));padding:6px 0 16px}
 body.landscape #loginScreen img.logo{width:64px;height:64px;padding:6px;margin-bottom:2px}
 body.landscape .drv-sticky{margin:0 -14px}
 body.landscape .drv-top{padding:6px 14px 4px}
@@ -1298,38 +1300,39 @@ body.landscape .drv-tabs{padding:6px 14px}
 body.landscape .drv-tab{min-height:36px}
 body.landscape #navBox{height:min(74dvh,540px);min-height:0}
 body.landscape #navSection.navFullscreen #navBox{height:100dvh}
-/* Navigator slots (card panel 1) */
-body.landscape #hamburgerBtn{top:10px;left:max(10px,env(safe-area-inset-left))}
-body.landscape #dirBanner{top:10px;left:calc(max(10px,env(safe-area-inset-left)) + 54px);right:292px}
-body.landscape #navBox.nav-navigating #dirBanner{left:calc(max(10px,env(safe-area-inset-left)) + 54px);right:292px}
-body.landscape #navBox.nav-navigating #hamburgerBtn{top:10px}
-body.landscape #earningsPill{top:10px;left:auto;right:max(10px,env(safe-area-inset-right));transform:none;min-width:190px}
-body.landscape #weatherAlertCard{top:64px;left:auto;right:max(10px,env(safe-area-inset-right));transform:none;width:min(300px,40vw)}
-body.landscape #navBox.nav-navigating #weatherAlertCard{top:64px;width:min(300px,40vw)}
-body.landscape #compassMapBtn{top:122px;right:max(10px,env(safe-area-inset-right))}
-body.landscape #compassMapBtn.navActive{top:122px;left:auto;right:max(10px,env(safe-area-inset-right))}
-body.landscape #quickChatBtn{top:178px;right:max(10px,env(safe-area-inset-right))}
-body.landscape #milesBadge{top:178px;right:calc(max(10px,env(safe-area-inset-right)) + 56px)}
-body.landscape #speedBadge{top:auto;bottom:12px;left:max(10px,env(safe-area-inset-left));right:auto;border-radius:50%;width:56px;height:56px;min-width:56px;padding:9px 2px}
+/* Navigator slots, anchored to the 16:9 frame edges */
+body.landscape #hamburgerBtn,body.landscape #navSection.navFullscreen #hamburgerBtn,body.landscape #navSection.navFullscreen #navBox.nav-navigating #hamburgerBtn{top:10px;left:calc(var(--ls-l) + 10px)}
+body.landscape #dirBanner,body.landscape #navSection.navFullscreen #dirBanner,body.landscape #navBox.nav-navigating #dirBanner,body.landscape #navSection.navFullscreen #navBox.nav-navigating #dirBanner{top:10px;left:calc(var(--ls-l) + 64px);right:calc(var(--ls-r) + 10px)}
+body.landscape #earningsPill,body.landscape #navSection.navFullscreen #earningsPill{top:10px;left:50%;right:auto;transform:translateX(-50%);min-width:190px;max-width:min(320px,calc(var(--ls-w) - 140px))} /* v1.96: weather/earnings pill centred top (nick) */
+body.landscape #weatherAlertCard,body.landscape #navSection.navFullscreen #weatherAlertCard,body.landscape #navBox.nav-navigating #weatherAlertCard,body.landscape #navSection.navFullscreen #navBox.nav-navigating #weatherAlertCard{top:64px;left:50%;right:auto;transform:translateX(-50%);width:min(340px,calc(var(--ls-w) - 20px))}
+body.landscape #compassMapBtn,body.landscape #navSection.navFullscreen #compassMapBtn,body.landscape #compassMapBtn.navActive,body.landscape #navSection.navFullscreen #compassMapBtn.navActive,body.landscape #navBox.nav-navigating #compassMapBtn.navActive,body.landscape #navSection.navFullscreen #navBox.nav-navigating #compassMapBtn.navActive{top:122px;left:auto;right:calc(var(--ls-r) + 10px)}
+body.landscape #quickChatBtn,body.landscape #navSection.navFullscreen #quickChatBtn,body.landscape #navBox.nav-navigating #quickChatBtn,body.landscape #navSection.navFullscreen #navBox.nav-navigating #quickChatBtn{top:178px;right:calc(var(--ls-r) + 10px)}
+body.landscape #milesBadge,body.landscape #navSection.navFullscreen #milesBadge,body.landscape #navBox.nav-navigating #milesBadge,body.landscape #navSection.navFullscreen #navBox.nav-navigating #milesBadge{top:178px;right:calc(var(--ls-r) + 66px)}
+body.landscape #speedBadge,body.landscape #navSection.navFullscreen #speedBadge,body.landscape #navBox.nav-navigating #speedBadge,body.landscape #navSection.navFullscreen #navBox.nav-navigating #speedBadge{top:auto;bottom:12px;left:calc(var(--ls-l) + 10px);right:auto;border-radius:50%;width:56px;height:56px;min-width:56px;padding:9px 2px}
 body.landscape #speedBadge .num{font-size:20px}
-body.landscape #recenterBtn{left:auto;right:max(10px,env(safe-area-inset-right));bottom:12px}
-body.landscape #safetyQuickBtn{right:max(10px,env(safe-area-inset-right));bottom:72px}
-body.landscape #lookingPill,body.landscape #goOnlineBtn{bottom:12px;max-width:calc(100vw - 220px)}
-body.landscape #etaPill{bottom:12px}
-body.landscape #navBox #navButtons{bottom:76px;width:min(640px,calc(100% - 180px))}
-body.landscape #chatToast{left:76px;right:76px;bottom:76px}
-body.landscape #routeOptions{left:76px;right:76px;bottom:12px}
-body.landscape #stopMarkPrompt{bottom:76px}
-/* Offer (card panel 2): right sheet, map visible left */
-body.landscape #orderFlash{top:var(--offer-vv-t,0px)}
-body.landscape #newOrderPopup{top:calc(6px + var(--offer-vv-t,0px));left:55%;right:6px;bottom:calc(6px + var(--offer-vv-b,0px));border-radius:16px}
+body.landscape #recenterBtn{left:auto;right:calc(var(--ls-r) + 10px);bottom:12px}
+body.landscape #safetyQuickBtn{right:calc(var(--ls-r) + 10px);bottom:72px}
+body.landscape #lookingPill{bottom:12px;max-width:calc(var(--ls-w) - 180px);padding:8px 14px}
+body.landscape #lookingPill .lookingTxt{font-size:15px}
+body.landscape #lookingPill .lookingDots{margin-left:10px}
+body.landscape #lookingPill .lookingDots span{width:6px;height:6px;margin-left:5px}
+body.landscape #lookingPill .lookingDots span:first-child{margin-left:0}
+body.landscape #goOnlineBtn{bottom:12px;max-width:calc(var(--ls-w) - 180px)}
+body.landscape #etaPill,body.landscape #navSection.navFullscreen #etaPill{bottom:12px;max-width:calc(var(--ls-w) - 180px)}
+body.landscape #navBox #navButtons{bottom:76px;width:min(640px,calc(var(--ls-w) - 180px))}
+body.landscape #chatToast{left:calc(var(--ls-l) + 76px);right:calc(var(--ls-r) + 76px);bottom:76px}
+body.landscape #routeOptions,body.landscape #navSection.navFullscreen #routeOptions{left:calc(var(--ls-l) + 76px);right:calc(var(--ls-r) + 76px);bottom:12px}
+body.landscape #stopMarkPrompt{bottom:76px;max-width:calc(var(--ls-w) - 40px)}
+/* Offer: red frame = the 16:9 frame; sheet docks right inside it */
+body.landscape #orderFlash{top:var(--offer-vv-t,0px);left:var(--ls-x);right:var(--ls-x)}
+body.landscape #newOrderPopup{top:calc(6px + var(--offer-vv-t,0px));left:calc(50vw + var(--ls-w)*0.05);right:calc(var(--ls-r) + 6px);bottom:calc(6px + var(--offer-vv-b,0px));border-radius:16px}
 body.landscape #newOrderPopup .nop-offer,body.landscape #newOrderPopup .nop-confirm{padding:12px 14px}
 body.landscape #newOrderPopup .nop-decline-pill{top:10px}
-body.landscape #itemListPopup{top:var(--menu-vv-t,0px);left:55%;right:0}
-body.landscape #dropoffPopup{left:55%;right:10px;bottom:10px;max-height:calc(100dvh - 20px)}
-body.landscape.flash-on #navSheet{top:6px;left:55%;right:6px;bottom:6px}
-/* Sheets / shopping (card panel 3) */
-body.landscape #navSheet{left:12%;right:12%;bottom:calc(8px + var(--menu-vv-b,0px));max-height:calc(100dvh - 16px);border-radius:16px;background:#01193D}
+body.landscape #itemListPopup{top:var(--menu-vv-t,0px);left:calc(50vw + var(--ls-w)*0.05);right:var(--ls-r);bottom:var(--menu-vv-b,0px)}
+body.landscape #dropoffPopup{left:calc(50vw + var(--ls-w)*0.05);right:calc(var(--ls-r) + 10px);bottom:10px;max-height:calc(100dvh - 20px)}
+body.landscape.flash-on #navSheet{top:6px;left:calc(50vw + var(--ls-w)*0.05);right:calc(var(--ls-r) + 6px);bottom:6px;max-height:none}
+/* Sheets / shopping: centred inside the frame, never full-width */
+body.landscape #navSheet{left:calc(var(--ls-l) + 8px);right:calc(var(--ls-r) + 8px);bottom:calc(8px + var(--menu-vv-b,0px));max-height:calc(100dvh - 16px);border-radius:16px;background:#01193D}
 body.landscape #navSheet .sheetBody{padding:2px 14px 14px}
 body.landscape .shopTabs{border-bottom:0;gap:8px}
 body.landscape .shopTab{background:#fff;color:#01193D;border-radius:10px;border-bottom:0;min-height:42px}
@@ -1341,30 +1344,33 @@ body.landscape .shopPhotos img{width:76px;height:76px}
 body.landscape [data-shop-scan]{background:#2563EB!important;color:#fff}
 body.landscape [data-shop-found]{background:#22B14C!important;color:#fff;border-color:#22B14C}
 body.landscape [data-shop-oos]{background:#fff!important;color:#DE0202!important;border:2px solid #DE0202}
-body.landscape #navSheet[data-kind="shopper-list"]{left:8px;right:8px}
 body.landscape #navSheet[data-kind="shopper-list"] .sheetBody{display:grid;grid-template-columns:1fr 1fr;column-gap:12px;align-items:start}
 body.landscape #navSheet[data-kind="shopper-list"] .sheetTitle,body.landscape #navSheet[data-kind="shopper-list"] .shopTabs,body.landscape #navSheet[data-kind="shopper-list"] .shopGroup,body.landscape #navSheet[data-kind="shopper-list"] .sheetRow{grid-column:1/-1}
-/* Drawer (card panel 4) + settings */
-body.landscape #settingsDrawer{top:8px;bottom:8px;width:min(340px,42vw);border-radius:0 16px 16px 0}
-body.landscape #drawerGrabTab{top:50%}
-body.landscape #drawerGrabTab.on{transform:translate(calc(min(340px,42vw) - 4px),-50%)}
+/* Drawer + settings: inside the frame, clear of the Dynamic Island.
+   Closed drawer translates past its frame offset so no sliver shows. */
+body.landscape #settingsDrawer{top:calc(8px + var(--menu-vv-t,0px));bottom:calc(8px + var(--menu-vv-b,0px));left:var(--ls-l);width:min(340px,calc(var(--ls-w)*0.42));border-radius:16px;transform:translateX(calc(-100% - var(--ls-l) - 16px))}
+body.landscape #settingsDrawer.open{transform:none}
+body.landscape #drawerGrabTab{left:var(--ls-l);top:50%}
+body.landscape #drawerGrabTab.on{transform:translate(calc(min(340px,calc(var(--ls-w)*0.42)) - 4px),-50%)}
 body.landscape .drawerHeader{padding:10px 16px 8px}
 body.landscape .drawerRow{padding:10px 16px;font-size:16px}
-body.landscape #settingsViewBar{padding:10px max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left))}
-body.landscape #settingsViewBody{max-width:900px;margin:0 auto;padding:10px 16px 20px}
-/* ID scanner + barcode camera landscape */
-body.landscape #idScanModal{padding:8px}
-body.landscape #idScanCard{width:min(680px,calc(100vw - 24px));max-height:calc(100dvh - 16px);overflow-y:auto;padding:8px 12px}
+body.landscape #settingsView{top:calc(8px + var(--menu-vv-t,0px));bottom:calc(8px + var(--menu-vv-b,0px));left:var(--ls-l);right:var(--ls-r);border-radius:16px}
+body.landscape #settingsViewBar{padding:10px 12px;border-radius:16px 16px 0 0}
+body.landscape #settingsViewBody{max-width:min(900px,var(--ls-w));margin:0 auto;padding:10px 16px 20px}
+/* ID scanner + barcode camera: cards capped to the frame */
+body.landscape #idScanModal{padding:8px calc(var(--ls-r) + 8px) 8px calc(var(--ls-l) + 8px)}
+body.landscape #idScanCard{width:min(680px,calc(var(--ls-w) - 16px));max-height:calc(100dvh - 16px);overflow-y:auto;padding:8px 12px}
 body.landscape #idScannerBox{width:min(100%,calc((100dvh - 232px)*1.586));margin:0 auto}
-body.landscape #scannerModal{padding:8px!important}
-body.landscape #scannerCard{width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 16px);padding:8px 12px}
+body.landscape #scannerModal{padding:8px calc(var(--ls-r) + 8px)!important}
+body.landscape #scannerCard{width:min(760px,calc(var(--ls-w) - 16px));max-height:calc(100dvh - 16px);padding:8px 12px}
 body.landscape #scannerBox{height:min(54dvh,280px);min-height:150px}
-body.landscape #photoModal,body.landscape #shopperPhotoModal{padding:8px max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left))}
+body.landscape #photoModal,body.landscape #shopperPhotoModal{padding:8px calc(var(--ls-r) + 14px) 8px calc(var(--ls-l) + 14px)}
 body.landscape #photoPreview img,body.landscape #shopperPhotoPreview img{max-height:calc(100dvh - 170px);object-fit:contain}
+body.landscape #certViewer,body.landscape .cpv,body.landscape #photoZoomOverlay{left:var(--ls-x);right:var(--ls-x)}
 body.landscape .certViewerBar{padding:10px 12px}
 body.landscape .certViewerStage img,body.landscape .cpvWrap img{max-height:calc(100dvh - 96px)}
 body.landscape .cpvBar{padding:8px 12px}
-body.landscape #toTop{right:max(16px,env(safe-area-inset-right));bottom:12px}
+body.landscape #toTop{right:calc(var(--ls-r) + 16px);bottom:12px}
 
 :focus-visible{outline:3px solid #2563EB;outline-offset:2px}
 </style>
@@ -1584,7 +1590,7 @@ body.landscape #toTop{right:max(16px,env(safe-area-inset-right));bottom:12px}
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.95 · Dec 23, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.96 · Dec 23, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1654,7 +1660,7 @@ body.landscape #toTop{right:max(16px,env(safe-area-inset-right));bottom:12px}
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.95</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.96</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1722,7 +1728,7 @@ body.landscape #toTop{right:max(16px,env(safe-area-inset-right));bottom:12px}
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last 4 weeks of completed orders (fee + tip), rolling — each new week goes on top and the oldest drops off. The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.95 · Dec 23, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.96 · Dec 23, 2026</p>
           </div>
         </div>
         <!-- v1.69 (nick, Dec 11 2026): alcohol delivery certificate — driver-only quick access -->
@@ -25703,7 +25709,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.95 · Dec 23, 2026";
+var BUILD_VERSION = "browser v1.96 · Dec 23, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -40203,7 +40209,7 @@ function menuAnchorLock(){
       else if(drop && !drop.classList.contains("hidden")){ ref = drop; refTop = null; /* bottom-anchored: target = innerHeight - (clear-b + offer-b), i.e. the computed bottom WITHOUT the current menu var (computed bottom already includes it, so add it back out). */ refBottom = window.innerHeight - (parseFloat(getComputedStyle(drop).bottom) || 0) + curB; }
       else if(item && !item.classList.contains("hidden")){ ref = item; refTop = document.body.classList.contains("landscape") ? 0 : 59; refBottom = window.innerHeight; }
       else if(drawer && drawer.classList.contains("open")){ ref = drawer; if(document.body.classList.contains("landscape")){ refTop = 8; refBottom = window.innerHeight - 8; } else { refTop = (parseFloat(cs.getPropertyValue("--offer-safe-t")) || 59) + 61; refBottom = window.innerHeight - ((parseFloat(cs.getPropertyValue("--nav-clear-b")) || 20) + 70); } } /* v95: drawer sits between header and footer, not full-height */
-      else if(sview && !sview.classList.contains("hidden")){ ref = sview; refTop = 0; refBottom = window.innerHeight; }
+      else if(sview && !sview.classList.contains("hidden")){ ref = sview; if(document.body.classList.contains("landscape")){ refTop = 8; refBottom = window.innerHeight - 8; } else { refTop = 0; refBottom = window.innerHeight; } } /* v1.96: landscape settings view is a 16:9-framed card inset 8px */
       else if(modal){ ref = modal; refTop = 0; refBottom = window.innerHeight; }
       if(ref){
         void ref.offsetHeight; /* forced reflow so the rect below is fresh (v72 trick) */
