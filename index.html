@@ -903,7 +903,10 @@ footer{margin-top:28px;color:#999;font-size:12px;text-align:center}
    map panning or taps, because the map's pan handler only excludes
    <button> targets and the pill is a div whose pointer events bubble
    straight to #navBox. */
-#lookingPill{position:absolute;left:50%;bottom:calc(var(--nav-clear-b) + var(--nav-pill-b) + var(--nav-vv-b,0px));transform:translateX(-50%);z-index:var(--z-pill);display:flex;align-items:center;background:#111928;color:#fff;border:1px solid rgba(255,65,70,.85);border-radius:999px;padding:13px 16px;white-space:nowrap;max-width:calc(100vw - 110px);animation:lookingGlow 2s ease-in-out infinite} /* v74: + var(--nav-vv-b,0px) gap lock (see #goOnlineBtn). */
+#lookingPill{position:absolute;left:50%;bottom:calc(var(--nav-clear-b) + var(--nav-pill-b) + var(--nav-vv-b,0px));transform:translateX(-50%) translateZ(0);z-index:var(--z-pill);display:flex;align-items:center;background:#111928;color:#fff;border:1px solid rgba(255,65,70,.85);border-radius:999px;padding:13px 16px;white-space:nowrap;max-width:calc(100vw - 110px);box-shadow:inset 0 0 0 1px rgba(255,91,97,.40),0 0 0 1px rgba(255,65,70,.45),0 0 10px 1px rgba(255,65,70,.30),0 0 22px 4px rgba(255,65,70,.14)} /* v74 gap lock. v1.86 (nick, Dec 22 2026): pill blinked out between glow peaks after ~10 min online (video: visible only near the 2s glow peak, dots gone too, GO ONLINE never appeared so status never flapped) — animating a huge multi-layer box-shadow (78px blur) on the pill itself forces a full repaint every frame over the Mapbox WebGL canvas, and iOS eventually drops/throttles that paint. The pill now carries only the STATIC rest shadow; the breathing glow lives on ::before below, animating OPACITY only (compositor, no repaint). Same geometry, same look. */
+/* v1.86: breathing glow layer — peak shadow painted once, opacity breathes */
+#lookingPill::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 1px rgba(255,91,97,.75),0 0 0 3px rgba(255,65,70,.85),0 0 22px 6px rgba(255,65,70,.60),0 0 46px 14px rgba(255,65,70,.32),0 0 78px 26px rgba(255,65,70,.16);opacity:.15;animation:lookingGlow 2s ease-in-out infinite;will-change:opacity}
+#lookingPill>*{position:relative}
 /* v73 order-arrival flash (nick, Dec 7 2026 — restyled): the chime
    sometimes stays silent on iOS when the AudioContext re-suspends
    after idle — this red screen-edge border pulses WITH the chirp so an
@@ -971,15 +974,12 @@ body.flash-on #navSheet{top:calc(6px + var(--offer-vv-t,0px) + var(--offer-safe-
    so the tap guard treats it like any other main-screen button. */
 .lookingTxt{font-size:17px;font-weight:600;letter-spacing:.01em}
 .lookingDots{display:flex;align-items:center;margin-left:14px}
-.lookingDots span{width:8px;height:8px;border-radius:50%;background:#FF4146;margin-left:7px;animation:lookingDot .66s ease-in-out infinite}
+.lookingDots span{width:8px;height:8px;border-radius:50%;background:#FF4146;margin-left:7px;animation:lookingDot .66s ease-in-out infinite;will-change:transform}
 .lookingDots span:first-child{margin-left:0}
 .lookingDots span:nth-child(2){animation-delay:.12s}
 .lookingDots span:nth-child(3){animation-delay:.24s}
 @keyframes lookingDot{0%,50%,100%{transform:translateY(0) scale(1)}25%{transform:translateY(-12px) scale(1.16)}}
-@keyframes lookingGlow{
-  0%,100%{box-shadow:inset 0 0 0 1px rgba(255,91,97,.40),0 0 0 1px rgba(255,65,70,.45),0 0 10px 1px rgba(255,65,70,.30),0 0 22px 4px rgba(255,65,70,.14)}
-  50%{box-shadow:inset 0 0 0 1px rgba(255,91,97,.75),0 0 0 3px rgba(255,65,70,.85),0 0 22px 6px rgba(255,65,70,.60),0 0 46px 14px rgba(255,65,70,.32),0 0 78px 26px rgba(255,65,70,.16)}
-}
+@keyframes lookingGlow{0%,100%{opacity:.15}50%{opacity:1}} /* v1.86: opacity only — see #lookingPill note */
 #recenterBtn,#safetyQuickBtn{position:absolute;z-index:var(--z-nav-buttons);width:48px;height:48px;border-radius:50%;background:rgba(20,20,20,.92);color:#fff;border:1px solid #555;font-size:20px;padding:0;display:flex;align-items:center;justify-content:center}
 /* v56 (nick, Dec 6 2026): bottom row rebalanced from his idle screenshot —
    recenter moves from bottom-right to BOTTOM-LEFT (the compass's old spot),
@@ -1451,7 +1451,7 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.85 · Dec 19, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.86 · Dec 22, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1521,7 +1521,7 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.85</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.86</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1589,7 +1589,7 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last 4 weeks of completed orders (fee + tip), rolling — each new week goes on top and the oldest drops off. The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.85 · Dec 19, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.86 · Dec 22, 2026</p>
           </div>
         </div>
         <!-- v1.69 (nick, Dec 11 2026): alcohol delivery certificate — driver-only quick access -->
@@ -25570,7 +25570,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.84 · Dec 19, 2026";
+var BUILD_VERSION = "browser v1.86 · Dec 22, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
