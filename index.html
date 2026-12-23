@@ -19,7 +19,7 @@
    applies it later, only when idle/offline with no active/pending order.
    Every future driver build MUST bump version.json with the build. */
 (function(){
-  var BUILD="v1.93"; window.__cdBuild=BUILD; window.__cdPendingVersion=null;
+  var BUILD="v1.94"; window.__cdBuild=BUILD; window.__cdPendingVersion=null;
   function check(){
     if(!window.fetch)return;
     fetch("version.json?ts="+Date.now(),{cache:"no-store"})
@@ -1188,8 +1188,22 @@ body.lock-portrait.lock-ccw #scannerModal, body.lock-portrait.lock-ccw #photoMod
    frame's height). */
 body.lock-portrait #navBox{ height:min(62vw,540px); }
 body.lock-portrait #navSection.navFullscreen #navBox{ height:100vw; }
+/* v1.94 (nick, Dec 23 2026 — rotated screenshot): the fullscreen SECTION
+   itself was missed in the swap above — its height stayed 100dvh (the
+   short side in landscape) while the rotated frame is 100vw tall, so the
+   section clipped the correctly-sized navBox and the page underneath
+   showed beside the map, looking like an old layout. Same audit, same
+   miss class: drawer grab tab offset, scanner camera box height, ID
+   card width, and the two pill max-widths all sized off the unswapped
+   axis inside the frame. Portrait (unlocked) geometry untouched. */
+body.lock-portrait #navSection.navFullscreen{ height:100vw; }
 body.lock-portrait #navSheet{ max-height:78vw; }
 body.lock-portrait #settingsDrawer{ width:min(78vh,340px); }
+body.lock-portrait #drawerGrabTab.on{ transform:translate(calc(min(78vh,340px) - 4px),-50%); }
+body.lock-portrait #scannerBox{ height:min(32vw,220px); }
+body.lock-portrait #idScanCard{ width:min(340px,calc(100dvh - 32px)); }
+body.lock-portrait #earningsPill.wx-alert{ max-width:min(300px,calc(100dvh - 130px)); }
+body.lock-portrait #lookingPill{ max-width:calc(100dvh - 110px); }
 /* The back-to-top button lives outside the portal, so it is placed by hand:
    the portal's bottom-right corner sits at the viewport's bottom-left
    (clockwise) or top-right (counter-clockwise), and the arrow turns to
@@ -1214,9 +1228,15 @@ body.lock-portrait.lock-180 .cpv{
   left:0 !important; top:0 !important; transform:rotate(180deg);
 }
 body.lock-portrait.lock-180 #navBox{ height:min(62vh,540px); }
+body.lock-portrait.lock-180 #navSection.navFullscreen{ height:100vh; height:100dvh; }
 body.lock-portrait.lock-180 #navSection.navFullscreen #navBox{ height:100vh; height:100dvh; }
 body.lock-portrait.lock-180 #navSheet{ max-height:78vh; }
 body.lock-portrait.lock-180 #settingsDrawer{ width:min(78vw,340px); }
+body.lock-portrait.lock-180 #drawerGrabTab.on{ transform:translate(calc(min(78vw,340px) - 4px),-50%); }
+body.lock-portrait.lock-180 #scannerBox{ height:min(32dvh,220px); }
+body.lock-portrait.lock-180 #idScanCard{ width:min(340px,calc(100vw - 32px)); }
+body.lock-portrait.lock-180 #earningsPill.wx-alert{ max-width:min(300px,calc(100vw - 130px)); }
+body.lock-portrait.lock-180 #lookingPill{ max-width:calc(100vw - 110px); }
 /* #toTop lives outside the portal: after a 180° turn the portal's
    bottom-right corner sits at the viewport's top-left, and the arrow
    turns to point at the portal's top. */
@@ -1475,7 +1495,7 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.93 · Dec 23, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.94 · Dec 23, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1545,7 +1565,7 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.93</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.94</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1613,7 +1633,7 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last 4 weeks of completed orders (fee + tip), rolling — each new week goes on top and the oldest drops off. The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.93 · Dec 23, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.94 · Dec 23, 2026</p>
           </div>
         </div>
         <!-- v1.69 (nick, Dec 11 2026): alcohol delivery certificate — driver-only quick access -->
@@ -25594,7 +25614,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.93 · Dec 23, 2026";
+var BUILD_VERSION = "browser v1.94 · Dec 23, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
