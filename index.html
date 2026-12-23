@@ -1452,7 +1452,7 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.88 · Dec 23, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.89 · Dec 23, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1522,7 +1522,7 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.88</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.89</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1590,7 +1590,7 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last 4 weeks of completed orders (fee + tip), rolling — each new week goes on top and the oldest drops off. The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.88 · Dec 23, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.89 · Dec 23, 2026</p>
           </div>
         </div>
         <!-- v1.69 (nick, Dec 11 2026): alcohol delivery certificate — driver-only quick access -->
@@ -25571,7 +25571,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.88 · Dec 23, 2026";
+var BUILD_VERSION = "browser v1.89 · Dec 23, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -30228,7 +30228,7 @@ function wireSheet(kind, body){
       t.onclick = function(){ shopperTab = t.getAttribute("data-shop-tab"); shopperMenuIdx = null; openShopperList(id); };
     });
     body.querySelectorAll("[data-shop-scan]").forEach(function(b){
-      b.onclick = function(){ openScanner("order", id, +b.getAttribute("data-shop-scan")); };
+      b.onclick = function(){ var _i=+b.getAttribute("data-shop-scan"); var _o=shopperOrder(); if(_o && shelfTopUpPending(_o,_i)){ alert("Waiting on the customer: approve the shelf-price top-up or refund this item before buying it."); return; } openScanner("order", id, _i); };
     });
     /* v84: tap a placeholder photo slot to add that photo. v1.11
        (nick, Dec 8 2026): tapping a REAL item photo blows it up
@@ -30279,6 +30279,18 @@ function wireSheet(kind, body){
   if(kind === "shopper-edit"){
     var sv = body.querySelector("#shopEditSaveBtn");
     if(sv) sv.onclick = function(){ shopperSaveItemEdit(shopperOrderId, shopperEditIdx); };
+    var pe = body.querySelector("#shopEditPrice"), ce = body.querySelector("#shopEditCalc");
+    var updCalc = function(){
+      if(!pe || !ce) return;
+      var o3 = shopperOrder(), it3 = o3 ? (o3.items||[])[shopperEditIdx] : null;
+      if(!it3) return;
+      var shelf = parseFloat(pe.value), menu = +it3.price || 0;
+      var calc = isFinite(shelf) ? shelfTopUpCalc(menu, shelf, +it3.qty||1, o3.paymentMethod === "venmo" ? "venmo" : "square") : null;
+      ce.textContent = calc ? ("Top-up to request: " + money(calc.totalCents/100) + " (difference " + money(calc.baseCents/100) + " + fee " + money(calc.feeCents/100) + ") — customer sees only " + money(calc.totalCents/100) + ".")
+        : (isFinite(shelf) && shelf < menu ? "Customer refunded " + money((menu-shelf)*(+it3.qty||1)) + " difference." : "");
+      if(sv) sv.textContent = calc ? ("Save & request top-up " + money(calc.totalCents/100)) : "Save aisle & price";
+    };
+    if(pe){ pe.oninput = updCalc; updCalc(); }
     var eb = body.querySelector("#shopEditBackBtn");
     if(eb) eb.onclick = function(){ shopperMenuIdx = null; openShopperList(shopperOrderId); };
     /* v57: clear a wrong linked barcode from the edit sheet. */
@@ -32567,6 +32579,7 @@ function countScanForItem(o, it, lineFn){
    scan does. */
 function markItemFoundManually(orderId, idx){
   var o = state.orders[orderId] || {};
+  if(shelfTopUpPending(o, idx)){ alert("Waiting on the customer: approve the shelf-price top-up or refund this item before buying it."); return; }
   var it = (o.items||[])[idx] || {};
   if(!it.name) return;
   /* v91: Mark found on an item with a driver-added substitution is
@@ -34824,7 +34837,10 @@ function chatMsgHtml(m, msgs){
     else if(st === "paid") h += '<br><b>Paid (test simulated) ✓</b>';
     else if(st === "pending") h += '<br><b>Payment sent — confirm once it lands:</b>'
       + '<button type="button" data-topup-confirm="' + esc(r.requestId) + '">Confirm top-up ' + money(r.totalCents/100) + '</button>';
-    else h += '<br>Awaiting customer payment…';
+    else if(st === "refund-requested") h += '<br><b>Customer chose Refund item.</b>'
+      + (r.kind === "shelf-price" ? '<button type="button" data-shelf-refund="' + esc(r.requestId) + '" data-shelf-idx="' + (+r.idx||0) + '">Refund item ' + money(((+r.menuCents||0)*(+r.qty||1))/100) + '</button>' : '');
+    else if(st === "refunded") h += '<br><b>Item refunded ✓</b>';
+    else h += '<br>Awaiting customer choice…';
     h += '</div>';
   }
   return h;
@@ -35578,7 +35594,7 @@ function subscribeChat(id){
   msgsRef.on("value", function(s){
     var v = s.val()||{};
     var prev = chatCache[id] || null; // null on the first load: prime only, never notify for backlog
-    var next = Object.keys(v).map(function(k){ var m = v[k]||{}; return { id: k, sender: m.sender||"", text: m.text||"", img: m.img||"", subPick: m.subPick||null, subPrice: (typeof m.subPrice === "number" ? m.subPrice : null), subOffer: m.subOffer||null, ffAddPay: m.ffAddPay||null, extraTip: m.extraTip||null, topUp: m.topUp||null, topUpReq: m.topUpReq||null, topUpPay: m.topUpPay||null, topUpConfirm: m.topUpConfirm||null, markupStrokes: m.markupStrokes||null, createdAt: m.createdAt||0 }; });
+    var next = Object.keys(v).map(function(k){ var m = v[k]||{}; return { id: k, sender: m.sender||"", text: m.text||"", img: m.img||"", subPick: m.subPick||null, subPrice: (typeof m.subPrice === "number" ? m.subPrice : null), subOffer: m.subOffer||null, ffAddPay: m.ffAddPay||null, extraTip: m.extraTip||null, topUp: m.topUp||null, topUpReq: m.topUpReq||null, topUpPay: m.topUpPay||null, topUpConfirm: m.topUpConfirm||null, topUpRefund: m.topUpRefund||null, topUpRefundDone: m.topUpRefundDone||null, markupStrokes: m.markupStrokes||null, createdAt: m.createdAt||0 }; });
     chatCache[id] = next;
     processFfAddPayments(id);
     processExtraTips(id); // v1.02: additional tip after completion
@@ -35671,7 +35687,9 @@ function bindChat(root){
     box.addEventListener("click", function(e){
       var t = e.target;
       if(t && t.classList && t.classList.contains("chatImg")) openChatPhotoViewer(id, t.getAttribute("src"));
-      var cb = t && t.closest ? t.closest("[data-topup-confirm]") : null;
+      var srb = t && t.closest ? t.closest("[data-shelf-refund]") : null;
+    if(srb) shelfRefundExecute(id, srb.getAttribute("data-shelf-refund"), +srb.getAttribute("data-shelf-idx"));
+    var cb = t && t.closest ? t.closest("[data-topup-confirm]") : null;
       if(cb) chatTopUpConfirmSend(id, cb.getAttribute("data-topup-confirm"));
     });
   });
@@ -36019,9 +36037,62 @@ function chatTopUpStatus(msgs, requestId){
   var st = "requested";
   (msgs || []).forEach(function(m){
     if(m.topUpPay && m.topUpPay.requestId === requestId) st = m.topUpPay.simulated || m.topUpPay.status === "paid" ? "paid" : "pending";
+    if(m.topUpRefund && m.topUpRefund.requestId === requestId) st = "refund-requested";
+    if(m.topUpRefundDone && m.topUpRefundDone.requestId === requestId) st = "refunded";
     if(m.topUpConfirm && m.topUpConfirm.requestId === requestId) st = "confirmed";
   });
   return st;
+}
+/* Shelf-price top-up (Dec 23 2026, nick): type shelf price, app does
+   difference x qty + payment-fee gross-up. Customer sees final only,
+   Approve pays / Refund item refunds that item. Item/checkout wait
+   until top-up confirmed (or test-simulated paid) or item refunded. */
+function shelfTopUpCalc(menuPrice, shelfPrice, qty, method){
+  var baseCents = Math.round((shelfPrice - menuPrice) * (qty||1) * 100);
+  if(baseCents <= 0) return null;
+  var feeCents = chatTopUpFeeCents(baseCents, method);
+  var totalCents = baseCents + feeCents;
+  if(method === "square" && totalCents < 100) totalCents = 100;
+  return { baseCents: baseCents, feeCents: feeCents, totalCents: totalCents };
+}
+function shelfTopUpFor(o, idx){
+  var msgs = chatSortedMsgs(shopperOrderKey(o)), found = null;
+  msgs.forEach(function(m){ if(m.topUpReq && m.topUpReq.kind === "shelf-price" && +m.topUpReq.idx === +idx) found = m.topUpReq; });
+  if(!found) return null;
+  found = Object.assign({}, found); found.status = chatTopUpStatus(msgs, found.requestId);
+  return found;
+}
+function shelfTopUpPending(o, idx){
+  if(o && o.refundedItems && o.refundedItems[idx]) return false;
+  var r = shelfTopUpFor(o, idx);
+  return !!(r && r.status !== "confirmed" && r.status !== "paid" && r.status !== "refunded");
+}
+function shelfTopUpSend(orderId, idx, menuPrice, shelfPrice){
+  var o = state.orders[orderId] || {}, it = (o.items||[])[idx] || {};
+  var method = o.paymentMethod === "venmo" ? "venmo" : "square";
+  var calc = shelfTopUpCalc(menuPrice, shelfPrice, +it.qty||1, method);
+  if(!calc || !db) return Promise.resolve(false);
+  var requestId = "tu" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  var mid = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  var text = "Shelf price check: " + it.name + " is " + money(shelfPrice) + " in store (Carolina Dasher page " + money(menuPrice) + "). Top-up " + money(calc.totalCents/100) + " to cover it — tap Approve below, or Refund item and that item will be refunded in full. Nick will not buy it until you choose.";
+  return db.ref(CHAT_NODE + "/" + orderId + "/messages/" + mid).set({
+    id: mid, sender: "driver", text: text,
+    topUpReq: { requestId: requestId, kind: "shelf-price", idx: idx, itemName: it.name || "",
+      menuCents: Math.round(menuPrice*100), shelfCents: Math.round(shelfPrice*100), qty: +it.qty||1,
+      baseCents: calc.baseCents, feeCents: calc.feeCents, totalCents: calc.totalCents,
+      method: method, reason: "shelf price difference", status: "requested" },
+    createdAt: firebase.database.ServerValue.TIMESTAMP
+  }).then(function(){ return true; }).catch(function(e){ alert("Top-up request failed to send: " + (e && e.message ? e.message : e)); return false; });
+}
+function shelfRefundExecute(id, requestId, idx){
+  refundItemByIdx(id, idx, "refund").then(function(){
+    var o = state.orders[id] || {};
+    if(!(o.refundedItems && o.refundedItems[idx])) return;
+    var mid = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    if(db) db.ref(CHAT_NODE + "/" + id + "/messages/" + mid).set({ id: mid, sender: "driver",
+      text: "That item has been refunded in full.", topUpRefundDone: { requestId: requestId, idx: idx },
+      createdAt: firebase.database.ServerValue.TIMESTAMP }).catch(function(){});
+  });
 }
 function chatTopUpToggle(id){
   var d = chatTopUpDrafts[id] || (chatTopUpDrafts[id] = { open: false, amount: "", reason: "" });
@@ -36044,9 +36115,7 @@ function chatTopUpRequestSend(id){
   if(method === "square" && totalCents < 100) totalCents = 100; /* Square $1 minimum */
   var requestId = "tu" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   var mid = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  var text = "💲 Top-up request: " + money(totalCents/100) + " — " + reason
-    + " (difference " + money(baseCents/100) + " + " + money(feeCents/100)
-    + " payment fee, no second delivery fee). Tap Pay below.";
+  var text = "💲 Top-up request: " + money(totalCents/100) + " — " + reason + ". Tap Approve below.";
   db.ref(CHAT_NODE + "/" + id + "/messages/" + mid).set({
     id: mid, sender: "driver", text: text,
     topUpReq: { requestId: requestId, baseCents: baseCents, feeCents: feeCents,
@@ -36223,7 +36292,7 @@ function shopperCountsFor(o){
   (o.items || []).forEach(function(it, i){ if(shopperItemDone(o, it, i)) done++; else todo++; });
   return { done: done, todo: todo };
 }
-function shopperAllDone(o){ var c = shopperCountsFor(o); return (o.items || []).length > 0 && c.todo === 0; }
+function shopperAllDone(o){ var c = shopperCountsFor(o); if((o.items||[]).some(function(it,i){ return shelfTopUpPending(o,i); })) return false; return (o.items || []).length > 0 && c.todo === 0; }
 /* ---- Substitute picks (v52) ----
    The customer picks a substitution in THEIR portal (v52) and the pick is
    saved as a structured chat message (sender "customer", subPick payload
@@ -36633,7 +36702,8 @@ function sheetShopperEditHTML(){
   } else {
     h += '<p class="muted small" style="margin:4px 0">No barcode linked to this item.</p>';
   }
-  h += '<p class="muted small" style="margin-top:12px">The aisle and price are saved to the central menu, so the fix sticks for future orders. If the shelf price is lower than the menu price, the customer is refunded the difference. If it is higher, no extra charge is made — the difference is shown on the item and you absorb it.</p>';
+  h += '<p class="muted small" style="margin-top:12px">Type the shelf price — the app does the math. Lower: customer refunded the difference. Higher: customer gets a final-amount top-up request (Approve pays it, Refund item refunds that item in full) and you do not buy it until the top-up is confirmed. You never spend your own money.</p>';
+  h += '<p class="muted small" id="shopEditCalc" style="font-weight:800"></p>';
   h += '<p class="muted small" id="shopEditMsg"></p>';
   h += '<button type="button" class="sheetRow danger" id="shopEditSaveBtn">Save aisle &amp; price</button>';
   h += '<button type="button" class="sheetRow" id="shopEditBackBtn">Back to shopping list</button>';
@@ -36693,7 +36763,9 @@ function shopperSaveItemEdit(orderId, idx){
     }
     if(!priceChanged){ openShopperList(orderId); return; }
     var diffCents = Math.round((origUnit - newPrice) * qty * 100);
-    var items2 = (o.items || []).map(function(x, j){ if(j === idx){ var c = Object.assign({}, x); c.price = Math.round(newPrice*100)/100; return c; } return x; });
+    /* Pricier shelf: order item price stays at page price until customer
+       approves top-up (refund then returns full page price). */
+    var items2 = diffCents < 0 ? (o.items || []) : (o.items || []).map(function(x, j){ if(j === idx){ var c = Object.assign({}, x); c.price = Math.round(newPrice*100)/100; return c; } return x; });
     var pf2 = Object.assign({}, o.priceFix || {});
     var rec = { oldPrice: origUnit, newPrice: Math.round(newPrice*100)/100, diffCents: diffCents, at: Date.now() };
     pf2[idx] = rec;
@@ -36705,6 +36777,10 @@ function shopperSaveItemEdit(orderId, idx){
         if(o.paymentConfirmed && !o.isTest) markPriceFixManualRefund(o2, idx, diffCents);
         openShopperList(orderId);
       }).catch(function(e){ if(msgEl) msgEl.textContent = "Order update failed: " + (e && e.message ? e.message : e); });
+    } else if(diffCents < 0) {
+      updateOrder(orderId, { priceFix: pf2 }).then(function(){
+        return shelfTopUpSend(orderId, idx, origUnit, Math.round(newPrice*100)/100);
+      }).then(function(){ openShopperList(orderId); }).catch(function(e){ if(msgEl) msgEl.textContent = "Order update failed: " + (e && e.message ? e.message : e); });
     } else {
       updateOrder(orderId, { items: items2, priceFix: pf2 }).then(function(){ openShopperList(orderId); }).catch(function(e){ if(msgEl) msgEl.textContent = "Order update failed: " + (e && e.message ? e.message : e); });
     }
@@ -36795,8 +36871,8 @@ function shopperNoteHTML(it, withChat, i){
    shelf price from the shopping list, the corrected price and what it
    means for the charge show right on the card, so the difference is
    never silent. Cheaper: the customer overpaid and the difference is
-   refunded manually through Square/Venmo. Pricier: the
-   customer is NOT charged extra — Nick absorbs the difference. */
+   refunded manually through Square/Venmo. Pricier: customer gets
+   final-amount top-up Approve / Refund item; Nick never absorbs. */
 function shopperPriceFixHTML(o, i){
   var pf = (o && o.priceFix) ? o.priceFix[i] : null;
   if(!pf || typeof pf.newPrice !== "number") return "";
@@ -36807,7 +36883,13 @@ function shopperPriceFixHTML(o, i){
     h += ' · ' + money(d/100) + ' less';
     h += ' — refund the difference manually through ' + payMethodLabel(o);
   } else if(d < 0){
-    h += ' · ' + money(-d/100) + ' more — no extra charge made, you absorb the difference';
+    var _r = shelfTopUpFor(o, i);
+    h += ' · ' + money(-d/100) + ' more';
+    if(_r && (_r.status === "confirmed" || _r.status === "paid")) h += ' — top-up ' + money(_r.totalCents/100) + ' paid ✓, buy it';
+    else if(_r && _r.status === "refund-requested") h += ' — customer chose Refund item: refund it in chat';
+    else if(_r && _r.status === "pending") h += ' — top-up ' + money(_r.totalCents/100) + ' sent, confirm in chat when it lands; do not buy yet';
+    else if(_r) h += ' — top-up ' + money(_r.totalCents/100) + ' requested, waiting on customer; do not buy yet';
+    else h += ' — top-up not sent yet';
   }
   h += '</span></div></div>';
   return h;
@@ -40333,7 +40415,7 @@ function onHeading(e){
 function renderAll(){ renderStatus(); renderOrders(); renderMenu(); renderTax(); renderExpenses(); renderBlacklist(); renderEarnings(); }
 document.addEventListener("DOMContentLoaded", init);
 </script>
-<script>/* v1.88 accessibility: label unlabeled inputs from placeholder/id, alt missing imgs; no layout change */
+<script>/* v1.89 accessibility: label unlabeled inputs from placeholder/id, alt missing imgs; no layout change */
 (function(){function fix(){document.querySelectorAll('input,textarea,select').forEach(function(el){if(!el.getAttribute('aria-label')&&!el.labels?.length){var t=el.placeholder||el.name||el.id;if(t)el.setAttribute('aria-label',t)}});document.querySelectorAll('img:not([alt])').forEach(function(i){i.alt='Photo'})}fix();new MutationObserver(fix).observe(document.body,{childList:true,subtree:true})})();</script>
 </body>
 </html>
