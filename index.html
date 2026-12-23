@@ -12,14 +12,14 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <script>
-/* Cache-bust (v1.92, nick approved Dec 23 2026): same version.json check
+/* Cache-bust (v1.93, nick approved Dec 23 2026): same version.json check
    as the customer portal, but the driver portal NEVER reloads mid-delivery
    or while looking for offers. This early check only records a newer
    live build in window.__cdPendingVersion; the main auto-update code
    applies it later, only when idle/offline with no active/pending order.
    Every future driver build MUST bump version.json with the build. */
 (function(){
-  var BUILD="v1.92"; window.__cdBuild=BUILD; window.__cdPendingVersion=null;
+  var BUILD="v1.93"; window.__cdBuild=BUILD; window.__cdPendingVersion=null;
   function check(){
     if(!window.fetch)return;
     fetch("version.json?ts="+Date.now(),{cache:"no-store"})
@@ -1475,7 +1475,7 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
       <button class="secondary danger" id="purgeBtn">Purge customer info older than 30 days</button>
       <p id="purgeMsg" class="ok"></p>
     </div>
-    <footer>Carolina Dasher Driver Portal · browser build v1.92 · Dec 23, 2026</footer>
+    <footer>Carolina Dasher Driver Portal · browser build v1.93 · Dec 23, 2026</footer>
     <!-- v73 order-arrival flash (nick, Dec 7 2026 — restyled from v70): red screen-edge border breathing like the Looking-for-offers pill (2s glow), pointer-events:none — NO collider, purely visual, never blocks a tap; shown by startNewOrderChirp, hidden by stopNewOrderChirp. The offer screen fills the whole screen INSIDE this border. -->
     <div id="orderFlash" class="hidden" aria-hidden="true"></div>
     <!-- v63: the offer popup lives HERE now (top level, fixed, Z_OFFER 300) instead of inside #navBox — the fullscreen navSection's z-100 stacking context trapped it below the z-200 drawer, so opening any menu hid a pending order. Same IDs, same inner markup; all JS references it by ID, so nothing else changes. -->
@@ -1545,7 +1545,7 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
           <button type="button" class="drawerPill" id="drawerAccountBtn">Account</button>
           <button type="button" class="drawerPill" id="drawerTestModeBtn">Test Mode: OFF</button>
         </div>
-        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.92</div>
+        <div class="drawerVersion">Carolina Dasher Driver · browser build v1.93</div>
       </div>
       <button type="button" class="drawerRow" data-cat="navigator"><span class="drawerIcon">🧭</span>Navigator<span class="drawerChev">›</span></button>
       <button type="button" class="drawerRow" data-cat="menu"><span class="drawerIcon">🍔</span>Menu<span class="drawerChev">›</span></button>
@@ -1613,7 +1613,7 @@ body.lock-portrait.lock-180 #toTop{ left:16px; right:auto; top:16px; bottom:auto
             <p><b>Re-seed menu:</b> in the menu (☰), below Safety — pushes the latest menu prices into Cloudflare after the morning check. Tap it and wait for "Done ✓" in the row.</p>
             <p><b>Earnings:</b> weekly goal + the last 4 weeks of completed orders (fee + tip), rolling — each new week goes on top and the oldest drops off. The full history lives under Tax/Expense → Tax history.</p>
             <p><b>Test Mode:</b> the pill at the top of the menu. While ON, customers see you as offline and only orders with the test code come through.</p>
-            <p class="muted small">Carolina Dasher Driver · browser build v1.92 · Dec 23, 2026</p>
+            <p class="muted small">Carolina Dasher Driver · browser build v1.93 · Dec 23, 2026</p>
           </div>
         </div>
         <!-- v1.69 (nick, Dec 11 2026): alcohol delivery certificate — driver-only quick access -->
@@ -25594,7 +25594,7 @@ var PRODUCTS = [
   {"id":"wm-maruchan-ramen-noodle-soup-creamy-chicken-flavor-3-oz","cat":"pantry","name":"Maruchan Ramen Noodle Soup Creamy Chicken Flavor, 3 oz","size":"3 oz pack","price":0.5,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"},
   {"id":"wm-pasta-roni-garlic-and-olive-oil-vermicelli-4-6-oz-box","cat":"pantry","name":"Pasta Roni Garlic and Olive Oil Vermicelli, 4.6 oz Box","size":"4.6 oz box","price":1.38,"aisle":null,"oos":false,"upc":null,"aisleLabel":"Pantry"}
 ]
-var BUILD_VERSION = "browser v1.92 · Dec 23, 2026";
+var BUILD_VERSION = "browser v1.93 · Dec 23, 2026";
 
 /* ---- Portrait lock (nick, Dec 6 2026): the driver portal NEVER rotates —
    it stays portrait always, even with the phone's rotation lock OFF.
@@ -25847,6 +25847,7 @@ function showRestoringSignIn(){
   /* v1.40: he already signed in on this phone — never flash the login/PIN
      gate while Firebase restores the saved session from storage. */
   show($("portal"), false); show($("loginScreen"), true);
+  try{ $("loginOk").textContent=""; $("loginErr").textContent=""; }catch(e){} /* v1.93 clear stale Signed in. */
   show($("quickUnlock"), false); show($("fullLogin"), false);
   var pn = $("persistNote");
   if(pn){ pn.textContent = "Restoring your sign-in…"; show(pn, true); }
@@ -26014,30 +26015,28 @@ function passkeySupported(){ return !!(window.PublicKeyCredential && navigator.c
    already typed or autofilled in the fields — never a dead button, and
    the password is never stored by the portal. A successful login keeps
    him signed in until explicit sign out (v1.40 persistence). */
+var _faceIdWaitTimer=null;
 function loginFaceId(){
   if(authUser){ enterPortal(); return; }
-  var email = $("loginEmail").value.trim(), pass = $("loginPass").value;
-  var filled = !!(email && pass);
-  var stored = null; try{ stored = JSON.parse(localStorage.getItem("snackdash-driver-passkey")||"null"); }catch(e){}
-  if(!stored || !passkeySupported()){
-    if(filled){ doLogin(); return; }
-    $("loginErr").textContent = "Let autofill fill your email and password, then tap Face ID again.";
-    try{ (email ? $("loginPass") : $("loginEmail")).focus(); }catch(e){}
-    return;
-  }
-  var challenge = new Uint8Array(32); crypto.getRandomValues(challenge);
-  var rawId;
-  try{ rawId = Uint8Array.from(atob(stored.id), function(c){ return c.charCodeAt(0); }); }
-  catch(e){ if(filled){ doLogin(); } else { $("loginErr").textContent = "Let autofill fill your email and password, then tap Face ID again."; } return; }
-  navigator.credentials.get({ publicKey: {
-    challenge: challenge, rpId: location.hostname,
-    allowCredentials: [{ type: "public-key", id: rawId }],
-    userVerification: "required", timeout: 60000
-  }}).then(function(){
-    if(authUser){ enterPortal(); }
-    else if($("loginEmail").value.trim() && $("loginPass").value){ doLogin(); }
-    else { $("loginErr").textContent = "Face ID confirmed — let autofill fill your email and password, then tap Face ID again."; }
-  }).catch(function(e){ $("loginErr").textContent = "Face ID did not unlock: " + (e && e.message ? e.message : e); });
+  var emailEl=$("loginEmail"), passEl=$("loginPass");
+  if(emailEl.value.trim() && passEl.value){ doLogin(); return; }
+  /* v1.93 (nick, Dec 23 2026): no passkey was ever enrolled, so the old
+     button looped forever. Face ID here = iOS Passwords autofill: focus
+     the password field to raise the Face ID autofill sheet, then submit
+     automatically the moment both fields are filled. No second tap. */
+  $("loginErr").textContent=""; $("loginOk").textContent="Use Face ID to fill your password…";
+  try{ passEl.focus(); }catch(e){}
+  if(_faceIdWaitTimer) clearInterval(_faceIdWaitTimer);
+  var tries=0;
+  _faceIdWaitTimer=setInterval(function(){
+    tries++;
+    if(authUser){ clearInterval(_faceIdWaitTimer); _faceIdWaitTimer=null; return; }
+    if(emailEl.value.trim() && passEl.value){
+      clearInterval(_faceIdWaitTimer); _faceIdWaitTimer=null;
+      $("loginOk").textContent=""; doLogin(); return;
+    }
+    if(tries>240){ clearInterval(_faceIdWaitTimer); _faceIdWaitTimer=null; $("loginOk").textContent=""; }
+  },250);
 }
 </script>
 <script>
