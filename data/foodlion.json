@@ -3811,7 +3811,8 @@
       "img": "https://i5.peapod.com/c/FB/FBUT7.png",
       "sub": "produce",
       "store": "foodlion",
-      "upc": "071279271002"
+      "upc": "071279271002",
+      "oos": true
     },
     {
       "id": "fl-red-grapefruit",
@@ -9382,7 +9383,7 @@
       "cat": "foodlion",
       "name": "Land O Lakes Butter Spread with Olive Oil & Sea Salt",
       "size": "7 oz tub",
-      "price": 2.5,
+      "price": 2.99,
       "aisle": null,
       "aisleLabel": "Dairy",
       "img": "https://i5.peapod.com/c/M5/M5YFV.png",
@@ -13886,7 +13887,8 @@
       "img": "https://i5.peapod.com/c/CK/CK4RO.png",
       "sub": "bakery",
       "store": "foodlion",
-      "upc": "037600109086"
+      "upc": "037600109086",
+      "oos": true
     },
     {
       "id": "fl-tyson-seasoned-steakhouse-pork-griller-steak",
@@ -14582,7 +14584,7 @@
       "cat": "foodlion",
       "name": "Hillshire Farm Pastrami Ultra Thin Sliced",
       "size": "7 oz tub",
-      "price": 3.99,
+      "price": 5.19,
       "aisle": null,
       "aisleLabel": "Meat",
       "img": "https://i5.peapod.com/c/XX/XX472.png",
@@ -15706,7 +15708,8 @@
       "img": "https://i5.peapod.com/c/4Y/4YWBO.png",
       "sub": "bakery",
       "store": "foodlion",
-      "upc": "247212000002"
+      "upc": "247212000002",
+      "oos": true
     },
     {
       "id": "fl-morningstar-farms-vegan-9g-protein-classic-corn-dogs-4-ct-frozen",
@@ -30170,7 +30173,7 @@
       "cat": "foodlion",
       "name": "Lean Cuisine Classic Five Cheese Rigatoni 14g Protein Frozen Meal",
       "size": "10 oz box",
-      "price": 3,
+      "price": 3.39,
       "aisle": null,
       "aisleLabel": "Frozen",
       "img": "https://i5.peapod.com/c/B0/B0D49.png",
@@ -35129,7 +35132,8 @@
       "img": "https://i5.peapod.com/c/DP/DPFT1.png",
       "sub": "drinks",
       "store": "foodlion",
-      "upc": "052000067750"
+      "upc": "052000067750",
+      "oos": true
     },
     {
       "id": "fl-gatorade-lower-sugar-glacier-cherry-electrolyte-beverage",
@@ -39972,7 +39976,7 @@
       "cat": "foodlion",
       "name": "Stauffer's SNAPS Ginger Cookies",
       "size": "14 oz pkg",
-      "price": 3.49,
+      "price": 4.29,
       "aisle": null,
       "aisleLabel": "Snacks",
       "img": "https://i5.peapod.com/c/EO/EO8RV.png",
@@ -47610,7 +47614,8 @@
       "img": "https://i5.peapod.com/c/49/49VPQ.png",
       "sub": "pantry",
       "store": "foodlion",
-      "upc": "080000513069"
+      "upc": "080000513069",
+      "oos": true
     },
     {
       "id": "fl-food-lion-chili-beans",
@@ -48215,7 +48220,7 @@
       "cat": "foodlion",
       "name": "Campbell's Condensed Cheddar Cheese Soup",
       "size": "10.5 oz can",
-      "price": 1.5,
+      "price": 2.48,
       "aisle": null,
       "aisleLabel": "Pantry",
       "img": "https://i5.peapod.com/c/4D/4DP6J.png",
@@ -77602,7 +77607,8 @@
       "img": "https://i5.peapod.com/c/B7/B7PJJ.png",
       "sub": "produce",
       "store": "foodlion",
-      "upc": "077661115213"
+      "upc": "077661115213",
+      "oos": true
     },
     {
       "id": "fl-litehouse-freeze-dried-garlic",
@@ -78070,8 +78076,7 @@
       "img": "https://i5.peapod.com/c/F5/F5V5N.png",
       "sub": "produce",
       "store": "foodlion",
-      "upc": "232732000007",
-      "oos": true
+      "upc": "232732000007"
     },
     {
       "id": "fl-mini-indian-corn",
@@ -87044,7 +87049,8 @@
       "img": "https://i5.peapod.com/c/F3/F3O1J.png",
       "sub": "snacks",
       "store": "foodlion",
-      "upc": "028400809818"
+      "upc": "028400809818",
+      "oos": true
     },
     {
       "id": "fl-lay-s-cheddar-scalloped-style-potato-chips-2",
@@ -88162,7 +88168,8 @@
       "img": "https://i5.peapod.com/c/OD/ODQ77.png",
       "sub": "snacks",
       "store": "foodlion",
-      "upc": "044000085643"
+      "upc": "044000085643",
+      "oos": true
     },
     {
       "id": "fl-nabisco-chips-ahoy-chewy-hershey-s-fudge-filled-cookies",
@@ -92745,7 +92752,7 @@
       "cat": "foodlion",
       "name": "Snyder's of Hanover Low Fat Sourdough Hard Pretzels Family Size",
       "size": "16 oz bag",
-      "price": 3.99,
+      "price": 5.19,
       "aisle": null,
       "aisleLabel": "Snacks",
       "img": "https://i5.peapod.com/c/WN/WNIAK.png",
@@ -93518,8 +93525,7 @@
       "img": "https://i5.peapod.com/c/RR/RRB5W.png",
       "sub": "snacks",
       "store": "foodlion",
-      "upc": "757528055301",
-      "oos": true
+      "upc": "757528055301"
     },
     {
       "id": "fl-takis-fuego-extreme-tortilla-chips",
@@ -95502,13 +95508,14 @@
       "cat": "foodlion",
       "name": "Albanese Gluten Free Gummi Peach Rings Candy",
       "size": "8 oz bag",
-      "price": 2.99,
+      "price": 3.99,
       "aisle": null,
       "aisleLabel": "Candy & Chocolate",
       "img": "https://i5.peapod.com/c/NS/NSN4V.png",
       "sub": "candies",
       "store": "foodlion",
-      "upc": "634418523839"
+      "upc": "634418523839",
+      "oos": true
     },
     {
       "id": "fl-albanese-ultimate-natural-gluten-free-8-flavor-gummi-bears-candy",
@@ -97393,7 +97400,8 @@
       "img": "https://i5.peapod.com/c/Q6/Q6H8K.png",
       "sub": "candies",
       "store": "foodlion",
-      "upc": "034000937295"
+      "upc": "034000937295",
+      "oos": true
     },
     {
       "id": "fl-hershey-s-kisses-santa-hat-milk-chocolate-christmas-candy",
@@ -98298,13 +98306,14 @@
       "cat": "foodlion",
       "name": "Kinder Joy Treat + Toy Sweet Cream & Chocolatey Wafer Candy",
       "size": "0.7 oz pkg",
-      "price": 1.99,
+      "price": 2.49,
       "aisle": null,
       "aisleLabel": "Candy & Chocolate",
       "img": "https://i5.peapod.com/c/YH/YHR9B.png",
       "sub": "candies",
       "store": "foodlion",
-      "upc": null
+      "upc": null,
+      "oos": true
     },
     {
       "id": "fl-kinder-joy-treat-toy-sweet-cream-chocolatey-wafer-candy-3-ct",
@@ -101548,13 +101557,14 @@
       "cat": "foodlion",
       "name": "SweeTARTS Mega Rope Twisted Rainbow Punch Chewy Candy",
       "size": "1.32 oz pkg",
-      "price": 0.6,
+      "price": 0.89,
       "aisle": null,
       "aisleLabel": "Candy & Chocolate",
       "img": "https://i5.peapod.com/c/57/57CSP.png",
       "sub": "candies",
       "store": "foodlion",
-      "upc": "079200080815"
+      "upc": "079200080815",
+      "oos": true
     },
     {
       "id": "fl-sweetarts-mini-mixed-fruit-chewy-tangy-candy-movie-theater-box",
@@ -102679,13 +102689,14 @@
       "cat": "foodlion",
       "name": "York Dark Chocolate Peppermint Patties Snowflakes Christmas Candy",
       "size": "8.4 oz bag",
-      "price": 5.49,
+      "price": 6.49,
       "aisle": null,
       "aisleLabel": "Candy & Chocolate",
       "img": "https://i5.peapod.com/c/NS/NSPMI.png",
       "sub": "candies",
       "store": "foodlion",
-      "upc": "034000022014"
+      "upc": "034000022014",
+      "oos": true
     },
     {
       "id": "fl-york-dark-chocolate-peppermint-patty-candy",
@@ -106658,7 +106669,7 @@
       "cat": "foodlion",
       "name": "Diet Coke Cola Soda",
       "size": "2 ltr btl",
-      "price": 1.66,
+      "price": 3.99,
       "aisle": null,
       "aisleLabel": "Beverages",
       "img": "https://i5.peapod.com/c/XS/XSDYW.png",
@@ -107795,8 +107806,7 @@
       "img": "https://i5.peapod.com/c/PM/PM55C.png",
       "sub": "drinks",
       "store": "foodlion",
-      "upc": "049000545500",
-      "oos": true
+      "upc": "049000545500"
     },
     {
       "id": "fl-fanta-strawberry-soda",
@@ -110767,7 +110777,7 @@
       "cat": "foodlion",
       "name": "GT's Synergy Pomelo Pink Lemonade Raw Kombucha",
       "size": "16 oz btl",
-      "price": 3,
+      "price": 4.89,
       "aisle": null,
       "aisleLabel": "Beverages",
       "img": "https://i5.peapod.com/c/ML/MLPZQ.png",
@@ -123476,7 +123486,8 @@
       "img": "https://i5.peapod.com/c/87/87OAU.png",
       "sub": "dairy",
       "store": "foodlion",
-      "upc": "050000368150"
+      "upc": "050000368150",
+      "oos": true
     },
     {
       "id": "fl-cookies-n-milk-edible-chocolate-chip-cookie-dough",
@@ -126752,8 +126763,7 @@
       "img": "https://i5.peapod.com/c/CW/CWROP.png",
       "sub": "dairy",
       "store": "foodlion",
-      "upc": "034500636117",
-      "oos": true
+      "upc": "034500636117"
     },
     {
       "id": "fl-land-o-lakes-honey-butter-spread",
@@ -128210,7 +128220,8 @@
       "img": "https://i5.peapod.com/c/2P/2P6LN.png",
       "sub": "dairy",
       "store": "foodlion",
-      "upc": "018000144730"
+      "upc": "018000144730",
+      "oos": true
     },
     {
       "id": "fl-pillsbury-big-cookies-chocolate-chunk-salted-caramel-dough",
@@ -141407,7 +141418,8 @@
       "img": "https://i5.peapod.com/c/9P/9P4L7.png",
       "sub": "pantry",
       "store": "foodlion",
-      "upc": "850044614233"
+      "upc": "850044614233",
+      "oos": true
     },
     {
       "id": "fl-bruce-julian-sassy-mild-pickled-okra",
@@ -234269,7 +234281,8 @@
       "img": "https://i5.peapod.com/c/RH/RH141.png",
       "sub": "frozen",
       "store": "foodlion",
-      "upc": "077567003652"
+      "upc": "077567003652",
+      "oos": true
     },
     {
       "id": "fl-popsicle-olaf-chocolate-vanilla-caramel-frozen-dairy-dessert-bars-6-ct",
@@ -235966,13 +235979,14 @@
       "cat": "foodlion",
       "name": "Talenti Madagascar Vanilla Bean Gelato",
       "size": "1 pint",
-      "price": 4.99,
+      "price": 4.63,
       "aisle": null,
       "aisleLabel": "Frozen",
       "img": "https://i5.peapod.com/c/DY/DYLOY.png",
       "sub": "frozen",
       "store": "foodlion",
-      "upc": "186852000389"
+      "upc": "186852000389",
+      "oos": true
     },
     {
       "id": "fl-talenti-mediterranean-mint-gelato",
@@ -243462,7 +243476,8 @@
       "img": "https://i5.peapod.com/c/40/40BGT.png",
       "sub": "bakery",
       "store": "foodlion",
-      "upc": "033900000740"
+      "upc": "033900000740",
+      "oos": true
     },
     {
       "id": "fl-just-bare-just-bears-original-chicken-nuggets-frozen",
@@ -245458,7 +245473,7 @@
       "cat": "foodlion",
       "name": "Nature's Promise Atomic Spicy Pickle Chips Refrigerated",
       "size": "24 oz tub",
-      "price": 3.99,
+      "price": 4.99,
       "aisle": null,
       "aisleLabel": "Deli & Prepared Food",
       "img": "https://i5.peapod.com/c/YZ/YZYAU.png",
@@ -245516,8 +245531,7 @@
       "img": "https://i5.peapod.com/c/IK/IKUAG.png",
       "sub": "bakery",
       "store": "foodlion",
-      "upc": "688267600043",
-      "oos": true
+      "upc": "688267600043"
     },
     {
       "id": "fl-nature-s-promise-dill-pickle-chips-refrigerated",
@@ -258835,6 +258849,19 @@
       "price": 6.99,
       "aisle": null,
       "img": "https://img.cdn4dd.com/cdn-cgi/image/fit=contain,width=550,height=550,format=auto,quality=50/https://doordash-static.s3.amazonaws.com/media/photosV2/50edf525-583c-40f1-8176-37d549ed520b-retina-large-variant-1.jpg",
+      "upc": null
+    },
+    {
+      "id": "fl-pop-and-bottle-vanilla-bean-matcha-almond-latte",
+      "name": "Pop & Bottle Vanilla Bean Matcha Almond Latte",
+      "size": "11 fl oz",
+      "aisleLabel": "Beverages",
+      "cat": "foodlion",
+      "sub": "drinks",
+      "store": "foodlion",
+      "img": "https://img.cdn4dd.com/cdn-cgi/image/fit=contain,width=550,height=550,format=auto,quality=50/https://doordash-static.s3.amazonaws.com/media/photosV2/79a43281-38a4-438a-ad5c-27e50137ad22-retina-large-variant-1.png",
+      "price": 3.99,
+      "aisle": null,
       "upc": null
     }
   ]
